@@ -25,3 +25,6 @@ android/.idea/
 # runtime data
 server/data/
 .env*
+
+# Claude Code skills link (points at .agents/skills)
+.claude/skills
