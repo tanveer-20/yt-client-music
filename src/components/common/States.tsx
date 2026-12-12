@@ -20,7 +20,7 @@ export function ErrorState({ message, onRetry, children }: ErrorStateProps) {
   return (
     <div className="empty-state" role="alert">
       <AlertCircle size={30} />
-      <h3>Something went wrong</h3>
+      <h3>That didn’t load</h3>
       <p className="t-body-reduced">{message || 'The request could not be completed.'}</p>
       {children}
       {onRetry && (

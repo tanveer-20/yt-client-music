@@ -25,7 +25,20 @@ export const searchQuery = (query: string) =>
 export const albumQuery = (id: string) =>
   queryOptions({
     queryKey: ['album', id],
-    queryFn: ({ signal }) => fetchAlbum(id, signal),
+    queryFn: async ({ signal }) => {
+      const album = await fetchAlbum(id, signal);
+      // Album tracks arrive without their own artwork; give each one the cover
+      // so the player, queue and full-screen view never fall back to a glyph.
+      return {
+        ...album,
+        tracks: album.tracks.map((track) => ({
+          ...track,
+          thumbnail: track.thumbnail || album.artwork,
+          album: track.album || album.title,
+          albumId: track.albumId || album.id,
+        })),
+      };
+    },
     enabled: Boolean(id),
     staleTime: 30 * 60 * 1000,
   });

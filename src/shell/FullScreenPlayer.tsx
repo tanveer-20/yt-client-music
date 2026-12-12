@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { usePresence } from '@/hooks/usePresence';
 import { ChevronDown, Heart, ListMusic, Loader2, Mic2, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { usePlayerStore } from '@/state/player';
@@ -19,6 +20,8 @@ export function FullScreenPlayer() {
   const rootRef = useRef<HTMLDivElement>(null);
   useFocusTrap(open, rootRef);
 
+  const { mounted, closing } = usePresence(open, 300);
+
   const track = usePlayerStore((s) => s.currentTrack);
   const state = usePlayerStore((s) => s.state);
   const progress = usePlayerStore((s) => s.progress);
@@ -38,13 +41,13 @@ export function FullScreenPlayer() {
   const max = Math.max(duration || 0, 1);
   const scrubber = useScrubber(progress, seek);
 
-  if (!open || !track) return null;
+  if (!mounted || !track) return null;
 
   const playing = state === 'playing';
   const loading = state === 'loading';
   const gradient = tint.color
-    ? `radial-gradient(circle at 22% 18%, ${tint.color}b3, transparent 55%), radial-gradient(circle at 82% 78%, ${tint.color}59, transparent 60%), #0c0c0d`
-    : 'radial-gradient(circle at 25% 20%, #3a3a3c, #0c0c0d 65%)';
+    ? `radial-gradient(120% 80% at 30% 105%, ${tint.color}a6, transparent 62%), radial-gradient(70% 60% at 85% 0%, ${tint.color}33, transparent 70%), #0f0c09`
+    : 'radial-gradient(120% 80% at 30% 105%, #dcae6240, transparent 62%), #0f0c09';
 
   return (
     <div
@@ -52,6 +55,8 @@ export function FullScreenPlayer() {
       className="fullscreen"
       data-full-screen
       data-panel={panel ?? undefined}
+      data-closing={closing ? 'true' : undefined}
+      inert={closing}
       role="dialog"
       aria-modal="true"
       aria-label="Now playing"
@@ -61,7 +66,7 @@ export function FullScreenPlayer() {
         <button type="button" className="icon-btn" onClick={close} aria-label="Close player" style={{ color: 'inherit' }} data-autofocus>
           <ChevronDown size={22} />
         </button>
-        <div className="t-caption uppercase tracking-[0.14em] opacity-60">Now playing</div>
+        <div aria-hidden="true" />
         <div className="row gap-1">
           <button
             type="button"
@@ -149,7 +154,7 @@ export function FullScreenPlayer() {
               <Shuffle size={17} />
             </button>
             <button type="button" className="player-btn" onClick={previous} aria-label="Previous">
-              <SkipBack size={24} fill="currentColor" strokeWidth={0} />
+              <SkipBack size={24} fill="currentColor" strokeWidth={2} />
             </button>
             <button type="button" className="player-btn play" onClick={togglePlay} aria-label={playing ? 'Pause' : 'Play'}>
               {loading ? (
@@ -161,7 +166,7 @@ export function FullScreenPlayer() {
               )}
             </button>
             <button type="button" className="player-btn" onClick={() => next()} aria-label="Next">
-              <SkipForward size={24} fill="currentColor" strokeWidth={0} />
+              <SkipForward size={24} fill="currentColor" strokeWidth={2} />
             </button>
             <button
               type="button"

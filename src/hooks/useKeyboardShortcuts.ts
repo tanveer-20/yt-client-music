@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { usePlayerStore } from '@/state/player';
 import { useUIStore } from '@/state/ui';
 
@@ -10,9 +11,27 @@ function isTyping(target: EventTarget | null): boolean {
 
 /** Global player keyboard shortcuts (BitChord-style). */
 export function useKeyboardShortcuts(): void {
+  const navigate = useNavigate();
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (isTyping(event.target)) return;
+
+      // "/" or Ctrl/Cmd+K jumps to search, like most tools people use daily.
+      if (event.key === '/' || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k')) {
+        const field = document.querySelector<HTMLInputElement>(
+          '.page .search-field input, .sidebar .search-field input'
+        );
+        event.preventDefault();
+        if (field && field.offsetParent !== null) {
+          field.focus();
+          field.select();
+        } else {
+          navigate('/search', { state: { focusSearch: true } });
+        }
+        return;
+      }
+
       if (event.metaKey || event.ctrlKey || event.altKey) return;
 
       const player = usePlayerStore.getState();
@@ -71,5 +90,5 @@ export function useKeyboardShortcuts(): void {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [navigate]);
 }

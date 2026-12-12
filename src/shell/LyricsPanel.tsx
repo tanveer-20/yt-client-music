@@ -5,6 +5,7 @@ import { useUIStore } from '@/state/ui';
 import { useLyrics } from '@/lyrics/useLyrics';
 import { EmptyState, LoadingState } from '@/components/common/States';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { usePresence } from '@/hooks/usePresence';
 
 export function LyricsPanel() {
   const panel = useUIStore((s) => s.panel);
@@ -12,6 +13,7 @@ export function LyricsPanel() {
   const closePanel = useUIStore((s) => s.closePanel);
   const panelRef = useRef<HTMLElement>(null);
   useFocusTrap(panel === 'lyrics', panelRef);
+  const presence = usePresence(panel === 'lyrics');
 
   const track = usePlayerStore((s) => s.currentTrack);
   const progress = usePlayerStore((s) => s.progress);
@@ -36,10 +38,10 @@ export function LyricsPanel() {
     lineRefs.current[activeIndex]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [activeIndex]);
 
-  if (panel !== 'lyrics') return null;
+  if (!presence.mounted) return null;
 
   return (
-    <aside ref={panelRef} className="side-panel" role="dialog" aria-modal="true" aria-label="Lyrics" data-over-fullscreen={fullScreenOpen || undefined}>
+    <aside ref={panelRef} className="side-panel" data-closing={presence.closing ? 'true' : undefined} inert={presence.closing} role="dialog" aria-modal="true" aria-label="Lyrics" data-over-fullscreen={fullScreenOpen || undefined}>
       <div className="panel-head">
         <div>
           <div className="panel-title">Lyrics</div>

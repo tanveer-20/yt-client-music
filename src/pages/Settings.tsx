@@ -59,11 +59,11 @@ function Toggle({
         aria-checked={checked}
         aria-label={label}
         onClick={() => onChange(!checked)}
-        className="relative h-6 w-11 shrink-0 rounded-full transition-colors"
+        className="switch relative h-6 w-11 shrink-0 rounded-full"
         style={{ background: checked ? 'var(--keyColor)' : 'var(--systemGray4)' }}
       >
         <span
-          className="absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform"
+          className="switch-thumb absolute top-0.5 h-5 w-5 rounded-full bg-white shadow"
           style={{ left: 2, transform: checked ? 'translateX(20px)' : 'none' }}
         />
       </button>
@@ -72,6 +72,7 @@ function Toggle({
 }
 
 const SHORTCUTS: Array<[string, string]> = [
+  ['/ or Ctrl + K', 'Search'],
   ['Space / K', 'Play or pause'],
   ['← / →', 'Seek 5 seconds'],
   ['Shift + ← / →', 'Previous or next track'],
@@ -140,7 +141,7 @@ export default function SettingsPage() {
                 <button
                   key={theme.id}
                   type="button"
-                  className="rounded-full px-3 py-1 t-callout-em"
+                  className="segment rounded-full px-3 py-1 t-callout-em"
                   style={
                     settings.theme === theme.id
                       ? { background: 'var(--segmentedControlSelectedBG)' }
@@ -258,7 +259,7 @@ export default function SettingsPage() {
                 <button
                   key={quality.id}
                   type="button"
-                  className="rounded-full px-3 py-1 t-callout-em"
+                  className="segment rounded-full px-3 py-1 t-callout-em"
                   style={
                     settings.quality === quality.id
                       ? { background: 'var(--segmentedControlSelectedBG)' }
@@ -273,7 +274,30 @@ export default function SettingsPage() {
           </div>
         </Section>
 
-        <Section title="Server" icon={<Server size={17} />}>
+
+        <Section title="Interface" icon={<SlidersHorizontal size={17} />}>
+          <Toggle
+            label="Show nerd stats"
+            description="Expose technical playback diagnostics in Settings."
+            checked={settings.showNerdStats}
+            onChange={settings.setShowNerdStats}
+          />
+        </Section>
+
+        {settings.showNerdStats && <NerdStats />}
+
+        <Section title="Keyboard shortcuts" icon={<Keyboard size={17} />}>
+          <div className="grid gap-x-8 gap-y-1 sm:grid-cols-2">
+            {SHORTCUTS.map(([keys, action]) => (
+              <div key={keys} className="kv">
+                <span>{action}</span>
+                <span className="t-footnote">{keys}</span>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Section title="Advanced: custom server" icon={<Server size={17} />}>
           <label className="block">
             <span className="t-body-em">Proxy server URL</span>
             <span className="block t-footnote t-secondary mt-0.5">
@@ -320,28 +344,6 @@ export default function SettingsPage() {
             <button type="button" className="secondary-btn" onClick={() => void testServer()}>
               Test connection
             </button>
-          </div>
-        </Section>
-
-        <Section title="Interface" icon={<SlidersHorizontal size={17} />}>
-          <Toggle
-            label="Show nerd stats"
-            description="Expose technical playback diagnostics in Settings."
-            checked={settings.showNerdStats}
-            onChange={settings.setShowNerdStats}
-          />
-        </Section>
-
-        {settings.showNerdStats && <NerdStats />}
-
-        <Section title="Keyboard shortcuts" icon={<Keyboard size={17} />}>
-          <div className="grid gap-x-8 gap-y-1 sm:grid-cols-2">
-            {SHORTCUTS.map(([keys, action]) => (
-              <div key={keys} className="kv">
-                <span>{action}</span>
-                <span className="t-footnote">{keys}</span>
-              </div>
-            ))}
           </div>
         </Section>
 

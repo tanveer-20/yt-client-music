@@ -13,6 +13,7 @@ import {
   resolvePlaybackUrl,
 } from './source';
 import { YouTubeEmbed } from './embed';
+import { useUIStore } from '@/state/ui';
 import { useAutomixStore, analyzeAudioUrl, planAutomixTransition, type AudioAnalysis } from './automix';
 
 type DeckId = 'a' | 'b';
@@ -372,12 +373,26 @@ export class PlaybackEngine {
     console.warn(`[playback] YouTube player error ${code}`);
     this.embedFailures += 1;
     const store = usePlayerStore.getState();
+    const title = store.currentTrack?.title ?? 'This song';
+    const extension = { label: 'Get the extension', to: '/extension' };
     if (this.embedFailures >= 2) {
+      useUIStore
+        .getState()
+        .showNotice(`${title} can't play in the browser player either. The Rem extension plays it from your own connection.`, extension);
       store.setState('paused');
       return;
     }
-    // 100/101/150 mean the video is missing or not embeddable; move on.
-    if (code === 100 || code === 101 || code === 150) {
+    // 100/101/150 mean the video is missing or not embeddable; move on, and
+    // say why, so a skipped song never looks like a silent hang.
+    if (code === 101 || code === 150) {
+      useUIStore
+        .getState()
+        .showNotice(`${title} is blocked from embedded players by its label, so Rem skipped it. The Rem extension can play it.`, extension);
+      store.next(true);
+      return;
+    }
+    if (code === 100) {
+      useUIStore.getState().showNotice(`${title} isn't available on YouTube any more, so Rem skipped it.`);
       store.next(true);
       return;
     }

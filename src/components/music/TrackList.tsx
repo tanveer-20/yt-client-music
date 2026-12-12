@@ -40,20 +40,18 @@ function TrackRow({ track, index, tracks, label, showArtwork, showAlbum }: Track
   };
 
   return (
-    <div
-      className="track-row"
-      data-active={active}
-      role="button"
-      tabIndex={0}
-      aria-label={`Play ${track.title} by ${track.artist}`}
-      onClick={play}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          play();
+    <div className="track-row" data-active={active}>
+      <button
+        type="button"
+        className="track-hit"
+        aria-label={
+          active
+            ? `${playing ? 'Pause' : 'Play'} ${track.title} by ${track.artist}`
+            : `Play ${track.title} by ${track.artist}`
         }
-      }}
-    >
+        aria-current={active ? 'true' : undefined}
+        onClick={play}
+      />
       <span className="track-index" aria-hidden="true">
         {active ? (
           playing ? (
@@ -80,7 +78,7 @@ function TrackRow({ track, index, tracks, label, showArtwork, showAlbum }: Track
         </span>
       </span>
 
-      <span className="track-actions" onClick={(event) => event.stopPropagation()}>
+      <span className="track-actions">
         <button
           type="button"
           className="icon-btn"
@@ -93,7 +91,7 @@ function TrackRow({ track, index, tracks, label, showArtwork, showAlbum }: Track
         <TrackMenu track={track} />
       </span>
 
-      <span className="track-duration">{formatTime(track.duration)}</span>
+      <span className="track-duration">{track.duration > 0 ? formatTime(track.duration) : ''}</span>
     </div>
   );
 }

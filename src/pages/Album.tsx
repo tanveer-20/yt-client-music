@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { Disc3, Play, Shuffle } from 'lucide-react';
+import { Play, Shuffle } from 'lucide-react';
 import { albumQuery } from '@/data/music/queries';
 import { DetailHeader } from '@/components/music/DetailHeader';
 import { TrackList } from '@/components/music/TrackList';
@@ -8,7 +8,6 @@ import { DetailSkeleton } from '@/components/common/Skeletons';
 import { ErrorState } from '@/components/common/States';
 import { formatLongTime } from '@/lib/format';
 import { usePlayerStore } from '@/state/player';
-import { useLibraryStore } from '@/state/library';
 
 function shuffled<T>(items: T[]): T[] {
   const copy = [...items];
@@ -23,7 +22,6 @@ export default function AlbumPage() {
   const { id = '' } = useParams();
   const { data, isLoading, isError, error, refetch } = useQuery(albumQuery(id));
   const playQueue = usePlayerStore((s) => s.playQueue);
-  const toggleLike = useLibraryStore((s) => s.toggleLike);
 
   if (isLoading) return <DetailSkeleton />;
   if (isError || !data) {
@@ -79,17 +77,6 @@ export default function AlbumPage() {
             </button>
             <button type="button" className="secondary-btn" onClick={() => play(true)}>
               <Shuffle size={14} /> Shuffle
-            </button>
-            <button
-              type="button"
-              className="icon-btn lg"
-              aria-label="Add album to favourites"
-              onClick={() => {
-                const first = data.tracks[0];
-                if (first) toggleLike(first);
-              }}
-            >
-              <Disc3 size={17} />
             </button>
           </>
         }

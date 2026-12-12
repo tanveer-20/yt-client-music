@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { MobileTopBar } from './MobileTopBar';
+import { TabBar } from './TabBar';
+import { NoticeToast } from './NoticeToast';
 import { PlayerBar } from './PlayerBar';
 import { FullScreenPlayer } from './FullScreenPlayer';
 import { UpNext } from './UpNext';
@@ -57,6 +59,8 @@ export function AppShell() {
       </div>
 
       <PlayerBar />
+      <TabBar />
+      <NoticeToast />
       <UpNext />
       <LyricsPanel />
       <FullScreenPlayer />

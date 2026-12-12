@@ -2,6 +2,12 @@ import { create } from 'zustand';
 
 export type SidePanel = 'queue' | 'lyrics' | null;
 
+export interface Notice {
+  id: number;
+  text: string;
+  action?: { label: string; to: string };
+}
+
 interface UIState {
   fullScreenOpen: boolean;
   panel: SidePanel;
@@ -11,6 +17,9 @@ interface UIState {
   setPanel: (panel: SidePanel) => void;
   togglePanel: (panel: Exclude<SidePanel, null>) => void;
   closePanel: () => void;
+  notice: Notice | null;
+  showNotice: (text: string, action?: Notice['action']) => void;
+  dismissNotice: () => void;
 }
 
 export const useUIStore = create<UIState>()((set) => ({
@@ -23,4 +32,7 @@ export const useUIStore = create<UIState>()((set) => ({
   setPanel: (panel) => set({ panel }),
   togglePanel: (panel) => set((s) => ({ panel: s.panel === panel ? null : panel })),
   closePanel: () => set({ panel: null }),
+  notice: null,
+  showNotice: (text, action) => set({ notice: { id: Date.now(), text, action } }),
+  dismissNotice: () => set({ notice: null }),
 }));

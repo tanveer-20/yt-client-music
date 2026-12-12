@@ -48,7 +48,7 @@ export function PlayerBar() {
 
   return (
     <div className="player-dock">
-      <div className="player-pill relative" role="region" aria-label="Player">
+      <div className="player-pill relative" role="region" aria-label="Player" data-state={state}>
         <button type="button" className="player-track" onClick={openFullScreen}>
           <span className="player-track-art">
             <Artwork src={track.thumbnail} alt="" size={96} />
@@ -59,6 +59,7 @@ export function PlayerBar() {
           </span>
         </button>
 
+        <div className="player-transport">
         <div className="player-center">
           <button
             type="button"
@@ -71,7 +72,7 @@ export function PlayerBar() {
             <Shuffle size={15} />
           </button>
           <button type="button" className="player-btn" onClick={previous} aria-label="Previous">
-            <SkipBack size={17} fill="currentColor" strokeWidth={0} />
+            <SkipBack size={17} fill="currentColor" strokeWidth={2} />
           </button>
           <button
             type="button"
@@ -88,7 +89,7 @@ export function PlayerBar() {
             )}
           </button>
           <button type="button" className="player-btn" onClick={() => next()} aria-label="Next">
-            <SkipForward size={17} fill="currentColor" strokeWidth={0} />
+            <SkipForward size={17} fill="currentColor" strokeWidth={2} />
           </button>
           <button
             type="button"
@@ -118,7 +119,8 @@ export function PlayerBar() {
             onPointerUp={(event) => scrubber.end(Number(event.currentTarget.value))}
             onKeyUp={(event) => scrubber.end(Number(event.currentTarget.value))}
           />
-          <span className="player-time">{formatTime(duration)}</span>
+          <span className="player-time">{duration > 0 ? formatTime(duration) : '–:––'}</span>
+        </div>
         </div>
 
         <div className="player-right hide-mobile">
@@ -176,12 +178,12 @@ export function PlayerBar() {
             )}
           </button>
           <button type="button" className="player-btn" onClick={() => next()} aria-label="Next">
-            <SkipForward size={17} fill="currentColor" strokeWidth={0} />
+            <SkipForward size={17} fill="currentColor" strokeWidth={2} />
           </button>
         </div>
 
         <div className="player-mobile-scrub">
-          <span style={{ width: `${Math.min(100, (progress / max) * 100)}%` }} />
+          <span style={{ transform: `scaleX(${Math.min(1, progress / max)})` }} />
         </div>
       </div>
     </div>

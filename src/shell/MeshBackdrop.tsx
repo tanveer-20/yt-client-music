@@ -1,23 +1,23 @@
 import { usePlayerStore } from '@/state/player';
 import { useArtworkTint } from '@/lib/tint';
 
-/** Soft artwork-coloured gradient blobs behind the app. */
+/**
+ * The room's lamp. The cover that is playing casts its colour up from the
+ * bottom of the window; on every track change the colour crossfades slowly
+ * (the --lamp custom property is registered, so the gradient itself animates).
+ * With nothing playing, the room keeps its own warm brass light.
+ */
 export function MeshBackdrop() {
   const thumbnail = usePlayerStore((s) => s.currentTrack?.thumbnail);
+  const playing = usePlayerStore((s) => s.state === 'playing');
   const tint = useArtworkTint(thumbnail);
 
   return (
     <div
-      className="mesh"
+      className="lamp"
       aria-hidden="true"
-      style={
-        tint.color
-          ? {
-              ['--mesh-a' as string]: `color-mix(in srgb, ${tint.color} 34%, transparent)`,
-              ['--mesh-b' as string]: `color-mix(in srgb, ${tint.color} 16%, transparent)`,
-            }
-          : undefined
-      }
+      data-lit={playing ? 'true' : undefined}
+      style={tint.color ? { ['--lamp' as string]: tint.color } : undefined}
     />
   );
 }

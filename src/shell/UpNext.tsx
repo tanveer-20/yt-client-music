@@ -6,12 +6,14 @@ import { Artwork } from '@/components/common/Artwork';
 import { formatTime } from '@/lib/format';
 import { EmptyState } from '@/components/common/States';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { usePresence } from '@/hooks/usePresence';
 
 export function UpNext() {
   const panel = useUIStore((s) => s.panel);
   const fullScreenOpen = useUIStore((s) => s.fullScreenOpen);
   const panelRef = useRef<HTMLElement>(null);
   useFocusTrap(panel === 'queue', panelRef);
+  const presence = usePresence(panel === 'queue');
 
   const closePanel = useUIStore((s) => s.closePanel);
   const queue = usePlayerStore((s) => s.queue);
@@ -22,10 +24,10 @@ export function UpNext() {
   const moveItem = usePlayerStore((s) => s.moveItem);
   const clearQueue = usePlayerStore((s) => s.clearQueue);
 
-  if (panel !== 'queue') return null;
+  if (!presence.mounted) return null;
 
   return (
-    <aside ref={panelRef} className="side-panel" role="dialog" aria-modal="true" aria-label="Up next" data-over-fullscreen={fullScreenOpen || undefined}>
+    <aside ref={panelRef} className="side-panel" data-closing={presence.closing ? 'true' : undefined} inert={presence.closing} role="dialog" aria-modal="true" aria-label="Up next" data-over-fullscreen={fullScreenOpen || undefined}>
       <div className="panel-head">
         <div>
           <div className="panel-title">Up Next</div>
@@ -57,14 +59,15 @@ export function UpNext() {
                   key={`${track.id}:${index}`}
                   className="track-row group"
                   data-active={active}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => playQueue(queue, index, contextLabel)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') playQueue(queue, index, contextLabel);
-                  }}
                   style={{ minHeight: 48 }}
                 >
+                  <button
+                    type="button"
+                    className="track-hit"
+                    aria-label={`Play ${track.title} by ${track.artist}`}
+                    aria-current={active ? 'true' : undefined}
+                    onClick={() => playQueue(queue, index, contextLabel)}
+                  />
                   <span className="track-art" style={{ width: 38, height: 38, flexBasis: 38 }}>
                     <Artwork src={track.thumbnail} alt="" size={96} />
                   </span>
@@ -72,8 +75,8 @@ export function UpNext() {
                     <span className="track-title">{track.title}</span>
                     <span className="track-artist">{track.artist}</span>
                   </span>
-                  <span className="track-duration">{formatTime(track.duration)}</span>
-                  <span className="track-actions" onClick={(event) => event.stopPropagation()}>
+                  <span className="track-duration">{track.duration > 0 ? formatTime(track.duration) : ''}</span>
+                  <span className="track-actions">
                     <button
                       type="button"
                       className="icon-btn"

@@ -42,8 +42,7 @@ export default function HomePage() {
   return (
     <div className="page">
       <header className="mb-2">
-        <div className="t-callout t-secondary">{greeting()}</div>
-        <h1 className="t-large-title mt-1">Home</h1>
+        <h1 className="page-title">{greeting()}</h1>
       </header>
 
       {data?.shelves.length ? (

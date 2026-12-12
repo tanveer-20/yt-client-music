@@ -176,8 +176,8 @@ export default function AccountPage() {
             ['Local playlists', playlists.length],
           ].map(([label, value]) => (
             <div key={label as string} className="rounded-xl border border-[var(--labelDivider)] p-4">
-              <div className="t-caption t-secondary uppercase tracking-[0.08em]">{label}</div>
-              <div className="t-title-1 mt-1">{value}</div>
+              <div className="t-title-1 tabular">{value}</div>
+              <div className="t-callout t-secondary mt-1">{label}</div>
             </div>
           ))}
         </div>

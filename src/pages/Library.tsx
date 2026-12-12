@@ -63,7 +63,11 @@ function TrackSection({
         <EmptyState
           icon={icon}
           title={`No ${title.toLowerCase()} yet`}
-          description="Tracks you save and play will show up here."
+          description={
+            title.toLowerCase().startsWith('favourite')
+              ? 'Tap the heart on any song to keep it here.'
+              : 'Songs you play will appear here.'
+          }
         />
       )}
     </section>
@@ -82,7 +86,7 @@ export default function LibraryPage() {
   const tabs: Array<{ id: Tab; label: string }> = [
     { id: 'all', label: 'All' },
     { id: 'liked', label: 'Favourites' },
-    { id: 'recent', label: 'Recently Played' },
+    { id: 'recent', label: 'Recently played' },
   ];
 
   return (
@@ -100,7 +104,7 @@ export default function LibraryPage() {
             <button
               key={entry.id}
               type="button"
-              className="rounded-full px-3.5 py-1.5 t-callout-em"
+              className="segment rounded-full px-3.5 py-1.5 t-callout-em"
               style={
                 tab === entry.id
                   ? { background: 'var(--segmentedControlSelectedBG)', color: 'var(--systemPrimary)' }
@@ -129,10 +133,10 @@ export default function LibraryPage() {
 
         {(tab === 'all' || tab === 'recent') && (
           <TrackSection
-            title="Recently Played"
+            title="Recently played"
             icon={<Clock3 size={18} className="text-[var(--keyColor)]" />}
             tracks={recent}
-            label="Recently Played"
+            label="Recently played"
           />
         )}
       </div>

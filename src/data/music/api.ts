@@ -33,6 +33,16 @@ async function request<T>(path: string, signal?: AbortSignal): Promise<T> {
       throw new Error(body?.error || `Request failed (${res.status})`);
     }
     return (await res.json()) as T;
+  } catch (error) {
+    // Our own timeout fired (not the caller cancelling): the hosted server is
+    // most likely waking from sleep. Say so instead of a bare abort message.
+    if (controller.signal.aborted && !signal?.aborted) {
+      throw new Error('The Rem server is taking a while to wake up. Try again in a few seconds.');
+    }
+    if (error instanceof TypeError) {
+      throw new Error('Could not reach the Rem server. Check your connection and try again.');
+    }
+    throw error;
   } finally {
     clearTimeout(timeout);
   }

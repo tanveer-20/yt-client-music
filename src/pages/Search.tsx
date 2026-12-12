@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Play } from 'lucide-react';
+import { Play, X } from 'lucide-react';
+import { useLibraryStore } from '@/state/library';
 import { searchQuery } from '@/data/music/queries';
 import { SearchField } from '@/components/music/SearchField';
 import { CategoryTiles } from '@/components/music/CategoryTiles';
@@ -56,16 +57,88 @@ function TopResult({ item }: { item: MediaItem }) {
   );
 }
 
+const HISTORY_KEY = 'rem-search-history';
+const HISTORY_LIMIT = 8;
+
+function readHistory(): string[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    return Array.isArray(raw) ? raw.filter((item): item is string => typeof item === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeHistory(items: string[]): void {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(items));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+function SearchIdle({ onPick }: { onPick: (query: string) => void }) {
+  const recent = useLibraryStore((s) => s.recent);
+  const [history, setHistory] = useState<string[]>(readHistory);
+
+  const remove = (query: string) => {
+    const next = history.filter((item) => item !== query);
+    setHistory(next);
+    writeHistory(next);
+  };
+
+  return (
+    <div className="search-idle">
+      {history.length > 0 && (
+        <section className="search-history" aria-label="Recent searches">
+          {history.map((query) => (
+            <span key={query} className="history-chip">
+              <button type="button" onClick={() => onPick(query)}>
+                {query}
+              </button>
+              <button type="button" aria-label={`Remove ${query} from recent searches`} onClick={() => remove(query)}>
+                <X size={13} />
+              </button>
+            </span>
+          ))}
+        </section>
+      )}
+
+      <div className="search-columns">
+        <section>
+          <h2 className="section-title">Recently played</h2>
+          {recent.length > 0 ? (
+            <TrackList tracks={recent.slice(0, 6)} label="Recently played" />
+          ) : (
+            <p className="t-callout t-secondary mt-3">Songs you play will show up here for a quick return.</p>
+          )}
+        </section>
+        <section>
+          <h2 className="section-title">Genres</h2>
+          <CategoryTiles />
+        </section>
+      </div>
+    </div>
+  );
+}
+
 export default function SearchPage() {
   const [params, setParams] = useSearchParams();
   const q = params.get('q')?.trim() || '';
   const [input, setInput] = useState(q);
   const navigate = useNavigate();
+  const location = useLocation();
   const { data, isLoading, isError, error, refetch } = useQuery(searchQuery(q));
 
   useEffect(() => {
     setInput(q);
   }, [q]);
+
+  useEffect(() => {
+    if (!q || !data) return;
+    const next = [q, ...readHistory().filter((item) => item.toLowerCase() !== q.toLowerCase())];
+    writeHistory(next.slice(0, HISTORY_LIMIT));
+  }, [q, data]);
 
   useEffect(() => {
     if (input.trim() === q) return;
@@ -80,10 +153,10 @@ export default function SearchPage() {
   return (
     <div className="page">
       <header className="mb-5">
-        <h1 className="t-large-title">Search</h1>
+        <h1 className="page-title">Search</h1>
       </header>
 
-      <div className="max-w-[560px]">
+      <div className="max-w-[720px]">
         <SearchField
           value={input}
           onChange={setInput}
@@ -91,16 +164,16 @@ export default function SearchPage() {
             if (value) navigate(`/search?q=${encodeURIComponent(value)}`);
           }}
           placeholder="Songs, albums, artists, videos"
-          autoFocus={false}
+          autoFocus={
+            Boolean((location.state as { focusSearch?: boolean } | null)?.focusSearch) ||
+            (!q && window.matchMedia('(min-width: 768px)').matches)
+          }
           className="h-10"
         />
       </div>
 
       {!q ? (
-        <>
-          <h2 className="shelf-title mt-8">Browse</h2>
-          <CategoryTiles />
-        </>
+        <SearchIdle onPick={(query) => setParams({ q: query })} />
       ) : isLoading ? (
         <div className="mt-8">
           <ListSkeleton rows={9} />

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Cloud, MessageCircle, Puzzle, Users } from 'lucide-react';
+import { Cloud, MessageCircle, Package, Puzzle, Users } from 'lucide-react';
 import { useExtension } from '@/bridge/useExtension';
 import { useIntegrationsStore } from '@/state/integrations';
 
@@ -11,14 +11,15 @@ export default function IntegrationsPage() {
   const cards = [
     { to: '/spotify', title: 'Spotify', description: 'Import playlists and match them to YouTube Music.', icon: Cloud, status: spotify },
     { to: '/discord', title: 'Discord', description: 'Publish listening as rich presence.', icon: MessageCircle, status: discord },
-    { to: '/listen-together', title: 'Listen Together', description: 'Host a synced party room.', icon: Users, status: false },
+    { to: '/listen-together', title: 'Listen together', description: 'Host a synced party room.', icon: Users, status: false },
     { to: '/extension', title: 'Companion extension', description: 'Direct audio and signed-in features.', icon: Puzzle, status: extension.status === 'present' },
+    { to: '/addons', title: 'Add-ons', description: 'Extra music sources installed from a manifest URL.', icon: Package, status: null },
   ];
 
   return (
     <div className="page max-w-[860px]">
       <header className="mb-5">
-        <h1 className="t-large-title">Integrations</h1>
+        <h1 className="page-title">Connections</h1>
         <p className="t-callout t-secondary mt-1">Connect Rem to other services and devices.</p>
       </header>
 
@@ -34,7 +35,7 @@ export default function IntegrationsPage() {
               <h2 className="t-title-2">{card.title}</h2>
             </div>
             <p className="t-callout t-secondary mt-2">{card.description}</p>
-            <span
+            {card.status !== null && <span
               className="t-caption mt-3 inline-block rounded-full px-2.5 py-1"
               style={{
                 background: card.status ? 'color-mix(in srgb, var(--systemGreen) 18%, transparent)' : 'var(--segmentedControlBG)',
@@ -42,7 +43,7 @@ export default function IntegrationsPage() {
               }}
             >
               {card.status ? 'Connected' : 'Not connected'}
-            </span>
+            </span>}
           </Link>
         ))}
       </div>

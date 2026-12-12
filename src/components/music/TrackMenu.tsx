@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { usePresence } from '@/hooks/usePresence';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -23,6 +24,7 @@ interface TrackMenuProps {
 interface MenuPos {
   x: number;
   y: number;
+  above?: boolean;
 }
 
 const MENU_WIDTH = 220;
@@ -30,6 +32,8 @@ const MENU_HEIGHT = 236;
 
 export function TrackMenu({ track, className = '' }: TrackMenuProps) {
   const [pos, setPos] = useState<MenuPos | null>(null);
+  const [open, setOpen] = useState(false);
+  const presence = usePresence(open, 140);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -40,8 +44,8 @@ export function TrackMenu({ track, className = '' }: TrackMenuProps) {
   const toggleLike = useLibraryStore((s) => s.toggleLike);
 
   useEffect(() => {
-    if (!pos) return;
-    const close = () => setPos(null);
+    if (!open) return;
+    const close = () => setOpen(false);
     const onPointerDown = (event: MouseEvent) => {
       if (menuRef.current?.contains(event.target as Node)) return;
       if (buttonRef.current?.contains(event.target as Node)) return;
@@ -55,22 +59,24 @@ export function TrackMenu({ track, className = '' }: TrackMenuProps) {
       window.removeEventListener('resize', close);
       window.removeEventListener('scroll', close, true);
     };
-  }, [pos]);
+  }, [open]);
 
   const openMenu = (event: React.MouseEvent) => {
     event.stopPropagation();
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    setOpen(true);
     setPos({
       x: Math.max(8, Math.min(rect.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - 8)),
       y:
         rect.bottom + MENU_HEIGHT > window.innerHeight
           ? Math.max(8, rect.top - MENU_HEIGHT - 4)
           : rect.bottom + 4,
+      above: rect.bottom + MENU_HEIGHT > window.innerHeight,
     });
   };
 
   const run = (action: () => void) => {
-    setPos(null);
+    setOpen(false);
     action();
   };
 
@@ -86,17 +92,21 @@ export function TrackMenu({ track, className = '' }: TrackMenuProps) {
         onClick={openMenu}
         aria-label={`More options for ${track.title}`}
         aria-haspopup="menu"
-        aria-expanded={Boolean(pos)}
+        aria-expanded={open}
       >
         <MoreHorizontal size={17} />
       </button>
 
-      {pos &&
+      {presence.mounted &&
+        pos &&
         createPortal(
           <div
             ref={menuRef}
             role="menu"
-            className="fixed z-[9951] rounded-lg border border-[var(--labelDivider)] bg-[var(--pageBG)] p-1 shadow-2xl"
+            data-closing={presence.closing ? 'true' : undefined}
+            data-above={pos.above ? 'true' : undefined}
+            inert={presence.closing}
+            className="track-menu fixed z-[9951] rounded-lg border border-[var(--labelDivider)] bg-[var(--opaqueShelfBG)] p-1 shadow-2xl"
             style={{ top: pos.y, left: pos.x, width: MENU_WIDTH }}
             onClick={(event) => event.stopPropagation()}
           >

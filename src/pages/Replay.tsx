@@ -17,8 +17,8 @@ const RANGES: Array<{ id: ReplayRange; label: string }> = [
 function StatCard({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="rounded-xl border border-[var(--labelDivider)] p-4">
-      <div className="t-caption t-secondary uppercase tracking-[0.08em]">{label}</div>
-      <div className="t-title-1 mt-1">{value}</div>
+      <div className="t-title-1 tabular">{value}</div>
+      <div className="t-callout t-secondary mt-1">{label}</div>
     </div>
   );
 }
@@ -78,26 +78,26 @@ export default function ReplayPage() {
       const ctx = canvas.getContext('2d');
       if (ctx) {
         const gradient = ctx.createLinearGradient(0, 0, 1080, 1080);
-        gradient.addColorStop(0, '#1f1f1f');
-        gradient.addColorStop(1, '#2b1114');
+        gradient.addColorStop(0, '#15110d');
+        gradient.addColorStop(1, '#3a2814');
         ctx.fillStyle = gradient;
         ctx.fillRect(0, 0, 1080, 1080);
-        ctx.fillStyle = '#fa586a';
-        ctx.font = '700 44px DM Sans, system-ui, sans-serif';
+        ctx.fillStyle = '#dcae62';
+        ctx.font = '700 44px "Schibsted Grotesk Variable", system-ui, sans-serif';
         ctx.fillText('Rem · Replay', 72, 120);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '700 108px DM Sans, system-ui, sans-serif';
+        ctx.fillStyle = '#f4ebdd';
+        ctx.font = '700 108px "Schibsted Grotesk Variable", system-ui, sans-serif';
         ctx.fillText(`${Math.round(summary.seconds / 60).toLocaleString()} min`, 72, 260);
-        ctx.fillStyle = '#b8b8bd';
-        ctx.font = '500 34px DM Sans, system-ui, sans-serif';
+        ctx.fillStyle = '#b9ad9c';
+        ctx.font = '500 34px "Schibsted Grotesk Variable", system-ui, sans-serif';
         ctx.fillText(`${summary.plays.toLocaleString()} plays · ${summary.uniqueArtists} artists`, 72, 330);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '600 38px DM Sans, system-ui, sans-serif';
+        ctx.fillStyle = '#f4ebdd';
+        ctx.font = '600 38px "Schibsted Grotesk Variable", system-ui, sans-serif';
         summary.topArtists.slice(0, 3).forEach((artist, index) => {
           ctx.fillText(`${index + 1}. ${artist.name}`, 72, 470 + index * 66);
         });
         summary.topTracks.slice(0, 3).forEach((track, index) => {
-          ctx.fillStyle = '#d8d8dc';
+          ctx.fillStyle = '#d9cebd';
           ctx.fillText(`${track.name}`, 72, 700 + index * 66);
         });
         const url = canvas.toDataURL('image/png');

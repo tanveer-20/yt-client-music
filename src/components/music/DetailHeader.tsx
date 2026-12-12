@@ -24,15 +24,22 @@ export function DetailHeader({
   usePageTint(artwork);
 
   return (
-    <header className="detail-head">
+    <header className="detail-head" data-lit={artwork ? 'true' : undefined}>
       <div className={`detail-art ${round ? 'round' : ''}`}>
         <Artwork src={artwork} alt={title} size={544} eager />
       </div>
       <div className="detail-meta">
-        <span className="detail-kind">{kind}</span>
         <h1 className="detail-title">{title}</h1>
         {subtitle && <div className="detail-sub">{subtitle}</div>}
-        {meta && <div className="detail-sub t-footnote">{meta}</div>}
+        <div className="detail-sub detail-facts">
+          <span>{kind}</span>
+          {meta && (
+            <>
+              <span aria-hidden="true">·</span>
+              {meta}
+            </>
+          )}
+        </div>
         {actions && <div className="detail-actions">{actions}</div>}
       </div>
     </header>
