@@ -107,7 +107,7 @@ export default function AccountPage() {
   return (
     <div className="page max-w-[760px]">
       <header className="mb-5">
-        <h1 className="t-large-title">Account</h1>
+        <h1 className="page-title">Account</h1>
         <p className="t-callout t-secondary mt-1">
           Local library works without sign-in. YouTube cookies can be added locally for future
           signed-in browsing.
@@ -169,7 +169,7 @@ export default function AccountPage() {
 
       <section className="rounded-xl border border-[var(--labelDivider)] p-5 mb-5">
         <h2 className="t-title-3" style={{ fontWeight: 700 }}>Local library</h2>
-        <div className="grid grid-cols-2 gap-3 mt-4 lg:grid-cols-3">
+        <div className="grid grid-cols-3 gap-3 mt-4">
           {[
             ['Favourites', liked.length],
             ['Recently played', recent.length],

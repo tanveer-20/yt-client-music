@@ -82,7 +82,7 @@ export default function DiscordPage() {
   return (
     <div className="page max-w-[720px]">
       <header className="mb-5">
-        <h1 className="t-large-title">Discord</h1>
+        <h1 className="page-title">Discord</h1>
         <p className="t-callout t-secondary mt-1">
           Experimental: connect the local Discord client token to publish your listening as rich
           presence. The token stays on the Rem server and is never logged.

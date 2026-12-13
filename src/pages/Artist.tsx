@@ -48,7 +48,7 @@ export default function ArtistPage() {
         artwork={data.artwork}
         round
         subtitle={data.subscribers ? <span>{data.subscribers} listeners</span> : undefined}
-        meta={data.description ? <span className="clamp-2">{data.description}</span> : undefined}
+        description={data.description || undefined}
         actions={
           <>
             <button
@@ -73,7 +73,7 @@ export default function ArtistPage() {
 
       {data.topTracks.length > 0 && (
         <section>
-          <h2 className="shelf-title mb-2">Top Songs</h2>
+          <h2 className="shelf-title mb-2">Top songs</h2>
           <TrackList tracks={data.topTracks} label={`${data.name} — Top Songs`} />
         </section>
       )}

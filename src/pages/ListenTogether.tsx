@@ -68,7 +68,7 @@ export default function ListenTogetherPage() {
   return (
     <div className="page max-w-[760px]">
       <header className="mb-5">
-        <h1 className="t-large-title">Listen Together</h1>
+        <h1 className="page-title">Listen together</h1>
         <p className="t-callout t-secondary mt-1">
           Host a room, share the invite, and everyone hears the same music in sync.
         </p>

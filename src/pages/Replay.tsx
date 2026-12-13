@@ -121,7 +121,7 @@ export default function ReplayPage() {
     <div className="page">
       <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="t-large-title">Replay</h1>
+          <h1 className="page-title">Replay</h1>
           <p className="t-callout t-secondary mt-1">Your listening is stored locally on this device.</p>
         </div>
         <div className="row gap-1 rounded-full p-1" style={{ background: 'var(--segmentedControlBG)' }}>

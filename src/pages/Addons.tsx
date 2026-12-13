@@ -92,7 +92,7 @@ export default function AddonsPage() {
     try {
       await action();
     } catch (caught) {
-      setFormError(caught instanceof Error ? caught.message : 'Addon action failed.');
+      setFormError(caught instanceof Error ? caught.message : 'Add-on action failed.');
     } finally {
       setBusy(null);
     }
@@ -103,7 +103,7 @@ export default function AddonsPage() {
   return (
     <div className="page max-w-[860px]">
       <header className="mb-5">
-        <h1 className="t-large-title">Addons</h1>
+        <h1 className="page-title">Add-ons</h1>
         <p className="t-callout t-secondary mt-1">
           Add HTTP music sources. Rem searches enabled addons and proxies their audio so seeking and
           Range requests keep working.
@@ -115,7 +115,7 @@ export default function AddonsPage() {
       <section className="rounded-xl border border-[var(--labelDivider)] p-5 mb-5">
         <div className="row gap-2 mb-3">
           <Package size={17} className="text-[var(--keyColor)]" />
-          <h2 className="t-title-3" style={{ fontWeight: 700 }}>Add an addon</h2>
+          <h2 className="t-title-3" style={{ fontWeight: 700 }}>Add an add-on</h2>
         </div>
         <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-2">
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -129,7 +129,7 @@ export default function AddonsPage() {
               aria-label="Addon base URL"
             />
             <button type="submit" className="primary-btn" disabled={busy === 'add'}>
-              <Plus size={14} /> {busy === 'add' ? 'Adding…' : 'Add addon'}
+              <Plus size={14} /> {busy === 'add' ? 'Adding…' : 'Add'}
             </button>
           </div>
           {formError && <p className="t-footnote" style={{ color: 'var(--systemRed)' }}>{formError}</p>}
@@ -142,14 +142,14 @@ export default function AddonsPage() {
 
       <section className="mb-5">
         <div className="shelf-head">
-          <h2 className="shelf-title">Installed addons</h2>
+          <h2 className="shelf-title">Installed add-ons</h2>
         </div>
         {loading && !loaded ? (
-          <LoadingState label="Loading addons" />
+          <LoadingState label="Loading add-ons" />
         ) : addons.length === 0 ? (
           <EmptyState
             icon={<Package size={28} />}
-            title="No addons yet"
+            title="No add-ons yet"
             description="Add a base URL above to start using third-party music sources."
           />
         ) : (
@@ -242,7 +242,7 @@ export default function AddonsPage() {
 
       <section>
         <div className="shelf-head">
-          <h2 className="shelf-title">Search addons</h2>
+          <h2 className="shelf-title">Search add-ons</h2>
           {query && (
             <button type="button" className="secondary-btn" onClick={clearSearch}>
               Clear
@@ -261,9 +261,9 @@ export default function AddonsPage() {
           <input
             name="addonQuery"
             defaultValue={query}
-            placeholder="Search addon music"
+            placeholder="Search add-on music"
             className="grow rounded-lg border border-[var(--labelDivider)] bg-transparent px-3 py-2 t-body outline-none focus:border-[var(--keyColor)]"
-            aria-label="Search addons"
+            aria-label="Search add-ons"
           />
           <button type="submit" className="primary-btn" disabled={searchLoading}>
             <Search size={14} /> {searchLoading ? 'Searching…' : 'Search'}
@@ -271,9 +271,9 @@ export default function AddonsPage() {
         </form>
 
         {searchError && <ErrorState message={searchError} onRetry={() => void search(query)} />}
-        {!searchError && searchLoading && <LoadingState label="Searching addons" />}
+        {!searchError && searchLoading && <LoadingState label="Searching add-ons" />}
         {!searchError && !searchLoading && query && results.length === 0 && (
-          <EmptyState title="No addon results" description="No enabled addon returned matches." />
+          <EmptyState title="No add-on results" description="No enabled add-on returned matches." />
         )}
         {tracks.length > 0 && (
           <div className="mt-4">

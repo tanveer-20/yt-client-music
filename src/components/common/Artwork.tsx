@@ -56,6 +56,9 @@ export function Artwork({ src, alt, size = 544, className = '', eager }: Artwork
       data-loaded={loaded ? 'true' : undefined}
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
+      // Google's image host answers a share of referred requests with 429,
+      // which left covers blank. Covers need no referrer, so send none.
+      referrerPolicy="no-referrer"
       draggable={false}
       onLoad={() => setLoaded(true)}
       onError={() => {

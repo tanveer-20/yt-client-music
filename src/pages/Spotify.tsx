@@ -76,7 +76,7 @@ export default function SpotifyPage() {
   return (
     <div className="page max-w-[860px]">
       <header className="mb-5">
-        <h1 className="t-large-title">Spotify import</h1>
+        <h1 className="page-title">Spotify import</h1>
         <p className="t-callout t-secondary mt-1">
           Paste your browser’s <code>sp_dc</code> cookie on this page. It is sent only to the local Rem
           server and is never logged, returned or stored.

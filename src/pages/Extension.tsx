@@ -8,7 +8,7 @@ export default function ExtensionPage() {
   return (
     <div className="page max-w-[760px]">
       <header className="mb-5">
-        <h1 className="t-large-title">Companion extension</h1>
+        <h1 className="page-title">Companion extension</h1>
         <p className="t-callout t-secondary mt-1">
           A small MV3 extension adds the browser headers and CORS response headers YouTube expects,
           enabling direct audio playback in Chromium and Firefox.

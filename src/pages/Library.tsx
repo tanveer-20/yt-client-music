@@ -93,7 +93,7 @@ export default function LibraryPage() {
     <div className="page">
       <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="t-large-title">Library</h1>
+          <h1 className="page-title">Library</h1>
           <p className="t-callout t-secondary mt-1">
             {liked.length} favourite{liked.length === 1 ? '' : 's'} · {recent.length} recent ·{' '}
             {formatLongTime(totalSeconds)} of listening

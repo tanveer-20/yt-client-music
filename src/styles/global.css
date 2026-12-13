@@ -466,6 +466,7 @@ html {
 
 .shelf-title {
   font: var(--title-1-emphasized);
+  min-width: 0;
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
@@ -1544,6 +1545,18 @@ input[type='range'].slider::-moz-range-thumb {
   gap: 6px;
 }
 
+.detail-desc {
+  margin: 10px 0 0;
+  max-width: 68ch;
+  font: var(--callout);
+  line-height: 1.5;
+  color: var(--systemSecondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 .detail-sub a {
   color: var(--systemPrimary);
   font-weight: 620;
@@ -2222,6 +2235,29 @@ input[type='range'].slider::-moz-range-thumb {
 @media (hover: none) {
   .track-actions {
     opacity: 1;
+  }
+}
+
+/* Phones: the title needs the room. Keep only the "…" menu (which also
+   likes) and a heart that is already filled; the duration goes. */
+@media (max-width: 767px) {
+  .track-actions > .icon-btn:not([aria-haspopup]):not([aria-pressed='true']) {
+    display: none;
+  }
+
+  .track-duration {
+    display: none;
+  }
+
+  /* Section heads wrap their Play / Shuffle under the title instead of
+     squeezing the title onto two lines. */
+  .shelf-head {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .shelf-title {
+    flex: 1 0 auto;
   }
 }
 

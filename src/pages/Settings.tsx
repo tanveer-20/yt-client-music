@@ -118,13 +118,13 @@ export default function SettingsPage() {
   return (
     <div className="page max-w-[760px]">
       <header className="mb-5">
-        <h1 className="t-large-title">Settings</h1>
+        <h1 className="page-title">Settings</h1>
         <p className="t-callout t-secondary mt-1">Playback, server and interface preferences.</p>
       </header>
 
       <div className="flex flex-col gap-4">
         <Section title="Appearance" icon={<SunMoon size={17} />}>
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div>
               <div className="t-body-em">Theme</div>
               <div className="t-footnote t-secondary">
@@ -225,7 +225,7 @@ export default function SettingsPage() {
             onChange={settings.setSkipSilence}
           />
 
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div>
               <div className="t-body-em">Playback speed</div>
               <div className="t-footnote t-secondary">Applies immediately to the active deck.</div>
@@ -249,7 +249,7 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div>
               <div className="t-body-em">Stream quality</div>
               <div className="t-footnote t-secondary">Preferred audio bitrate when available.</div>
@@ -325,7 +325,7 @@ export default function SettingsPage() {
             </div>
           </label>
 
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div className="row gap-2 t-callout">
               {health === 'ok' ? (
                 <>

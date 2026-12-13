@@ -9,6 +9,8 @@ interface DetailHeaderProps {
   round?: boolean;
   subtitle?: ReactNode;
   meta?: ReactNode;
+  /** Longer prose, such as an artist bio, shown below the facts line. */
+  description?: string;
   actions?: ReactNode;
 }
 
@@ -19,6 +21,7 @@ export function DetailHeader({
   round,
   subtitle,
   meta,
+  description,
   actions,
 }: DetailHeaderProps) {
   usePageTint(artwork);
@@ -40,6 +43,7 @@ export function DetailHeader({
             </>
           )}
         </div>
+        {description && <p className="detail-desc">{description}</p>}
         {actions && <div className="detail-actions">{actions}</div>}
       </div>
     </header>

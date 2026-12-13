@@ -17,6 +17,9 @@ interface UIState {
   setPanel: (panel: SidePanel) => void;
   togglePanel: (panel: Exclude<SidePanel, null>) => void;
   closePanel: () => void;
+  /** Colour of the cover on the detail page being viewed, if any. */
+  pageLamp: string | null;
+  setPageLamp: (color: string | null) => void;
   notice: Notice | null;
   showNotice: (text: string, action?: Notice['action']) => void;
   dismissNotice: () => void;
@@ -32,6 +35,8 @@ export const useUIStore = create<UIState>()((set) => ({
   setPanel: (panel) => set({ panel }),
   togglePanel: (panel) => set((s) => ({ panel: s.panel === panel ? null : panel })),
   closePanel: () => set({ panel: null }),
+  pageLamp: null,
+  setPageLamp: (pageLamp) => set({ pageLamp }),
   notice: null,
   showNotice: (text, action) => set({ notice: { id: Date.now(), text, action } }),
   dismissNotice: () => set({ notice: null }),

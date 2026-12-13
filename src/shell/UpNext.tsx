@@ -30,7 +30,7 @@ export function UpNext() {
     <aside ref={panelRef} className="side-panel" data-closing={presence.closing ? 'true' : undefined} inert={presence.closing} role="dialog" aria-modal="true" aria-label="Up next" data-over-fullscreen={fullScreenOpen || undefined}>
       <div className="panel-head">
         <div>
-          <div className="panel-title">Up Next</div>
+          <div className="panel-title">Up next</div>
           <div className="t-footnote t-secondary truncate" style={{ maxWidth: 200 }}>
             {contextLabel || 'Queue'}
           </div>
