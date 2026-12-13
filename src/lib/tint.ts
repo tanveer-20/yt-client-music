@@ -124,6 +124,35 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
   return [channel(h + 1 / 3) * 255, channel(h) * 255, channel(h - 1 / 3) * 255];
 }
 
+/**
+ * The app's accent, derived from a cover colour, as CSS custom properties
+ * for both themes: a light, vivid tone that glows on the walnut room and a
+ * deep one that reads on paper. Grey covers give a silver accent.
+ */
+export function accentVars(hex: string): Record<string, string> {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const [h, sat] = rgbToHsl(r, g, b);
+  const s = sat < 0.06 ? 0 : Math.min(0.8, Math.max(0.5, sat));
+  const tone = (l: number) => {
+    const [R, G, B] = hslToRgb(h, s, l);
+    return { hex: toHex(R, G, B), rgb: `${Math.round(R)}, ${Math.round(G)}, ${Math.round(B)}` };
+  };
+  const dark = tone(0.66);
+  const light = tone(0.36);
+  return {
+    '--art-key-dark': dark.hex,
+    '--art-key-dark-rgb': dark.rgb,
+    '--art-key-dark-rollover': tone(0.74).hex,
+    '--art-key-dark-pressed': tone(0.58).hex,
+    '--art-key-light': light.hex,
+    '--art-key-light-rgb': light.rgb,
+    '--art-key-light-rollover': tone(0.3).hex,
+    '--art-key-light-pressed': tone(0.25).hex,
+  };
+}
+
 /** Extract the colour a cover is known by, for the room's lamp. */
 export function useArtworkTint(url: string | undefined): TintResult {
   const [result, setResult] = useState<TintResult>({ color: null, isDark: true });

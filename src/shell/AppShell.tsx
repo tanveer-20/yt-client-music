@@ -8,6 +8,7 @@ import { PlayerBar } from './PlayerBar';
 import { FullScreenPlayer } from './FullScreenPlayer';
 import { UpNext } from './UpNext';
 import { LyricsPanel } from './LyricsPanel';
+import { useLibraryStore } from '@/state/library';
 import { MeshBackdrop } from './MeshBackdrop';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useReplayRecorder } from '@/replay/useReplayRecorder';
@@ -19,8 +20,15 @@ import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 export function AppShell() {
   const location = useLocation();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const current = usePlayerStore((s) => s.currentTrack);
+  const fillArtwork = useLibraryStore((s) => s.fillArtwork);
 
   useKeyboardShortcuts();
+
+  // Songs saved before they had a cover pick it up when they play.
+  useEffect(() => {
+    if (current?.thumbnail) fillArtwork(current.id, current.thumbnail);
+  }, [current?.id, current?.thumbnail, fillArtwork]);
   useReplayRecorder();
 
   useEffect(() => {

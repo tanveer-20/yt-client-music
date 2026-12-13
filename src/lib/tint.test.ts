@@ -42,3 +42,23 @@ describe('dominantColor', () => {
     expect(dominantColor([255, 0, 0, 0])).toBeNull();
   });
 });
+
+describe('accentVars', () => {
+  it('derives a light accent for dark mode and a deep one for light mode', async () => {
+    const { accentVars } = await import('./tint');
+    const vars = accentVars('#3a7bd5');
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    expect(lum(vars['--art-key-dark'])).toBeGreaterThan(lum(vars['--art-key-light']) + 60);
+    expect(vars['--art-key-dark-rgb'].split(',')).toHaveLength(3);
+  });
+
+  it('keeps a grey cover grey instead of inventing a hue', async () => {
+    const { accentVars } = await import('./tint');
+    const hex = accentVars('#787878')['--art-key-dark'];
+    expect(hex.slice(1, 3)).toBe(hex.slice(3, 5));
+    expect(hex.slice(3, 5)).toBe(hex.slice(5, 7));
+  });
+});

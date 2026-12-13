@@ -1,6 +1,7 @@
 import { usePlayerStore } from '@/state/player';
 import { useUIStore } from '@/state/ui';
-import { useArtworkTint } from '@/lib/tint';
+import { useEffect } from 'react';
+import { accentVars, useArtworkTint } from '@/lib/tint';
 
 /**
  * The room's lamp. The cover in front of you lights the room: on an album,
@@ -15,6 +16,17 @@ export function MeshBackdrop() {
   const pageLamp = useUIStore((s) => s.pageLamp);
   const tint = useArtworkTint(thumbnail);
   const color = pageLamp ?? tint.color;
+
+  // One colour lights the room: the accent (seek bar, play buttons, hearts,
+  // the playing row, selection) takes the same cover colour as the lamp.
+  useEffect(() => {
+    const root = document.documentElement;
+    const vars = color ? accentVars(color) : null;
+    if (vars) for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
+    return () => {
+      if (vars) for (const k of Object.keys(vars)) root.style.removeProperty(k);
+    };
+  }, [color]);
 
   return (
     <div

@@ -51,7 +51,7 @@ export function PlayerBar() {
       <div className="player-pill relative" role="region" aria-label="Player" data-state={state}>
         <button type="button" className="player-track" onClick={openFullScreen}>
           <span className="player-track-art">
-            <Artwork src={track.thumbnail} alt="" size={96} />
+            <Artwork src={track.thumbnail} videoId={track.id} alt="" size={96} />
           </span>
           <span className="player-track-meta">
             <span className="player-track-title">{track.title}</span>

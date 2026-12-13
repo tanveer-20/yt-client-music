@@ -66,7 +66,7 @@ function TrackRow({ track, index, tracks, label, showArtwork, showAlbum }: Track
 
       {showArtwork && (
         <span className="track-art">
-          <Artwork src={track.thumbnail} alt="" size={96} />
+          <Artwork src={track.thumbnail} videoId={track.id} alt="" size={96} />
         </span>
       )}
 

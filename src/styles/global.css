@@ -1838,6 +1838,12 @@ input[type='range'].slider::-moz-range-thumb {
   pointer-events: none;
 }
 
+/* YouTube's fallback thumbnail is letterboxed 4:3; scale past the bars so
+   only the square picture shows. */
+.artwork-frame > img[data-letterboxed='true'] {
+  transform: scale(1.34);
+}
+
 /* ── Notice toast ─────────────────────────────────────── */
 
 .notice-toast {
@@ -2193,6 +2199,8 @@ input[type='range'].slider::-moz-range-thumb {
   display: block;
   width: 100%;
   height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
 }
 
 .artwork-frame > img {

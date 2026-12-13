@@ -69,7 +69,7 @@ export function UpNext() {
                     onClick={() => playQueue(queue, index, contextLabel)}
                   />
                   <span className="track-art" style={{ width: 38, height: 38, flexBasis: 38 }}>
-                    <Artwork src={track.thumbnail} alt="" size={96} />
+                    <Artwork src={track.thumbnail} videoId={track.id} alt="" size={96} />
                   </span>
                   <span className="track-main">
                     <span className="track-title">{track.title}</span>

@@ -86,11 +86,11 @@
   --systemSecondary-onDark: #f4ebddab;
   --systemTertiary-onDark: #f4ebdd8a;
 
-  --keyColor: #8a5c1c;
-  --keyColor-rgb: 138, 92, 28;
-  --keyColor-rollover: #74491a;
-  --keyColor-pressed: #5f3c14;
-  --keyColorBG: #8a5c1c;
+  --keyColor: var(--art-key-light, #8a5c1c);
+  --keyColor-rgb: var(--art-key-light-rgb, 138, 92, 28);
+  --keyColor-rollover: var(--art-key-light-rollover, #74491a);
+  --keyColor-pressed: var(--art-key-light-pressed, #5f3c14);
+  --keyColorBG: var(--keyColor);
   --onKeyColor: #fff8ec;
   --selectionColor: #b98a44;
 
@@ -170,11 +170,11 @@
   --systemQuaternary: #f4ebdd1f;
   --systemQuinary: #f4ebdd0f;
 
-  --keyColor: #dcae62;
-  --keyColor-rgb: 220, 174, 98;
-  --keyColor-rollover: #e8bf78;
-  --keyColor-pressed: #c89a50;
-  --keyColorBG: #dcae62;
+  --keyColor: var(--art-key-dark, #dcae62);
+  --keyColor-rgb: var(--art-key-dark-rgb, 220, 174, 98);
+  --keyColor-rollover: var(--art-key-dark-rollover, #e8bf78);
+  --keyColor-pressed: var(--art-key-dark-pressed, #c89a50);
+  --keyColorBG: var(--keyColor);
   --onKeyColor: #1a1209;
   --selectionColor: #8a6430;
 
@@ -247,6 +247,19 @@
   initial-value: #dcae62;
 }
 
+/* The accent follows the cover too; registered so it crossfades with the
+   lamp instead of snapping. */
+@property --keyColor {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #dcae62;
+}
+
+:root,
+[data-full-screen] {
+  transition: --keyColor var(--duration-lamp) var(--ease-out-soft);
+}
+
 @property --page-lamp {
   syntax: '<color>';
   inherits: true;
@@ -262,6 +275,8 @@
   --systemQuinary: #f4ebdd1a;
   --labelDivider: #f4ebdd1f;
   --tracklistHoverColor: #f4ebdd12;
-  --keyColor: #dcae62;
+  --keyColor: var(--art-key-dark, #dcae62);
+  --keyColor-rgb: var(--art-key-dark-rgb, 220, 174, 98);
+  --keyColor-rollover: var(--art-key-dark-rollover, #e8bf78);
   --onKeyColor: #1a1209;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Music2 } from 'lucide-react';
-import { artwork as artworkUrl } from '@/lib/artwork';
+import { artwork as artworkUrl, videoThumbnail } from '@/lib/artwork';
 
 interface ArtworkProps {
   src?: string;
@@ -9,6 +9,8 @@ interface ArtworkProps {
   className?: string;
   round?: boolean;
   eager?: boolean;
+  /** Video id whose YouTube thumbnail stands in when there is no cover. */
+  videoId?: string;
 }
 
 /** How many times a cover is retried before the placeholder is shown. */
@@ -19,16 +21,24 @@ const MAX_RETRIES = 2;
  * Cover hosts occasionally refuse a burst of requests, so a failed load is
  * retried with a short back-off before giving up, and a new src starts fresh.
  */
-export function Artwork({ src, alt, size = 544, className = '', eager }: ArtworkProps) {
+export function Artwork({ src: cover, alt, size = 544, className = '', eager, videoId }: ArtworkProps) {
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [useThumb, setUseThumb] = useState(false);
+  const thumb = videoThumbnail(videoId);
 
   useEffect(() => {
     setAttempt(0);
     setFailed(false);
     setLoaded(false);
-  }, [src]);
+    setUseThumb(false);
+  }, [cover, videoId]);
+
+  // Fall back to the video's own thumbnail when there is no cover, or the
+  // cover keeps failing.
+  const letterboxed = Boolean(thumb) && (!cover || useThumb);
+  const src = letterboxed ? thumb : cover;
 
   if (!src || failed) {
     return (
@@ -54,6 +64,7 @@ export function Artwork({ src, alt, size = 544, className = '', eager }: Artwork
       src={attempt === 0 ? url : `${url}${url.includes('?') ? '&' : '?'}r=${attempt}`}
       alt={alt}
       data-loaded={loaded ? 'true' : undefined}
+      data-letterboxed={letterboxed ? 'true' : undefined}
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
       // Google's image host answers a share of referred requests with 429,
@@ -63,6 +74,11 @@ export function Artwork({ src, alt, size = 544, className = '', eager }: Artwork
       onLoad={() => setLoaded(true)}
       onError={() => {
         if (attempt >= MAX_RETRIES) {
+          if (thumb && !letterboxed) {
+            setUseThumb(true);
+            setAttempt(0);
+            return;
+          }
           setFailed(true);
           return;
         }
