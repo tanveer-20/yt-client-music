@@ -8,6 +8,7 @@ import { useUIStore } from '@/state/ui';
 import { useScrubber } from '@/hooks/useScrubber';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useArtworkTint } from '@/lib/tint';
+import { videoThumbnail } from '@/lib/artwork';
 import { formatTime } from '@/lib/format';
 import { Artwork } from '@/components/common/Artwork';
 import { VolumeControl } from './VolumeControl';
@@ -36,7 +37,7 @@ export function FullScreenPlayer() {
   const cycleRepeat = usePlayerStore((s) => s.cycleRepeat);
   const liked = useLibraryStore((s) => (track ? s.liked.some((t) => t.id === track.id) : false));
   const toggleLike = useLibraryStore((s) => s.toggleLike);
-  const tint = useArtworkTint(track?.thumbnail);
+  const tint = useArtworkTint(track?.thumbnail || videoThumbnail(track?.id));
 
   const max = Math.max(duration || 0, 1);
   const scrubber = useScrubber(progress, seek);
@@ -93,7 +94,7 @@ export function FullScreenPlayer() {
 
       <div className="fullscreen-body">
         <div className="fs-art">
-          <Artwork src={track.thumbnail} alt={track.album || track.title} size={1024} eager />
+          <Artwork src={track.thumbnail} videoId={track.id} alt={track.album || track.title} size={1024} eager />
         </div>
 
         <div className="fs-side">

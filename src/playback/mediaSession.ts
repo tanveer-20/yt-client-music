@@ -1,7 +1,8 @@
+import { videoThumbnail } from '@/lib/artwork';
 import type { Track } from '@/types';
 
 export function createMediaMetadata(track: Track): MediaMetadata {
-  const art = track.thumbnail || '';
+  const art = track.thumbnail || videoThumbnail(track.id) || '';
   return new MediaMetadata({
     title: track.title,
     artist: track.artist,

@@ -2,6 +2,7 @@ import { usePlayerStore } from '@/state/player';
 import { useUIStore } from '@/state/ui';
 import { useEffect } from 'react';
 import { accentVars, useArtworkTint } from '@/lib/tint';
+import { videoThumbnail } from '@/lib/artwork';
 
 /**
  * The room's lamp. The cover in front of you lights the room: on an album,
@@ -11,7 +12,7 @@ import { accentVars, useArtworkTint } from '@/lib/tint';
  * neither, the room keeps its own warm brass light.
  */
 export function MeshBackdrop() {
-  const thumbnail = usePlayerStore((s) => s.currentTrack?.thumbnail);
+  const thumbnail = usePlayerStore((s) => s.currentTrack?.thumbnail || videoThumbnail(s.currentTrack?.id));
   const playing = usePlayerStore((s) => s.state === 'playing');
   const pageLamp = useUIStore((s) => s.pageLamp);
   const tint = useArtworkTint(thumbnail);

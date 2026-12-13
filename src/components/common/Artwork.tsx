@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Music2 } from 'lucide-react';
 import { artwork as artworkUrl, videoThumbnail } from '@/lib/artwork';
 
@@ -28,12 +28,19 @@ export function Artwork({ src: cover, alt, size = 544, className = '', eager, vi
   const [useThumb, setUseThumb] = useState(false);
   const thumb = videoThumbnail(videoId);
 
-  useEffect(() => {
+  // A new cover starts fresh. This resets during render, not in an effect:
+  // an effect runs after the <img> mounts, and a cover already in the
+  // browser cache has finished loading by then, so the reset would wipe
+  // "loaded" and leave the placeholder over a loaded cover for good.
+  const identity = `${cover ?? ''}|${videoId ?? ''}`;
+  const [shown, setShown] = useState(identity);
+  if (shown !== identity) {
+    setShown(identity);
     setAttempt(0);
     setFailed(false);
     setLoaded(false);
     setUseThumb(false);
-  }, [cover, videoId]);
+  }
 
   // Fall back to the video's own thumbnail when there is no cover, or the
   // cover keeps failing.
@@ -71,6 +78,10 @@ export function Artwork({ src: cover, alt, size = 544, className = '', eager, vi
       // which left covers blank. Covers need no referrer, so send none.
       referrerPolicy="no-referrer"
       draggable={false}
+      ref={(img) => {
+        // Cached covers can finish before React listens for "load".
+        if (img?.complete && img.naturalWidth > 0) setLoaded(true);
+      }}
       onLoad={() => setLoaded(true)}
       onError={() => {
         if (attempt >= MAX_RETRIES) {
