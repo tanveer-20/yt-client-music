@@ -1,6 +1,5 @@
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
 import type { Track } from '@/types';
+import { createShared } from './shared';
 
 interface LibraryState {
   liked: Track[];
@@ -12,35 +11,31 @@ interface LibraryState {
   fillArtwork: (id: string, thumbnail: string) => void;
 }
 
-export const useLibraryStore = create<LibraryState>()(
-  persist(
-    (set, get) => ({
-      liked: [],
-      recent: [],
-      isLiked: (id) => get().liked.some((t) => t.id === id),
-      toggleLike: (track) =>
-        set((state) => {
-          const exists = state.liked.some((t) => t.id === track.id);
-          return {
-            liked: exists ? state.liked.filter((t) => t.id !== track.id) : [track, ...state.liked],
-          };
-        }),
-      addRecent: (track) =>
-        set((state) => {
-          const next = [track, ...state.recent.filter((t) => t.id !== track.id)];
-          return { recent: next.slice(0, 60) };
-        }),
-      fillArtwork: (id, thumbnail) =>
-        set((state) => {
-          const fix = (list: Track[]) =>
-            list.some((t) => t.id === id && !t.thumbnail)
-              ? list.map((t) => (t.id === id && !t.thumbnail ? { ...t, thumbnail } : t))
-              : list;
-          const liked = fix(state.liked);
-          const recent = fix(state.recent);
-          return liked === state.liked && recent === state.recent ? state : { liked, recent };
-        }),
+export const useLibraryStore = createShared<LibraryState>('rem-library', (update, get) => ({
+  liked: [],
+  recent: [],
+  isLiked: (id) => get().liked.some((t) => t.id === id),
+  toggleLike: (track) => {
+    // Do what the heart showed, even if another tab has already done it.
+    const unlike = get().isLiked(track.id);
+    update((state) => {
+      const others = state.liked.filter((t) => t.id !== track.id);
+      return { liked: unlike ? others : [track, ...others] };
+    });
+  },
+  addRecent: (track) =>
+    update((state) => {
+      const next = [track, ...state.recent.filter((t) => t.id !== track.id)];
+      return { recent: next.slice(0, 60) };
     }),
-    { name: 'rem-library' }
-  )
-);
+  fillArtwork: (id, thumbnail) =>
+    update((state) => {
+      const fix = (list: Track[]) =>
+        list.some((t) => t.id === id && !t.thumbnail)
+          ? list.map((t) => (t.id === id && !t.thumbnail ? { ...t, thumbnail } : t))
+          : list;
+      const liked = fix(state.liked);
+      const recent = fix(state.recent);
+      return liked === state.liked && recent === state.recent ? state : { liked, recent };
+    }),
+}));

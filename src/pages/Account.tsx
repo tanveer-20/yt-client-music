@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Plus, ShieldCheck, Trash2, UserRound } from 'lucide-react';
+import { Plus, ShieldCheck, UserRound } from 'lucide-react';
 import { extensionRequest } from '@/bridge';
 import { connectAccount, disconnectAccount, fetchAccountStatus } from '@/data/library/api';
 import { useAccountStore } from '@/state/account';
 import { useLocalPlaylists } from '@/library/store';
-import { usePlayerStore } from '@/state/player';
 import { useLibraryStore } from '@/state/library';
 import { EmptyState } from '@/components/common/States';
+import { LocalPlaylistList } from '@/components/music/LocalPlaylistList';
 import { formatTime } from '@/lib/format';
 import type { Track } from '@/types';
 
@@ -26,7 +26,7 @@ function parseCookieString(input: string): Record<string, string> {
 export default function AccountPage() {
   const account = useAccountStore();
   const playlists = useLocalPlaylists((s) => s.playlists);
-  const { create, remove } = useLocalPlaylists();
+  const create = useLocalPlaylists((s) => s.create);
   const liked = useLibraryStore((s) => s.liked);
   const recent = useLibraryStore((s) => s.recent);
   const [status, setStatus] = useState(account);
@@ -35,7 +35,6 @@ export default function AccountPage() {
   const [busy, setBusy] = useState<'connect' | 'disconnect' | 'extension' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState('');
-  const playQueue = usePlayerStore((s) => s.playQueue);
 
   const load = async () => {
     try {
@@ -199,33 +198,8 @@ export default function AccountPage() {
         </form>
 
         {playlists.length ? (
-          <div className="flex flex-col gap-2 mt-4">
-            {playlists.map((playlist) => (
-              <div key={playlist.id} className="track-row" style={{ minHeight: 52 }}>
-                <span className="track-index">{playlist.tracks.length}</span>
-                <span className="track-main">
-                  <span className="track-title">{playlist.title}</span>
-                  <span className="track-artist">
-                    Updated {new Date(playlist.updatedAt).toLocaleDateString()}
-                  </span>
-                </span>
-                <span className="track-actions">
-                  {playlist.tracks.length > 0 && (
-                    <button type="button" className="icon-btn" onClick={() => playQueue(playlist.tracks, 0, playlist.title)}>
-                      Play
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label={`Delete ${playlist.title}`}
-                    onClick={() => remove(playlist.id)}
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </span>
-              </div>
-            ))}
+          <div className="mt-4">
+            <LocalPlaylistList playlists={playlists} />
           </div>
         ) : (
           <EmptyState title="No local playlists yet" description="Create a playlist to keep a set of songs across reloads." />

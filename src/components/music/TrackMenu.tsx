@@ -10,11 +10,13 @@ import {
   ListPlus,
   MoreHorizontal,
   Play,
+  SquarePlus,
   UserRound,
 } from 'lucide-react';
 import type { Track } from '@/types';
 import { usePlayerStore } from '@/state/player';
 import { useLibraryStore } from '@/state/library';
+import { AddToPlaylistDialog } from './PlaylistDialogs';
 
 interface TrackMenuProps {
   track: Track;
@@ -28,11 +30,12 @@ interface MenuPos {
 }
 
 const MENU_WIDTH = 220;
-const MENU_HEIGHT = 236;
+const MENU_HEIGHT = 264;
 
 export function TrackMenu({ track, className = '' }: TrackMenuProps) {
   const [pos, setPos] = useState<MenuPos | null>(null);
   const [open, setOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
   const presence = usePresence(open, 140);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -45,6 +48,7 @@ export function TrackMenu({ track, className = '' }: TrackMenuProps) {
 
   useEffect(() => {
     if (!open) return;
+    menuRef.current?.querySelector('button')?.focus({ preventScroll: true });
     const close = () => setOpen(false);
     const onPointerDown = (event: MouseEvent) => {
       if (menuRef.current?.contains(event.target as Node)) return;
@@ -73,6 +77,22 @@ export function TrackMenu({ track, className = '' }: TrackMenuProps) {
           : rect.bottom + 4,
       above: rect.bottom + MENU_HEIGHT > window.innerHeight,
     });
+  };
+
+  // The player's shortcuts must not hear keys pressed in the menu.
+  const onMenuKeyDown = (event: React.KeyboardEvent) => {
+    event.stopPropagation();
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (step) {
+      event.preventDefault();
+      const items = Array.from(menuRef.current!.querySelectorAll('button'));
+      const at = items.indexOf(document.activeElement as HTMLButtonElement);
+      items[(at + step + items.length) % items.length].focus();
+    } else if (event.key === 'Escape' || event.key === 'Tab') {
+      event.preventDefault();
+      setOpen(false);
+      buttonRef.current?.focus();
+    }
   };
 
   const run = (action: () => void) => {
@@ -109,6 +129,7 @@ export function TrackMenu({ track, className = '' }: TrackMenuProps) {
             className="track-menu fixed z-[9951] rounded-lg border border-[var(--labelDivider)] bg-[var(--opaqueShelfBG)] p-1 shadow-2xl"
             style={{ top: pos.y, left: pos.x, width: MENU_WIDTH }}
             onClick={(event) => event.stopPropagation()}
+            onKeyDown={onMenuKeyDown}
           >
             <button
               type="button"
@@ -144,6 +165,19 @@ export function TrackMenu({ track, className = '' }: TrackMenuProps) {
               {liked ? <HeartOff size={15} /> : <Heart size={15} />}
               {liked ? 'Remove from favourites' : 'Add to favourites'}
             </button>
+            <button
+              type="button"
+              role="menuitem"
+              className={itemClass}
+              onClick={() =>
+                run(() => {
+                  buttonRef.current?.focus(); // where focus returns when the dialog closes
+                  setAdding(true);
+                })
+              }
+            >
+              <SquarePlus size={15} /> Add to playlist
+            </button>
             {track.albumId && (
               <button
                 type="button"
@@ -167,6 +201,7 @@ export function TrackMenu({ track, className = '' }: TrackMenuProps) {
           </div>,
           document.body
         )}
+      {adding && <AddToPlaylistDialog track={track} onClose={() => setAdding(false)} />}
     </>
   );
 }
