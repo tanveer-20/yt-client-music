@@ -1,0 +1,284 @@
+/* ── Grouped lists: Settings, Account, nerd stats ──────────
+ * In the style of system settings: a group title, then one surface holding
+ * the rows. Label and help on the left, the control on the right, a thin
+ * divider between rows only.
+ */
+
+.narrow-page {
+  max-width: 720px;
+}
+
+.page-lede {
+  margin: 8px 0 0;
+  font: var(--body);
+  color: var(--systemSecondary);
+  max-width: 60ch;
+}
+
+.group {
+  margin-top: 32px;
+}
+
+.group-title {
+  margin: 0 0 10px;
+  padding-inline: 4px;
+  font: var(--title-2-emphasized);
+  letter-spacing: -0.012em;
+}
+
+.group-note {
+  margin: 10px 0 0;
+  padding-inline: 4px;
+  font: var(--footnote);
+  color: var(--systemSecondary);
+}
+
+.group-list {
+  padding: 4px 20px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  min-height: 64px;
+  padding: 12px 0;
+}
+
+.setting-row + .setting-row {
+  border-top: 1px solid var(--labelDivider);
+}
+
+label.setting-row {
+  cursor: pointer;
+}
+
+.setting-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.setting-label {
+  font: var(--body-emphasized);
+}
+
+.setting-help {
+  font: var(--footnote);
+  color: var(--systemSecondary);
+}
+
+.setting-value {
+  flex: 0 0 auto;
+  font: var(--callout);
+  color: var(--systemSecondary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* A slider or a text field needs the full width under its label. */
+.setting-row.stacked {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.setting-row.stacked .setting-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.setting-field {
+  display: flex;
+  gap: 8px;
+}
+
+.setting-field .field {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Keyboard keys in the shortcuts list. */
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--systemQuinary);
+  font: var(--callout-medium);
+  color: var(--systemPrimary);
+}
+
+.keys .or {
+  align-self: center;
+  font: var(--footnote);
+  color: var(--systemTertiary);
+}
+
+/* Facts shown as large numbers side by side, separated by space. */
+.fact-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 16px;
+  padding: 18px 0 14px;
+}
+
+.fact-value {
+  display: block;
+  font: var(--large-title-emphasized);
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+
+.fact-label {
+  display: block;
+  margin-top: 2px;
+  font: var(--callout);
+  color: var(--systemSecondary);
+}
+
+/* Risky actions come last, in red text, never as the primary button. */
+.danger-btn {
+  color: var(--systemRed);
+}
+
+/* An error the person can act on, in words. */
+.inline-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 14px 18px;
+  font: var(--callout);
+  color: var(--systemRed);
+}
+
+.inline-alert svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.status-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--callout);
+}
+
+.status-line[data-tone='ok'] svg {
+  color: var(--systemGreen);
+}
+
+.status-line[data-tone='fail'] svg {
+  color: var(--systemRed);
+}
+
+.disclosure > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font: var(--callout-emphasized);
+  color: var(--systemSecondary);
+  cursor: pointer;
+  list-style: none;
+}
+
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure > summary::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin: 0 12px 0 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--global-transition);
+}
+
+.disclosure[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.disclosure > summary:hover {
+  color: var(--systemPrimary);
+}
+
+.disclosure-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0 6px;
+}
+
+.reveal-field {
+  position: relative;
+}
+
+.reveal-field .field {
+  width: 100%;
+  padding-right: 76px;
+}
+
+.reveal-field .reveal-btn {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font: var(--callout-emphasized);
+  color: var(--systemSecondary);
+  transform: translateY(-50%);
+}
+
+.reveal-field .reveal-btn:hover {
+  color: var(--systemPrimary);
+}
+
+@media (max-width: 767px) {
+  .group {
+    margin-top: 28px;
+  }
+
+  .group-list {
+    padding-inline: 16px;
+  }
+
+  /* Rows with a wide control stack it under the label. */
+  .setting-row.wraps {
+    flex-wrap: wrap;
+  }
+
+  .setting-row.wraps .segments {
+    width: 100%;
+  }
+
+  .setting-field {
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disclosure > summary::before {
+    transition: none;
+  }
+}

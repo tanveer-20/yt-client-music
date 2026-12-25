@@ -1,38 +1,44 @@
 import { useEffect, useState } from 'react';
-import {
-  CheckCircle2,
-  Keyboard,
-  Play,
-  Server,
-  SlidersHorizontal,
-  SunMoon,
-  XCircle,
-} from 'lucide-react';
+import { CheckCircle2, XCircle } from 'lucide-react';
 import { useSettingsStore, type Quality, type Theme } from '@/state/settings';
 import { useAutomixStore } from '@/playback/automix';
 import { checkHealth } from '@/data/music/api';
 import { NerdStats } from '@/shell/NerdStats';
 import { usePlayerStore } from '@/state/player';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { Switch } from '@/components/common/Switch';
 
-function Section({
-  title,
-  icon,
+function Group({ title, children, note }: { title: string; children: React.ReactNode; note?: string }) {
+  return (
+    <section className="group">
+      <h2 className="group-title">{title}</h2>
+      <div className="surface group-list">{children}</div>
+      {note && <p className="group-note">{note}</p>}
+    </section>
+  );
+}
+
+/** Label and help on the left, the control on the right. */
+function Row({
+  label,
+  help,
   children,
+  wraps,
 }: {
-  title: string;
-  icon: React.ReactNode;
+  label: string;
+  help?: string;
   children: React.ReactNode;
+  /** Let a wide control move under the label on phones. */
+  wraps?: boolean;
 }) {
   return (
-    <section className="surface p-5">
-      <div className="row gap-2 mb-3">
-        <span className="text-[var(--keyColor)]">{icon}</span>
-        <h2 className="t-title-3" style={{ fontWeight: 700 }}>
-          {title}
-        </h2>
+    <div className={`setting-row${wraps ? ' wraps' : ''}`}>
+      <div className="setting-text">
+        <span className="setting-label">{label}</span>
+        {help && <span className="setting-help">{help}</span>}
       </div>
-      <div className="flex flex-col gap-4">{children}</div>
-    </section>
+      {children}
+    </div>
   );
 }
 
@@ -48,43 +54,71 @@ function Toggle({
   onChange: (next: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-6">
-      <span className="min-w-0">
-        <span className="block t-body-em">{label}</span>
-        {description && <span className="block t-footnote t-secondary mt-0.5">{description}</span>}
+    <label className="setting-row">
+      <span className="setting-text">
+        <span className="setting-label">{label}</span>
+        {description && <span className="setting-help">{description}</span>}
       </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
-        onClick={() => onChange(!checked)}
-        className="switch relative h-6 w-11 shrink-0 rounded-full"
-        style={{ background: checked ? 'var(--keyColor)' : 'var(--systemGray4)' }}
-      >
-        <span
-          className="switch-thumb absolute top-0.5 h-5 w-5 rounded-full bg-white shadow"
-          style={{ left: 2, transform: checked ? 'translateX(20px)' : 'none' }}
-        />
-      </button>
+      <Switch label={label} checked={checked} onChange={onChange} />
     </label>
   );
 }
 
-const SHORTCUTS: Array<[string, string]> = [
-  ['/ or Ctrl + K', 'Search'],
-  ['Space / K', 'Play or pause'],
-  ['← / →', 'Seek 5 seconds'],
-  ['Shift + ← / →', 'Previous or next track'],
-  ['↑ / ↓', 'Volume'],
-  ['M', 'Mute'],
-  ['S', 'Shuffle'],
-  ['R', 'Repeat mode'],
-  ['Q', 'Up Next panel'],
-  ['L', 'Lyrics panel'],
-  ['F', 'Full-screen player'],
-  ['Esc', 'Close panel'],
+function SliderRow({
+  label,
+  value,
+  help,
+  ...input
+}: {
+  label: string;
+  value: string;
+  help: string;
+  min: number;
+  max: number;
+  current: number;
+  ariaLabel: string;
+  onChange: (next: number) => void;
+}) {
+  const { min, max, current, ariaLabel, onChange } = input;
+  return (
+    <div className="setting-row stacked">
+      <div className="setting-head">
+        <span className="setting-label">{label}</span>
+        <span className="setting-value">{value}</span>
+      </div>
+      <input
+        type="range"
+        className="slider"
+        min={min}
+        max={max}
+        step={1}
+        value={current}
+        aria-label={ariaLabel}
+        style={{ ['--fill' as string]: `${((current - min) / (max - min)) * 100}%` }}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
+      <span className="setting-help">{help}</span>
+    </div>
+  );
+}
+
+/** Each entry: what the shortcut does, then the keys; more than one means "or". */
+const SHORTCUTS: Array<[string, string[]]> = [
+  ['Search', ['/', 'Ctrl K']],
+  ['Play or pause', ['Space', 'K']],
+  ['Seek 5 seconds', ['← →']],
+  ['Previous or next song', ['Shift ← →']],
+  ['Volume', ['↑ ↓']],
+  ['Mute', ['M']],
+  ['Shuffle', ['S']],
+  ['Repeat mode', ['R']],
+  ['Up next panel', ['Q']],
+  ['Lyrics panel', ['L']],
+  ['Full-screen player', ['F']],
+  ['Close panel', ['Esc']],
 ];
+
+const RATES = [0.75, 1, 1.25, 1.5];
 
 export default function SettingsPage() {
   const settings = useSettingsStore();
@@ -116,249 +150,159 @@ export default function SettingsPage() {
   ];
 
   return (
-    <div className="page max-w-[760px]">
-      <header className="mb-5">
+    <div className="page narrow-page">
+      <header>
         <h1 className="page-title">Settings</h1>
-        <p className="t-callout t-secondary mt-1">Playback, server and interface preferences.</p>
+        <p className="page-lede">Changes save and apply at once.</p>
       </header>
 
-      <div className="flex flex-col gap-4">
-        <Section title="Appearance" icon={<SunMoon size={17} />}>
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <div>
-              <div className="t-body-em">Theme</div>
-              <div className="t-footnote t-secondary">
-                Follow your device, or lock Rem to light or dark.
-              </div>
-            </div>
-            <div
-              className="row gap-1 rounded-full p-1"
-              style={{ background: 'var(--segmentedControlBG)' }}
-              role="group"
-              aria-label="Theme"
-            >
-              {themes.map((theme) => (
-                <button
-                  key={theme.id}
-                  type="button"
-                  className="segment rounded-full px-3 py-1 t-callout-em"
-                  style={
-                    settings.theme === theme.id
-                      ? { background: 'var(--segmentedControlSelectedBG)' }
-                      : { color: 'var(--systemSecondary)' }
-                  }
-                  aria-pressed={settings.theme === theme.id}
-                  onClick={() => settings.setTheme(theme.id)}
-                >
-                  {theme.label}
-                </button>
+      <Group title="Playback">
+        <SliderRow
+          label="Crossfade"
+          value={settings.crossfadeSec === 0 ? 'Off' : `${settings.crossfadeSec} s`}
+          help="Blend the end of one song into the start of the next. Set it to 0 to turn it off."
+          min={0}
+          max={12}
+          current={settings.crossfadeSec}
+          ariaLabel="Crossfade duration"
+          onChange={settings.setCrossfadeSec}
+        />
+
+        <Toggle
+          label="Automix"
+          description="Listen to each song and shape the blend: calm songs blend longer, energetic ones cut sooner."
+          checked={automix.enabled}
+          onChange={automix.setEnabled}
+        />
+
+        {automix.enabled && (
+          <SliderRow
+            label="Automix length"
+            value={`${automix.transitionSec} s`}
+            help="The starting blend while Rem listens to the song; each song then adjusts it."
+            min={1}
+            max={12}
+            current={automix.transitionSec}
+            ariaLabel="Automix transition length"
+            onChange={automix.setTransitionSec}
+          />
+        )}
+
+        <Toggle
+          label="Autoplay similar songs"
+          description="Keep the music going with related songs when the queue ends."
+          checked={settings.autoplaySimilar}
+          onChange={settings.setAutoplaySimilar}
+        />
+
+        <Toggle
+          label="Skip silence"
+          description="Trim silent intros and endings while playing."
+          checked={settings.skipSilence}
+          onChange={settings.setSkipSilence}
+        />
+
+        <Row label="Playback speed" help="Changes the song that is playing now." wraps>
+          <SegmentedControl
+            label="Playback speed"
+            options={RATES.map((rate) => ({ id: String(rate), label: `${rate}×` }))}
+            value={String(playbackRate)}
+            onChange={(rate) => setPlaybackRate(Number(rate))}
+          />
+        </Row>
+
+        <Row label="Stream quality" help="The audio quality Rem asks for when it has a choice." wraps>
+          <SegmentedControl label="Stream quality" options={qualities} value={settings.quality} onChange={settings.setQuality} />
+        </Row>
+      </Group>
+
+      <Group title="Appearance">
+        <Row label="Theme" help="Follow your device, or keep Rem light or dark." wraps>
+          <SegmentedControl label="Theme" options={themes} value={settings.theme} onChange={settings.setTheme} />
+        </Row>
+      </Group>
+
+      <Group title="Interface">
+        <Toggle
+          label="Show nerd stats"
+          description="Show technical playback details on this page."
+          checked={settings.showNerdStats}
+          onChange={settings.setShowNerdStats}
+        />
+      </Group>
+
+      {settings.showNerdStats && <NerdStats />}
+
+      <Group title="Keyboard shortcuts">
+        {SHORTCUTS.map(([action, keys]) => (
+          <div key={action} className="setting-row">
+            <span className="setting-label">{action}</span>
+            <span className="keys">
+              {keys.map((key, index) => (
+                <span key={key} className="row gap-1">
+                  {index > 0 && <span className="or">or</span>}
+                  <kbd className="key">{key}</kbd>
+                </span>
               ))}
-            </div>
-          </div>
-        </Section>
-
-        <Section title="Playback" icon={<Play size={17} />}>
-          <div>
-            <div className="flex justify-between t-body-em">
-              <span>Crossfade</span>
-              <span className="t-secondary tabular">
-                {settings.crossfadeSec === 0 ? 'Off' : `${settings.crossfadeSec}s`}
-              </span>
-            </div>
-            <input
-              type="range"
-              className="slider mt-2"
-              min={0}
-              max={12}
-              step={1}
-              value={settings.crossfadeSec}
-              aria-label="Crossfade duration"
-              style={{ ['--fill' as string]: `${(settings.crossfadeSec / 12) * 100}%` }}
-              onChange={(event) => settings.setCrossfadeSec(Number(event.target.value))}
-            />
-            <p className="t-footnote t-secondary mt-1">
-              Overlap the end of one track with the start of the next. 0 disables crossfade.
-            </p>
-          </div>
-
-          <Toggle
-            label="Automix"
-            description="Analyse each track and adapt the transition — calm songs blend longer, high-energy songs cut."
-            checked={automix.enabled}
-            onChange={automix.setEnabled}
-          />
-
-          {automix.enabled && (
-            <div>
-              <div className="flex justify-between t-body-em">
-                <span>Automix length</span>
-                <span className="t-secondary tabular">{automix.transitionSec}s</span>
-              </div>
-              <input
-                type="range"
-                className="slider mt-2"
-                min={1}
-                max={12}
-                step={1}
-                value={automix.transitionSec}
-                aria-label="Automix transition length"
-                style={{ ['--fill' as string]: `${(automix.transitionSec / 12) * 100}%` }}
-                onChange={(event) => automix.setTransitionSec(Number(event.target.value))}
-              />
-              <p className="t-footnote t-secondary mt-1">
-                Base overlap while Rem analyses the audio; the plan adjusts per track.
-              </p>
-            </div>
-          )}
-
-          <Toggle
-            label="Autoplay similar songs"
-            description="Keep the music going with related tracks when the queue ends."
-            checked={settings.autoplaySimilar}
-            onChange={settings.setAutoplaySimilar}
-          />
-
-          <Toggle
-            label="Skip silence"
-            description="Trim silent intros and outros while playing."
-            checked={settings.skipSilence}
-            onChange={settings.setSkipSilence}
-          />
-
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <div>
-              <div className="t-body-em">Playback speed</div>
-              <div className="t-footnote t-secondary">Applies immediately to the active deck.</div>
-            </div>
-            <div className="row gap-1 rounded-full p-1" style={{ background: 'var(--segmentedControlBG)' }}>
-              {[0.75, 1, 1.25, 1.5].map((rate) => (
-                <button
-                  key={rate}
-                  type="button"
-                  className="rounded-full px-2.5 py-1 t-callout-em"
-                  style={
-                    playbackRate === rate
-                      ? { background: 'var(--segmentedControlSelectedBG)' }
-                      : { color: 'var(--systemSecondary)' }
-                  }
-                  onClick={() => setPlaybackRate(rate)}
-                >
-                  {rate}×
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <div>
-              <div className="t-body-em">Stream quality</div>
-              <div className="t-footnote t-secondary">Preferred audio bitrate when available.</div>
-            </div>
-            <div className="row gap-1 rounded-full p-1" style={{ background: 'var(--segmentedControlBG)' }}>
-              {qualities.map((quality) => (
-                <button
-                  key={quality.id}
-                  type="button"
-                  className="segment rounded-full px-3 py-1 t-callout-em"
-                  style={
-                    settings.quality === quality.id
-                      ? { background: 'var(--segmentedControlSelectedBG)' }
-                      : { color: 'var(--systemSecondary)' }
-                  }
-                  onClick={() => settings.setQuality(quality.id)}
-                >
-                  {quality.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </Section>
-
-
-        <Section title="Interface" icon={<SlidersHorizontal size={17} />}>
-          <Toggle
-            label="Show nerd stats"
-            description="Expose technical playback diagnostics in Settings."
-            checked={settings.showNerdStats}
-            onChange={settings.setShowNerdStats}
-          />
-        </Section>
-
-        {settings.showNerdStats && <NerdStats />}
-
-        <Section title="Keyboard shortcuts" icon={<Keyboard size={17} />}>
-          <div className="grid gap-x-8 gap-y-1 sm:grid-cols-2">
-            {SHORTCUTS.map(([keys, action]) => (
-              <div key={keys} className="kv">
-                <span>{action}</span>
-                <span className="t-footnote">{keys}</span>
-              </div>
-            ))}
-          </div>
-        </Section>
-
-        <Section title="Advanced: custom server" icon={<Server size={17} />}>
-          <label className="block">
-            <span className="t-body-em">Proxy server URL</span>
-            <span className="block t-footnote t-secondary mt-0.5">
-              Leave empty to use the built-in cloud API and direct resolver. Set this only when
-              you run your own Rem server, for example http://192.168.1.20:3001.
             </span>
-            <div className="mt-2 flex gap-2">
-              <input
-                value={serverUrl}
-                onChange={(event) => setServerUrl(event.target.value)}
-                placeholder="http://192.168.1.20:3001"
-                className="grow field"
-                spellCheck={false}
-              />
-              <button
-                type="button"
-                className="primary-btn"
-                onClick={() => {
-                  settings.setServerUrl(serverUrl.trim());
-                  void testServer();
-                }}
-              >
-                Save
-              </button>
-            </div>
-          </label>
-
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <div className="row gap-2 t-callout">
-              {health === 'ok' ? (
-                <>
-                  <CheckCircle2 size={16} className="text-[var(--systemGreen)]" /> Server reachable
-                </>
-              ) : health === 'fail' ? (
-                <>
-                  <XCircle size={16} className="text-[var(--systemRed)]" /> Server offline or not JSON
-                </>
-              ) : health === 'checking' ? (
-                <>Checking…</>
-              ) : (
-                <span className="t-secondary">Not checked yet</span>
-              )}
-            </div>
-            <button type="button" className="secondary-btn" onClick={() => void testServer()}>
-              Test connection
-            </button>
           </div>
-        </Section>
+        ))}
+      </Group>
 
-        <section className="surface p-5">
-          <h2 className="t-title-3" style={{ fontWeight: 700 }}>
-            About Rem
-          </h2>
-          <p className="t-callout t-secondary mt-2">
-            Rem is an Apple Music-inspired YouTube Music client. Playback streams directly from
-            YouTube with the companion extension, and falls back to YouTube's own player when it
-            is not installed. Built as a clean-room reimplementation.
-          </p>
-          <p className="t-footnote t-tertiary mt-2">Version 2.0.0 · rewrite branch</p>
-        </section>
-      </div>
+      <Group
+        title="Advanced"
+        note="Rem is a YouTube Music client. With the companion extension it streams straight from YouTube; without it, it uses YouTube's own player. Version 2.0.0."
+      >
+        <label className="setting-row stacked">
+          <span className="setting-text">
+            <span className="setting-label">Your own server</span>
+            <span className="setting-help">
+              Leave this empty to use the built-in service. Fill it in only if you run your own Rem
+              server, for example http://192.168.1.20:3001.
+            </span>
+          </span>
+          <span className="setting-field">
+            <input
+              value={serverUrl}
+              onChange={(event) => setServerUrl(event.target.value)}
+              placeholder="http://192.168.1.20:3001"
+              className="field"
+              spellCheck={false}
+            />
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={() => {
+                settings.setServerUrl(serverUrl.trim());
+                void testServer();
+              }}
+            >
+              Save
+            </button>
+          </span>
+        </label>
+
+        <div className="setting-row">
+          <span className="status-line" role="status" data-tone={health}>
+            {health === 'ok' ? (
+              <>
+                <CheckCircle2 size={16} /> The server answered.
+              </>
+            ) : health === 'fail' ? (
+              <>
+                <XCircle size={16} /> The server did not answer. Check the address and try again.
+              </>
+            ) : health === 'checking' ? (
+              <>Checking…</>
+            ) : (
+              <span className="t-secondary">Not checked yet</span>
+            )}
+          </span>
+          <button type="button" className="secondary-btn" onClick={() => void testServer()}>
+            Test connection
+          </button>
+        </div>
+      </Group>
     </div>
   );
 }

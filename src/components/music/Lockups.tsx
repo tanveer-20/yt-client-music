@@ -30,15 +30,18 @@ export function itemPath(item: MediaItem): string {
 interface LockupProps {
   item: MediaItem;
   eager?: boolean;
+  /** Opens this path instead of the item's own page or playing it. */
+  to?: string;
 }
 
-export function Lockup({ item, eager }: LockupProps) {
+export function Lockup({ item, eager, to }: LockupProps) {
   const navigate = useNavigate();
   const playTrack = usePlayerStore((s) => s.playTrack);
   const isPlayable = item.kind === 'track' || item.kind === 'video';
 
   const open = () => {
-    if (isPlayable) playTrack(itemTrack(item), [itemTrack(item)]);
+    if (to) navigate(to);
+    else if (isPlayable) playTrack(itemTrack(item), [itemTrack(item)]);
     else navigate(itemPath(item));
   };
 

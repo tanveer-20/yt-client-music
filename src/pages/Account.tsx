@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, ShieldCheck, UserRound } from 'lucide-react';
+import { AlertCircle, ListMusic, Plus, ShieldCheck } from 'lucide-react';
 import { extensionRequest } from '@/bridge';
 import { connectAccount, disconnectAccount, fetchAccountStatus } from '@/data/library/api';
 import { useAccountStore } from '@/state/account';
@@ -7,8 +7,6 @@ import { useLocalPlaylists } from '@/library/store';
 import { useLibraryStore } from '@/state/library';
 import { EmptyState } from '@/components/common/States';
 import { LocalPlaylistList } from '@/components/music/LocalPlaylistList';
-import { formatTime } from '@/lib/format';
-import type { Track } from '@/types';
 
 function parseCookieString(input: string): Record<string, string> {
   return input
@@ -103,106 +101,152 @@ export default function AccountPage() {
     if (playlist) setNewTitle('');
   };
 
+  const facts: Array<[string, number]> = [
+    ['Favourites', liked.length],
+    ['Recently played', recent.length],
+    ['Local playlists', playlists.length],
+  ];
+
   return (
-    <div className="page max-w-[760px]">
-      <header className="mb-5">
+    <div className="page narrow-page">
+      <header>
         <h1 className="page-title">Account</h1>
-        <p className="t-callout t-secondary mt-1">
-          Local library works without sign-in. YouTube cookies can be added locally for future
-          signed-in browsing.
+        <p className="page-lede">
+          Your library works without signing in. Connecting YouTube is for signed-in browsing later.
         </p>
       </header>
 
       {error && (
-        <div className="rounded-xl border p-4 mb-4" style={{ borderColor: 'var(--systemOrange)', color: 'var(--systemOrange)' }}>
-          {error}
-        </div>
+        <p className="surface inline-alert" role="alert">
+          <AlertCircle size={18} /> {error}
+        </p>
       )}
 
-      <section className="surface p-5 mb-5">
-        <div className="row gap-2 mb-3">
-          <UserRound size={17} className="text-[var(--keyColor)]" />
-          <h2 className="t-title-3" style={{ fontWeight: 700 }}>YouTube account</h2>
-        </div>
-        <div className="row gap-2 flex-wrap">
-          <button type="button" className="primary-btn" onClick={() => void connectExtension()} disabled={busy === 'extension'}>
-            <ShieldCheck size={14} /> Connect extension
-          </button>
-          {account.connected && (
-            <button type="button" className="secondary-btn" onClick={() => void signOut()} disabled={busy === 'disconnect'}>
-              Disconnect
-            </button>
-          )}
-        </div>
-        <p className="t-footnote t-secondary mt-3">
-          {account.connected
-            ? `Connected${account.channelName ? ` as ${account.channelName}` : ''}. Signed-in library browsing is still being finished.`
-            : 'Sign in with the companion extension, or paste cookies below as a fallback.'}
-        </p>
-
-        <details className="mt-4">
-          <summary className="t-callout t-secondary cursor-pointer">Manual cookie fallback</summary>
-          <div className="mt-3 relative">
-            <input
-              type={showCookie ? 'text' : 'password'}
-              value={cookie}
-              onChange={(event) => setCookie(event.target.value)}
-              placeholder="SAPISID=…; __Secure-3PAPISID=…"
-              spellCheck={false}
-              autoComplete="off"
-              className="w-full field pr-16"
-              aria-label="YouTube cookies"
-            />
-            <button type="button" className="absolute right-2 top-1.5 t-footnote t-secondary" onClick={() => setShowCookie(!showCookie)}>
-              {showCookie ? 'Hide' : 'Show'}
-            </button>
-          </div>
-          <button type="button" className="primary-btn mt-3" onClick={() => void connectManual()} disabled={!cookie.trim() || busy === 'connect'}>
-            {busy === 'connect' ? 'Connecting…' : 'Connect locally'}
-          </button>
-          <p className="t-footnote mt-3" style={{ color: 'var(--systemOrange)' }}>
-            Cookies stay in Rem server memory and are never logged, returned or written to disk.
-          </p>
-        </details>
-      </section>
-
-      <section className="surface p-5 mb-5">
-        <h2 className="t-title-3" style={{ fontWeight: 700 }}>Local library</h2>
-        <div className="grid grid-cols-3 gap-3 mt-4">
-          {[
-            ['Favourites', liked.length],
-            ['Recently played', recent.length],
-            ['Local playlists', playlists.length],
-          ].map(([label, value]) => (
-            <div key={label as string} className="surface p-4">
-              <div className="t-title-1 tabular">{value}</div>
-              <div className="t-callout t-secondary mt-1">{label}</div>
+      <section className="group">
+        <h2 className="group-title">YouTube account</h2>
+        <div className="surface group-list">
+          <div className="setting-row wraps">
+            <div className="setting-text">
+              <span className="setting-label">
+                {account.connected
+                  ? `Connected${account.channelName ? ` as ${account.channelName}` : ''}`
+                  : 'Not connected'}
+              </span>
+              <span className="setting-help">
+                {account.connected
+                  ? 'Signed-in library browsing is still being finished.'
+                  : 'Connect with the companion extension, or add cookies by hand below.'}
+              </span>
             </div>
-          ))}
+            <div className="row gap-2 flex-wrap">
+              <button
+                type="button"
+                className={account.connected ? 'secondary-btn' : 'primary-btn'}
+                onClick={() => void connectExtension()}
+                disabled={busy === 'extension'}
+              >
+                <ShieldCheck size={16} /> Connect extension
+              </button>
+              {account.connected && (
+                <button
+                  type="button"
+                  className="secondary-btn danger-btn"
+                  onClick={() => void signOut()}
+                  disabled={busy === 'disconnect'}
+                >
+                  Disconnect
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="setting-row stacked">
+          <details className="disclosure">
+            <summary>Add cookies by hand</summary>
+            <div className="disclosure-body">
+            <div className="reveal-field">
+              <input
+                type={showCookie ? 'text' : 'password'}
+                value={cookie}
+                onChange={(event) => setCookie(event.target.value)}
+                placeholder="SAPISID=…; __Secure-3PAPISID=…"
+                spellCheck={false}
+                autoComplete="off"
+                className="field"
+                aria-label="YouTube cookies"
+              />
+              <button type="button" className="reveal-btn" onClick={() => setShowCookie(!showCookie)}>
+                {showCookie ? 'Hide' : 'Show'}
+              </button>
+            </div>
+            <div>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={() => void connectManual()}
+                disabled={!cookie.trim() || busy === 'connect'}
+              >
+                {busy === 'connect' ? 'Connecting…' : 'Connect locally'}
+              </button>
+            </div>
+            <span className="setting-help">
+              Cookies stay in the Rem server's memory. They are never logged, sent back or saved to disk.
+            </span>
+            </div>
+          </details>
+          </div>
         </div>
       </section>
 
-      <section className="surface p-5">
-        <h2 className="t-title-3" style={{ fontWeight: 700 }}>Local playlists</h2>
-        <form className="flex gap-2 mt-4" onSubmit={(event) => { event.preventDefault(); addPlaylist(); }}>
-          <input
-            value={newTitle}
-            onChange={(event) => setNewTitle(event.target.value)}
-            placeholder="Playlist name"
-            className="grow field"
-            aria-label="New playlist name"
-          />
-          <button type="submit" className="primary-btn" disabled={!newTitle.trim()}>
-            <Plus size={14} /> Create
-          </button>
-        </form>
+      <section className="group">
+        <h2 className="group-title">Your library on this device</h2>
+        <div className="surface group-list">
+          <div className="fact-row">
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <span className="fact-value">{value.toLocaleString()}</span>
+                <span className="fact-label">{label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="group">
+        <h2 className="group-title">Local playlists</h2>
+        <div className="surface group-list">
+          <form
+            className="setting-row"
+            onSubmit={(event) => {
+              event.preventDefault();
+              addPlaylist();
+            }}
+          >
+            <span className="setting-field grow">
+              <input
+                value={newTitle}
+                onChange={(event) => setNewTitle(event.target.value)}
+                placeholder="Playlist name"
+                className="field"
+                aria-label="New playlist name"
+              />
+              <button type="submit" className="secondary-btn" disabled={!newTitle.trim()}>
+                <Plus size={16} /> Create
+              </button>
+            </span>
+          </form>
+        </div>
 
         {playlists.length ? (
           <div className="mt-4">
             <LocalPlaylistList playlists={playlists} />
           </div>
         ) : (
-          <EmptyState title="No local playlists yet" description="Create a playlist to keep a set of songs across reloads." />
+          <EmptyState
+            icon={<ListMusic size={30} />}
+            title="No local playlists yet"
+            description="Name one above to keep a set of songs on this device."
+          />
         )}
       </section>
     </div>

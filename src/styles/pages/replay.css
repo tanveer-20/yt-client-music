@@ -1,0 +1,243 @@
+/* ── Replay ────────────────────────────────────────────────
+ * The one page besides the stage that may be bold: minutes listened as a
+ * very large number in the accent, one plain sentence, then the details.
+ */
+
+.replay-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.replay-hero {
+  margin-top: 28px;
+}
+
+.replay-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.replay-number {
+  font: 780 clamp(72px, 12vw, 148px) / 0.92 var(--font-family);
+  font-stretch: 112%;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  color: var(--keyColor);
+}
+
+.replay-unit {
+  font: var(--title-1-emphasized);
+  font-stretch: 108%;
+}
+
+.replay-sentence {
+  max-width: 56ch;
+  margin: 14px 0 0;
+  font: var(--title-2);
+  color: var(--systemSecondary);
+  text-wrap: pretty;
+}
+
+.replay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.replay-status {
+  margin: 12px 0 0;
+  font: var(--callout);
+  color: var(--systemSecondary);
+}
+
+.replay-section {
+  margin-top: 48px;
+}
+
+.replay-empty {
+  margin: 0;
+  padding: 20px 0;
+  font: var(--body);
+  color: var(--systemSecondary);
+}
+
+/* Activity chart */
+.replay-chart {
+  margin: 0;
+  padding: 20px 24px 18px;
+}
+
+.chart-plot {
+  position: relative;
+  height: 180px;
+  padding-top: 26px;
+  border-bottom: 1px solid var(--vibrantDivider);
+}
+
+/* The top line marks the busiest day's total. */
+.chart-plot::before {
+  content: '';
+  position: absolute;
+  inset: 26px 0 auto;
+  border-top: 1px dashed var(--labelDivider);
+}
+
+.chart-max {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font: var(--caption-2);
+  color: var(--systemSecondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 100%;
+}
+
+.chart-bars[data-count='7'] {
+  gap: 14px;
+}
+
+.chart-bar {
+  flex: 1;
+  min-width: 0;
+  border-radius: 6px 6px 2px 2px;
+  background: var(--keyColor);
+}
+
+.chart-x {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font: var(--caption-2);
+  color: var(--systemSecondary);
+}
+
+.chart-caption {
+  margin-top: 14px;
+  font: var(--callout);
+  color: var(--systemSecondary);
+}
+
+/* Top songs beside recent plays on wide windows. */
+.replay-columns {
+  display: grid;
+  gap: 40px;
+}
+
+.replay-columns > * {
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .replay-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 48px;
+  }
+}
+
+.replay-count {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex: 0 0 auto;
+  font: var(--callout);
+  color: var(--systemSecondary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.replay-count > span + span {
+  color: var(--systemTertiary);
+}
+
+/* Covers sized by rank: number one takes a double cell. */
+.rank-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 22px 20px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rank-grid > li {
+  position: relative;
+  min-width: 0;
+}
+
+.rank-grid > li:first-child {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+.rank-grid > li:first-child .lockup-title {
+  font: var(--title-1-emphasized);
+}
+
+.rank-grid > li::before {
+  content: attr(data-rank);
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: #000000a6;
+  color: #ffffff;
+  font: var(--callout-emphasized);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  .replay-head .segments {
+    width: 100%;
+  }
+
+  .replay-hero {
+    margin-top: 20px;
+  }
+
+  .replay-actions > * {
+    flex: 1 1 auto;
+  }
+
+  .replay-chart {
+    padding: 16px 16px 14px;
+  }
+
+  .chart-bars {
+    gap: 2px;
+  }
+
+  .chart-bars[data-count='7'] {
+    gap: 8px;
+  }
+
+  .rank-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 14px;
+  }
+
+  /* The duration column hides on phones, but play counts matter here. */
+  .replay-count {
+    font: var(--footnote);
+  }
+}

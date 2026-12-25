@@ -1,11 +1,16 @@
 import { useRef, useState } from 'react';
-import { BarChart3, Download, Share2, Trash2, Upload } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Download, Play, Share2, Trash2, Upload } from 'lucide-react';
 import { useReplaySummary } from '@/replay/useReplaySummary';
+import { downloadReplayPoster } from '@/replay/poster';
 import { usePlayerStore } from '@/state/player';
 import { Artwork } from '@/components/common/Artwork';
-import { EmptyState, ErrorState, LoadingState } from '@/components/common/States';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { ErrorState, LoadingState } from '@/components/common/States';
+import { Lockup } from '@/components/music/Lockups';
 import { formatLongTime } from '@/lib/format';
-import type { ReplayRange, ReplayTopItem } from '@/replay/types';
+import type { Track } from '@/types';
+import type { ReplayActivityPoint, ReplayRange, ReplayTopItem } from '@/replay/types';
 
 const RANGES: Array<{ id: ReplayRange; label: string }> = [
   { id: 'week', label: '7 days' },
@@ -14,37 +19,90 @@ const RANGES: Array<{ id: ReplayRange; label: string }> = [
   { id: 'all', label: 'All time' },
 ];
 
-function StatCard({ label, value }: { label: string; value: string | number }) {
+/** How each period reads at the end of a sentence. */
+const PERIOD: Record<ReplayRange, string> = {
+  week: 'in the last 7 days',
+  month: 'in the last 30 days',
+  year: 'in the last year',
+  all: 'since you started',
+};
+
+function plural(count: number, word: string): string {
+  return `${count.toLocaleString()} ${word}${count === 1 ? '' : 's'}`;
+}
+
+function itemTrack(item: ReplayTopItem): Track {
+  return {
+    id: item.id,
+    title: item.name,
+    artist: item.artist || 'Unknown artist',
+    thumbnail: item.artwork || '',
+    duration: item.duration || 0,
+  };
+}
+
+function dayLabel(date: string, weekday: boolean): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const value = new Date(y, (m || 1) - 1, d || 1);
+  return value.toLocaleDateString(undefined, weekday ? { weekday: 'short' } : { month: 'short', day: 'numeric' });
+}
+
+/** Listening per day: one colour, labelled axes, and the busiest day in words. */
+function ActivityChart({ points, weekday }: { points: ReplayActivityPoint[]; weekday: boolean }) {
+  const max = Math.max(...points.map((point) => point.seconds), 1);
+  const peak = points.reduce((best, point) => (point.seconds > best.seconds ? point : best), points[0]);
+  const total = points.reduce((sum, point) => sum + point.seconds, 0);
+  const ticks = [points[0], points[Math.floor((points.length - 1) / 2)], points[points.length - 1]];
+
   return (
-    <div className="surface p-4">
-      <div className="t-title-1 tabular">{value}</div>
-      <div className="t-callout t-secondary mt-1">{label}</div>
-    </div>
+    <figure className="replay-chart surface">
+      <div
+        className="chart-plot"
+        role="img"
+        aria-label={`Listening per day, ${points.length} days. Most on ${dayLabel(peak.date, false)}: ${formatLongTime(peak.seconds)}.`}
+      >
+        <span className="chart-max">{formatLongTime(max)}</span>
+        <div className="chart-bars" data-count={points.length}>
+          {points.map((point) => (
+            <span
+              key={point.date}
+              className="chart-bar"
+              title={`${dayLabel(point.date, false)}: ${formatLongTime(point.seconds)}`}
+              style={{ height: `${point.seconds > 0 ? Math.max(3, (point.seconds / max) * 100) : 0}%` }}
+            />
+          ))}
+        </div>
+      </div>
+      <div className="chart-x" aria-hidden="true">
+        {ticks.map((point, index) => (
+          <span key={`${point.date}:${index}`}>{dayLabel(point.date, weekday)}</span>
+        ))}
+      </div>
+      <figcaption className="chart-caption">
+        {total > 0
+          ? `Your busiest day was ${dayLabel(peak.date, false)}, with ${formatLongTime(peak.seconds)}.`
+          : 'Nothing played on these days yet.'}
+      </figcaption>
+    </figure>
   );
 }
 
 function RankRow({ item, rank }: { item: ReplayTopItem; rank: number }) {
   const playQueue = usePlayerStore((s) => s.playQueue);
-  const track = item.kind === 'track'
-    ? {
-        id: item.id,
-        title: item.name,
-        artist: item.artist || 'Unknown artist',
-        thumbnail: item.artwork || '',
-        duration: item.duration || 0,
-      }
-    : null;
+  const play = () => playQueue([itemTrack(item)], 0, `Replay: ${item.name}`);
 
   return (
-    <div className="track-row" role={track ? 'button' : undefined} tabIndex={track ? 0 : undefined}
-      onClick={() => track && playQueue([track], 0, `Replay: ${item.name}`)}
+    <div
+      className="track-row"
+      role="button"
+      tabIndex={0}
+      onClick={play}
       onKeyDown={(event) => {
-        if (track && (event.key === 'Enter' || event.key === ' ')) {
+        if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          playQueue([track], 0, `Replay: ${item.name}`);
+          play();
         }
       }}
-      style={{ minHeight: 54 }}
     >
       <span className="track-index">{rank}</span>
       <span className="track-art">
@@ -52,63 +110,65 @@ function RankRow({ item, rank }: { item: ReplayTopItem; rank: number }) {
       </span>
       <span className="track-main">
         <span className="track-title">{item.name}</span>
-        <span className="track-artist">{item.artist || (item.kind === 'album' ? 'Album' : 'Artist')}</span>
+        <span className="track-artist">{item.artist || 'Unknown artist'}</span>
       </span>
-      <span className="track-duration t-caption tabular">
-        {item.plays} play{item.plays === 1 ? '' : 's'} · {formatLongTime(item.seconds)}
+      <span className="replay-count">
+        <span>{plural(item.plays, 'play')}</span>
+        <span>{formatLongTime(item.seconds)}</span>
       </span>
     </div>
+  );
+}
+
+/** Covers sized by rank: the first is twice as large as the rest. */
+function RankCovers({ items, kind }: { items: ReplayTopItem[]; kind: 'artist' | 'album' }) {
+  return (
+    <ol className="rank-grid">
+      {items.map((item, index) => (
+        <li key={item.id} data-rank={index + 1}>
+          <Lockup
+            item={{
+              id: item.id,
+              kind,
+              title: item.name,
+              subtitle: kind === 'album' && item.artist ? item.artist : plural(item.plays, 'play'),
+              artwork: item.artwork,
+              round: kind === 'artist',
+            }}
+            to={`/search?q=${encodeURIComponent(kind === 'album' ? `${item.name} ${item.artist || ''}`.trim() : item.name)}`}
+          />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Section({ title, empty, children }: { title: string; empty: boolean; children: React.ReactNode }) {
+  return (
+    <section>
+      <div className="shelf-head">
+        <h2 className="shelf-title">{title}</h2>
+      </div>
+      {empty ? <p className="replay-empty">Nothing here yet. Play a few songs and it fills in.</p> : children}
+    </section>
   );
 }
 
 export default function ReplayPage() {
   const { range, setRange, summary, recent, loading, error, reload, downloadBackup, readBackup, reset } = useReplaySummary();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [backupBusy, setBackupBusy] = useState<'import' | 'export' | 'poster' | null>(null);
+  const [backupBusy, setBackupBusy] = useState<'poster' | null>(null);
   const [backupMessage, setBackupMessage] = useState<string | null>(null);
   const playQueue = usePlayerStore((s) => s.playQueue);
 
-  const sharePoster = async () => {
+  const sharePoster = () => {
     if (!summary) return;
     setBackupBusy('poster');
     try {
-      const canvas = document.createElement('canvas');
-      canvas.width = 1080;
-      canvas.height = 1080;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        const gradient = ctx.createLinearGradient(0, 0, 1080, 1080);
-        gradient.addColorStop(0, '#15110d');
-        gradient.addColorStop(1, '#3a2814');
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, 1080, 1080);
-        ctx.fillStyle = '#dcae62';
-        ctx.font = '700 44px "Schibsted Grotesk Variable", system-ui, sans-serif';
-        ctx.fillText('Rem · Replay', 72, 120);
-        ctx.fillStyle = '#f4ebdd';
-        ctx.font = '700 108px "Schibsted Grotesk Variable", system-ui, sans-serif';
-        ctx.fillText(`${Math.round(summary.seconds / 60).toLocaleString()} min`, 72, 260);
-        ctx.fillStyle = '#b9ad9c';
-        ctx.font = '500 34px "Schibsted Grotesk Variable", system-ui, sans-serif';
-        ctx.fillText(`${summary.plays.toLocaleString()} plays · ${summary.uniqueArtists} artists`, 72, 330);
-        ctx.fillStyle = '#f4ebdd';
-        ctx.font = '600 38px "Schibsted Grotesk Variable", system-ui, sans-serif';
-        summary.topArtists.slice(0, 3).forEach((artist, index) => {
-          ctx.fillText(`${index + 1}. ${artist.name}`, 72, 470 + index * 66);
-        });
-        summary.topTracks.slice(0, 3).forEach((track, index) => {
-          ctx.fillStyle = '#d9cebd';
-          ctx.fillText(`${track.name}`, 72, 700 + index * 66);
-        });
-        const url = canvas.toDataURL('image/png');
-        const anchor = document.createElement('a');
-        anchor.href = url;
-        anchor.download = 'rem-replay-poster.png';
-        anchor.click();
-      }
+      downloadReplayPoster(summary, RANGES.find((entry) => entry.id === range)?.label ?? '');
       setBackupMessage('Poster downloaded.');
     } catch {
-      setBackupMessage('Could not create the poster.');
+      setBackupMessage('Could not draw the poster. Try again.');
     } finally {
       setBackupBusy(null);
     }
@@ -117,162 +177,73 @@ export default function ReplayPage() {
   if (loading && !summary) return <LoadingState label="Loading Replay" />;
   if (error) return <ErrorState message={error} onRetry={() => void reload()} />;
 
+  const minutes = Math.round((summary?.seconds || 0) / 60);
+  const plays = summary?.plays || 0;
+  const topTracks = summary?.topTracks ?? [];
+
   return (
     <div className="page">
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="page-title">Replay</h1>
-          <p className="t-callout t-secondary mt-1">Your listening is stored locally on this device.</p>
-        </div>
-        <div className="row gap-1 rounded-full p-1" style={{ background: 'var(--segmentedControlBG)' }}>
-          {RANGES.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              className="rounded-full px-3.5 py-1.5 t-callout-em"
-              style={
-                range === entry.id
-                  ? { background: 'var(--segmentedControlSelectedBG)', color: 'var(--systemPrimary)' }
-                  : { color: 'var(--systemSecondary)' }
-              }
-              onClick={() => setRange(entry.id)}
-            >
-              {entry.label}
-            </button>
-          ))}
-        </div>
+      <header className="replay-head">
+        <h1 className="page-title">Replay</h1>
+        <SegmentedControl label="Period" options={RANGES} value={range} onChange={setRange} />
       </header>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 mb-6">
-        <StatCard label="Minutes" value={Math.round((summary?.seconds || 0) / 60).toLocaleString()} />
-        <StatCard label="Plays" value={(summary?.plays || 0).toLocaleString()} />
-        <StatCard label="Artists" value={(summary?.uniqueArtists || 0).toLocaleString()} />
-        <StatCard label="Albums" value={(summary?.uniqueAlbums || 0).toLocaleString()} />
-      </div>
-
-      <section className="mb-7 surface p-5">
-        <div className="row gap-2 mb-4">
-          <BarChart3 size={17} className="text-[var(--keyColor)]" />
-          <h2 className="t-title-3" style={{ fontWeight: 700 }}>Activity</h2>
-        </div>
-        {summary?.activity.length ? (
-          <div className="flex h-[130px] items-end gap-1">
-            {summary.activity.map((point) => {
-              const max = Math.max(...summary.activity.map((entry) => entry.seconds), 1);
-              return (
-                <div
-                  key={point.date}
-                  title={`${point.date}: ${formatLongTime(point.seconds)}`}
-                  className="grow rounded-t-md"
-                  style={{ height: `${Math.max(3, (point.seconds / max) * 100)}%`, background: 'var(--keyColor)', opacity: 0.72 }}
-                />
-              );
-            })}
-          </div>
-        ) : (
-          <EmptyState title="No activity yet" description="Play a few songs and this chart will fill in." />
-        )}
-      </section>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section>
-          <div className="shelf-head">
-            <h2 className="shelf-title">Top songs</h2>
-          </div>
-          {summary?.topTracks.length ? (
-            <div className="tracklist">
-              {summary.topTracks.map((item, index) => (
-                <RankRow key={item.id} item={item} rank={index + 1} />
-              ))}
-            </div>
-          ) : (
-            <EmptyState title="No top songs yet" />
-          )}
-        </section>
-
-        <section>
-          <div className="shelf-head">
-            <h2 className="shelf-title">Top artists</h2>
-          </div>
-          {summary?.topArtists.length ? (
-            <div className="tracklist">
-              {summary.topArtists.map((item, index) => (
-                <RankRow key={item.id} item={item} rank={index + 1} />
-              ))}
-            </div>
-          ) : (
-            <EmptyState title="No top artists yet" />
-          )}
-        </section>
-
-        <section>
-          <div className="shelf-head">
-            <h2 className="shelf-title">Top albums</h2>
-          </div>
-          {summary?.topAlbums.length ? (
-            <div className="tracklist">
-              {summary.topAlbums.map((item, index) => (
-                <RankRow key={item.id} item={item} rank={index + 1} />
-              ))}
-            </div>
-          ) : (
-            <EmptyState title="No top albums yet" />
-          )}
-        </section>
-
-        <section>
-          <div className="shelf-head">
-            <h2 className="shelf-title">Recent plays</h2>
-          </div>
-          {recent.length ? (
-            <div className="tracklist">
-              {recent.map((play, index) => (
-                <div key={`${play.trackId}:${play.startedAt}:${index}`} className="track-row" style={{ minHeight: 50 }}>
-                  <span className="track-index">{index + 1}</span>
-                  <span className="track-art">
-                    <Artwork src={play.artwork} alt="" size={96} />
-                  </span>
-                  <span className="track-main">
-                    <span className="track-title">{play.title}</span>
-                    <span className="track-artist">{play.artist}</span>
-                  </span>
-                  <span className="track-duration">{formatLongTime(play.playedSeconds)}</span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <EmptyState title="No plays recorded yet" />
-          )}
-        </section>
-      </div>
-
-      <section className="surface p-5 mt-8">
-        <h2 className="t-title-3" style={{ fontWeight: 700 }}>Backup & sharing</h2>
-        <p className="t-footnote t-secondary mt-1">
-          Replay data never leaves this device. Export a JSON backup before reinstalling, or import a
-          phone backup to merge it.
+      <section className="replay-hero" aria-label="Total listening">
+        <p className="replay-total">
+          <span className="replay-number">{minutes.toLocaleString()}</span>
+          <span className="replay-unit">minutes listened</span>
         </p>
-        <div className="row gap-2 mt-4 flex-wrap">
+        <p className="replay-sentence">
+          {plays > 0
+            ? `That's ${plural(plays, 'play')} of ${plural(summary?.uniqueTracks || 0, 'song')} by ${plural(
+                summary?.uniqueArtists || 0,
+                'artist'
+              )} ${PERIOD[range]}. Replay stays on this device.`
+            : range === 'all'
+              ? 'Play a few songs and your listening shows up here. Replay stays on this device.'
+              : `Nothing played ${PERIOD[range]} yet.`}
+        </p>
+
+        <div className="replay-actions">
+          {topTracks.length > 0 ? (
+            <button
+              type="button"
+              className="primary-btn"
+              onClick={() => playQueue(topTracks.map(itemTrack), 0, 'Replay top songs')}
+            >
+              <Play size={16} fill="currentColor" strokeWidth={0} /> Play top songs
+            </button>
+          ) : (
+            range === 'all' && (
+              <Link to="/" className="primary-btn">
+                Browse music
+              </Link>
+            )
+          )}
+          <button type="button" className="secondary-btn" onClick={sharePoster} disabled={!summary || backupBusy === 'poster'}>
+            <Share2 size={16} /> {backupBusy === 'poster' ? 'Drawing…' : 'Share poster'}
+          </button>
           <button type="button" className="secondary-btn" onClick={() => void downloadBackup()}>
-            <Download size={14} /> Export backup
+            <Download size={16} /> Export backup
           </button>
           <button type="button" className="secondary-btn" onClick={() => fileRef.current?.click()}>
-            <Upload size={14} /> Import backup
-          </button>
-          <button type="button" className="secondary-btn" onClick={() => void sharePoster()} disabled={backupBusy === 'poster'}>
-            <Share2 size={14} /> {backupBusy === 'poster' ? 'Drawing…' : 'Share poster'}
+            <Upload size={16} /> Import backup
           </button>
           <button
             type="button"
-            className="secondary-btn"
+            className="secondary-btn danger-btn"
             onClick={() => {
               if (window.confirm('Delete all Replay data on this device?')) void reset();
             }}
           >
-            <Trash2 size={14} /> Clear
+            <Trash2 size={16} /> Clear
           </button>
         </div>
-        {backupMessage && <p role="status" className="t-footnote t-secondary mt-3">{backupMessage}</p>}
+        {backupMessage && (
+          <p role="status" className="replay-status">
+            {backupMessage}
+          </p>
+        )}
         <input
           ref={fileRef}
           type="file"
@@ -281,37 +252,67 @@ export default function ReplayPage() {
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (!file) return;
-            void readBackup(file).then(() => setBackupMessage('Backup imported.')).catch((caught: unknown) =>
-              setBackupMessage(caught instanceof Error ? caught.message : 'Import failed.')
-            );
+            void readBackup(file)
+              .then(() => setBackupMessage('Backup imported.'))
+              .catch((caught: unknown) =>
+                setBackupMessage(caught instanceof Error ? caught.message : 'Import failed. Check that the file is a Replay backup.')
+              );
             event.target.value = '';
           }}
         />
       </section>
 
-      {summary?.topTracks.length ? (
-        <div className="mt-8">
-          <button
-            type="button"
-            className="primary-btn"
-            onClick={() =>
-              playQueue(
-                summary.topTracks.map((item) => ({
-                  id: item.id,
-                  title: item.name,
-                  artist: item.artist || 'Unknown artist',
-                  thumbnail: item.artwork || '',
-                  duration: item.duration || 0,
-                })),
-                0,
-                'Replay top songs'
-              )
-            }
-          >
-            Play top songs
-          </button>
+      <section className="replay-section">
+        <div className="shelf-head">
+          <h2 className="shelf-title">Activity</h2>
         </div>
-      ) : null}
+        {summary?.activity.length ? (
+          <ActivityChart points={summary.activity} weekday={range === 'week'} />
+        ) : (
+          <p className="replay-empty">Play a few songs and this chart fills in.</p>
+        )}
+      </section>
+
+      <div className="replay-columns replay-section">
+        <Section title="Top songs" empty={!topTracks.length}>
+          <div className="tracklist">
+            {topTracks.map((item, index) => (
+              <RankRow key={item.id} item={item} rank={index + 1} />
+            ))}
+          </div>
+        </Section>
+
+        <Section title="Recent plays" empty={!recent.length}>
+          <div className="tracklist">
+            {recent.map((play, index) => (
+              <div key={`${play.trackId}:${play.startedAt}:${index}`} className="track-row">
+                <span className="track-art">
+                  <Artwork src={play.artwork} alt="" size={96} />
+                </span>
+                <span className="track-main">
+                  <span className="track-title">{play.title}</span>
+                  <span className="track-artist">{play.artist}</span>
+                </span>
+                <span className="replay-count">
+                  <span>{formatLongTime(play.playedSeconds)}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        </Section>
+      </div>
+
+      <div className="replay-section">
+        <Section title="Top artists" empty={!summary?.topArtists.length}>
+          <RankCovers items={summary?.topArtists ?? []} kind="artist" />
+        </Section>
+      </div>
+
+      <div className="replay-section">
+        <Section title="Top albums" empty={!summary?.topAlbums.length}>
+          <RankCovers items={summary?.topAlbums ?? []} kind="album" />
+        </Section>
+      </div>
     </div>
   );
 }
