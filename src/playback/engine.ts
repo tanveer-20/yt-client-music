@@ -66,6 +66,8 @@ export class PlaybackEngine {
   private embedStartedAt = 0;
   private lastEmbedReport = 0;
   private embedFailures = 0;
+  /** When the page last came back into view. */
+  private shownAt = 0;
 
   init(): void {
     if (this.initialized) return;
@@ -89,6 +91,7 @@ export class PlaybackEngine {
       el.addEventListener('playing', () => {
         if (id !== this.active) return;
         this.failedInARow = 0;
+        if (isNative()) this.embedFailures = 0;
         usePlayerStore.getState().setState('playing');
       });
       el.addEventListener('waiting', () => {
@@ -110,6 +113,7 @@ export class PlaybackEngine {
 
     this.bindStore();
     this.bindMediaSession();
+    if (isNative()) this.bindBackground();
     this.tick();
   }
 
@@ -215,6 +219,25 @@ export class PlaybackEngine {
     }
   }
 
+  /**
+   * Android: with the app minimised or the screen off nothing is drawn, so
+   * animation frames stop while the music goes on.
+   */
+  private bindBackground(): void {
+    const timer = window.setInterval(this.step, 1000);
+    const onVisibility = () => {
+      if (document.hidden) return;
+      this.shownAt = Date.now();
+      // Hiding the page pauses the YouTube player, or keeps it from starting.
+      if (wantsSound() && this.embedActive && this.embed?.playerState() !== 0) this.embed?.play();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    this.cleanups.push(() => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    });
+  }
+
   private updateMediaSession(): void {
     if (!('mediaSession' in navigator)) return;
     const track = usePlayerStore.getState().currentTrack;
@@ -288,7 +311,11 @@ export class PlaybackEngine {
         '[playback] Direct stream unavailable; using the YouTube player:',
         error instanceof Error ? error.message : error
       );
-      if (isNative()) recordStreamFailure(track.title, error instanceof Error ? error.message : String(error));
+      if (isNative()) {
+        recordStreamFailure(track.title, error instanceof Error ? error.message : String(error));
+        // Paused by the listener meanwhile: stay paused. Play loads it afresh.
+        if (!wantsSound()) return;
+      }
       await this.startEmbed(track, token);
       return;
     }
@@ -329,8 +356,13 @@ export class PlaybackEngine {
       return;
     }
     console.warn('Playback was blocked or failed:', err);
-    nativeNotice(`The player refused to start: ${errorText(err)} (${streamHost(el.currentSrc || el.src)})`);
-    usePlayerStore.getState().setState('paused');
+    const { currentTrack, setState } = usePlayerStore.getState();
+    if (isNative() && currentTrack) {
+      const text = err instanceof Error ? err.message : String(err);
+      recordStreamFailure(currentTrack.title, `The player refused to start: ${text} (${streamHost(el.currentSrc || el.src)})`);
+      nativeNotice(couldNotPlay(currentTrack));
+    }
+    setState('paused');
   }
 
   // ── Embed fallback ───────────────────────────────────────
@@ -386,7 +418,7 @@ export class PlaybackEngine {
       this.embed?.destroy();
       this.embed = null;
       usePlayerStore.getState().setState('paused');
-      nativeNotice(`Couldn't play ${track.title}: ${errorText(error)}`);
+      nativeNotice(couldNotPlay(track));
     }
   }
 
@@ -404,11 +436,16 @@ export class PlaybackEngine {
     if (!this.embedActive) return;
     const store = usePlayerStore.getState();
     if (state === 1) {
+      if (isNative() && !wantsSound()) {
+        // It started just as the listener paused; the listener wins.
+        this.embed?.pause();
+        return;
+      }
       this.embedFailed = false;
       this.embedFailures = 0;
       store.setState('playing');
     } else if (state === 2) {
-      if (store.state === 'playing') store.setState('paused');
+      if (store.state === 'playing' && !(isNative() && this.absorbEmbedPause())) store.setState('paused');
     } else if (state === 3) {
       if (store.state === 'playing') store.setState('loading');
     } else if (state === 0) {
@@ -416,10 +453,32 @@ export class PlaybackEngine {
     }
   }
 
+  /**
+   * Android: true for a pause that nobody asked for. Reporting it would tell
+   * the native side to let the page be hidden, and stop the music for good.
+   */
+  private absorbEmbedPause(): boolean {
+    const duration = this.embed?.duration() ?? 0;
+    const remaining = duration - (this.embed?.currentTime() ?? 0);
+    // The player may report a pause right before the end.
+    if (duration > 0 && remaining < 2) return true;
+    // Hiding the page pauses a video. Losing the sound to a call or another
+    // app does too, but then the page is still kept visible.
+    if (!document.hidden && Date.now() - this.shownAt > 1000) return false;
+    this.embedStartedAt = Date.now();
+    usePlayerStore.getState().setState('loading');
+    if (!document.hidden) this.embed?.play();
+    return true;
+  }
+
   private onEmbedError(code: number): void {
     if (!this.embedActive) return;
     console.warn(`[playback] YouTube player error ${code}`);
     this.embedFailed = true;
+    if (isNative()) {
+      this.onNativeEmbedError(code);
+      return;
+    }
     this.embedFailures += 1;
     const store = usePlayerStore.getState();
     const title = store.currentTrack?.title ?? 'This song';
@@ -445,6 +504,29 @@ export class PlaybackEngine {
       store.next(true);
       return;
     }
+    store.setState('paused');
+  }
+
+  /** Android: the song has no stream either, so this is where it ends. */
+  private onNativeEmbedError(code: number): void {
+    const store = usePlayerStore.getState();
+    const track = store.currentTrack;
+    // Paused by the listener: stay paused. The next play loads it afresh.
+    if (!track || !wantsSound()) return;
+    this.embedFailures += 1;
+
+    const why =
+      code === 100
+        ? `${track.title} isn't available on YouTube any more`
+        : code === 101 || code === 150
+          ? `${track.title} can't play in Rem because its label blocks it`
+          : null;
+    if (why && canSkip() && this.embedFailures < 2) {
+      nativeNotice(`${why}, so Rem skipped it.`);
+      store.next(true);
+      return;
+    }
+    nativeNotice(why ? `${why}.` : `${track.title} couldn't play. YouTube's player gave error ${code}.`);
     store.setState('paused');
   }
 
@@ -732,7 +814,7 @@ export class PlaybackEngine {
     if (attempts >= 2) {
       this.retries.delete(track.id);
       state.setState('paused');
-      nativeNotice(reason);
+      nativeNotice(couldNotPlay(track));
       return;
     }
     this.retries.set(track.id, attempts + 1);
@@ -759,6 +841,7 @@ export class PlaybackEngine {
       useUIStore.getState().showNotice("Rem couldn't load the last few songs, so it stopped. Check your connection and try again.");
       return;
     }
+    nativeNotice(canSkip() ? `${track.title} couldn't play, so Rem skipped it.` : couldNotPlay(track));
     state.next(true);
   }
 
@@ -766,6 +849,10 @@ export class PlaybackEngine {
 
   private tick = (): void => {
     this.raf = requestAnimationFrame(this.tick);
+    this.step();
+  };
+
+  private step = (): void => {
     const now = performance.now();
     this.stepCrossfade(now);
 
@@ -789,14 +876,19 @@ export class PlaybackEngine {
         const playerState = this.embed?.playerState();
         if (
           state.state === 'loading' &&
+          !(isNative() && this.autoplayRequest) &&
           Date.now() - this.embedStartedAt > 15_000 &&
           playerState !== 1 &&
           playerState !== 3
         ) {
           // The embed never started; usually the video is not embeddable or
           // autoplay was blocked. Stop spinning and let the user press play.
-          this.embedFailed = true;
+          // On Android a paused player was held back by the hidden page, and
+          // can go on from there.
+          const heldBack = isNative() && playerState === 2;
+          this.embedFailed = !heldBack;
           state.setState('paused');
+          if (!heldBack && state.currentTrack) nativeNotice(couldNotPlay(state.currentTrack));
         }
       }
     } else if (!this.crossfade && state.state === 'playing') {
@@ -889,14 +981,26 @@ export function getPlaybackEngine(): PlaybackEngine {
   return singleton;
 }
 
-function errorText(error: unknown): string {
-  const text = error instanceof Error ? error.message : String(error);
-  return text.length > 140 ? `${text.slice(0, 140)}…` : text;
+/** The listener has not paused or stopped the music. */
+function wantsSound(): boolean {
+  const { state } = usePlayerStore.getState();
+  return state === 'playing' || state === 'loading';
+}
+
+/** Another song comes after this one. */
+function canSkip(): boolean {
+  const { queue, queueIndex, repeat } = usePlayerStore.getState();
+  return repeat !== 'one' && (queueIndex + 1 < queue.length || (repeat === 'all' && queue.length > 1));
+}
+
+function couldNotPlay(track: Track): string {
+  return `${track.title} couldn't play. Check your connection, then press play.`;
 }
 
 /**
- * The Android app has no console to look at, so say on screen why a song
- * did not play. The web app keeps its quieter fallbacks.
+ * The Android app has no console to look at, so say on screen that a song
+ * did not play; Settings has the details. The web app keeps its quieter
+ * fallbacks.
  */
 function nativeNotice(text: string): void {
   if (!isNative()) return;

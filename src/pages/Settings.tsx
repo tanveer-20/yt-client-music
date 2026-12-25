@@ -259,7 +259,7 @@ export default function SettingsPage() {
       >
         {isNative() && streamFailure && (
           <Row
-            label="Last song that needed YouTube's player"
+            label="Last song whose own stream failed"
             help={`${streamFailure.title}, ${new Date(streamFailure.at).toLocaleString()}. ${streamFailure.reason}`}
           >
             {null}
