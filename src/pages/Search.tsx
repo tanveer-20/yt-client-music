@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Play, X } from 'lucide-react';
 import { useLibraryStore } from '@/state/library';
@@ -128,11 +128,18 @@ export default function SearchPage() {
   const [input, setInput] = useState(q);
   const navigate = useNavigate();
   const location = useLocation();
+  const navigationType = useNavigationType();
   const { data, isLoading, isError, error, refetch } = useQuery(searchQuery(q));
 
+  // The box follows the URL (back, forward, links, recent searches), except
+  // where the URL is only catching up with what is being typed: that query is
+  // trimmed and can be older than the text, so writing it back loses letters.
   useEffect(() => {
+    if (navigationType !== 'POP' && (location.state as { typed?: boolean } | null)?.typed) return;
     setInput(q);
-  }, [q]);
+    // Every navigation counts, including one that lands on the same query.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key]);
 
   useEffect(() => {
     if (!q || !data) return;
@@ -144,8 +151,7 @@ export default function SearchPage() {
     if (input.trim() === q) return;
     const timer = window.setTimeout(() => {
       const next = input.trim();
-      if (next) setParams({ q: next }, { replace: true });
-      else setParams({}, { replace: true });
+      setParams(next ? { q: next } : {}, { replace: true, state: { typed: true } });
     }, 350);
     return () => window.clearTimeout(timer);
   }, [input, q, setParams]);
@@ -161,7 +167,7 @@ export default function SearchPage() {
           value={input}
           onChange={setInput}
           onSubmit={(value) => {
-            if (value) navigate(`/search?q=${encodeURIComponent(value)}`);
+            if (value) navigate(`/search?q=${encodeURIComponent(value)}`, { state: { typed: true } });
           }}
           placeholder="Songs, albums, artists, videos"
           autoFocus={

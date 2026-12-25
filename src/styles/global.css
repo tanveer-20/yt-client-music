@@ -2253,6 +2253,32 @@ input[type='range'].slider::-moz-range-thumb {
     display: none;
   }
 
+  /* Up next has no menu to fall back on: its move and remove buttons are the
+     only way to change the queue, so they stay, at finger size. */
+  .side-panel .track-row {
+    gap: 8px;
+    padding-inline: 6px 0;
+  }
+
+  .side-panel .track-actions {
+    gap: 0;
+    opacity: 1;
+  }
+
+  .side-panel .track-actions > .icon-btn:not([aria-haspopup]):not([aria-pressed='true']) {
+    display: grid;
+    width: 44px;
+    height: 44px;
+  }
+
+  .side-panel .track-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .track-duration {
     display: none;
   }
