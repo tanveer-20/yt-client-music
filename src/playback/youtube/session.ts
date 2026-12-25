@@ -13,6 +13,7 @@
  */
 
 import type { Innertube, Types } from 'youtubei.js/web';
+import { withTimeout } from '@/lib/withTimeout';
 
 const YOUTUBE_HOSTS = new Set(['music.youtube.com', 'www.youtube.com', 'youtube.com']);
 
@@ -20,10 +21,15 @@ const YOUTUBE_HOSTS = new Set(['music.youtube.com', 'www.youtube.com', 'youtube.
 const SAFELISTED = new Set(['accept', 'accept-language', 'content-language']);
 
 let instance: Promise<Innertube> | null = null;
+let replacement: Promise<Innertube> | null = null;
 let replacedAt = 0;
 
 /** A session YouTube keeps refusing is replaced at most this often. */
 const REPLACE_EVERY_MS = 60_000;
+const REPLACE_TIMEOUT_MS = 8_000;
+
+/** Where YouTube.js keeps the session, visitor id included. */
+const SESSION_CACHE_KEY = 'innertube_session_data';
 
 async function simpleRequestFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const request = input instanceof Request ? input : null;
@@ -66,21 +72,31 @@ export function getInnertube(): Promise<Innertube> {
 }
 
 /**
- * A new session with a new visitor id, for when YouTube refuses the current
- * one. The saved session is skipped, or the refused id would come straight
- * back. Null when the session was replaced moments ago.
+ * A session to use instead of [refused], which YouTube turned down. Callers
+ * refused on the same session share one replacement, and everyone else keeps
+ * the current session until the new one is ready. Null when the session was
+ * replaced moments ago.
  */
-export function replaceInnertube(): Promise<Innertube> | null {
+export async function replaceInnertube(refused: Innertube): Promise<Innertube | null> {
+  if (replacement) return replacement;
+  const current = await getInnertube();
+  if (current !== refused) return current;
+  if (replacement) return replacement;
   if (Date.now() - replacedAt < REPLACE_EVERY_MS) return null;
   replacedAt = Date.now();
-  instance = create(false).catch((error) => {
-    instance = null;
-    throw error;
-  });
-  return instance;
+  const pending = withTimeout(create(true), REPLACE_TIMEOUT_MS, 'A new YouTube session timed out')
+    .then((fresh) => {
+      instance = Promise.resolve(fresh);
+      return fresh;
+    })
+    .finally(() => {
+      replacement = null;
+    });
+  replacement = pending;
+  return pending;
 }
 
-async function create(useSavedSession = true): Promise<Innertube> {
+async function create(forgetSaved = false): Promise<Innertube> {
   const { Innertube, Platform, UniversalCache } = await import('youtubei.js/web');
 
   // Runs the player's signature and n-parameter functions, which YouTube.js
@@ -95,11 +111,14 @@ async function create(useSavedSession = true): Promise<Innertube> {
     return new Function(`${data.output}\nreturn { ${properties.join(', ')} }`)();
   };
 
+  const cache = new UniversalCache(true);
+  // Otherwise the refused visitor id comes straight back, now or after a restart.
+  if (forgetSaved) await cache.remove(SESSION_CACHE_KEY);
+
   return Innertube.create({
-    cache: new UniversalCache(true),
+    cache,
     fetch: simpleRequestFetch,
     retrieve_player: true,
-    enable_session_cache: useSavedSession,
     lang: 'en',
     location: 'US',
   });

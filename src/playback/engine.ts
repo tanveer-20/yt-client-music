@@ -226,7 +226,9 @@ export class PlaybackEngine {
 
   // ── Load / transport ─────────────────────────────────────
 
-  private async load(track: Track): Promise<void> {
+  private async load(track: Track, retry = false): Promise<void> {
+    // Failures count per visit to a song, not across the whole session.
+    if (!retry) this.retries.delete(track.id);
     this.cancelCrossfade();
     this.embedActive = false;
     this.embed?.pause();
@@ -307,19 +309,27 @@ export class PlaybackEngine {
     el.play()
       .then(() => {
         if (token !== this.loadToken) return;
-        this.retries.delete(track.id);
         usePlayerStore.getState().setState('playing');
         usePlayerStore.getState().setProgress(0);
       })
-      .catch((err: unknown) => {
-        if (token !== this.loadToken) return;
-        console.warn('Playback was blocked or failed:', err);
-        // A stream that cannot load also fires `error`, and onError recovers
-        // from it. Pausing here as well would stop that recovery.
-        if (err instanceof DOMException && err.name === 'NotSupportedError') return;
-        nativeNotice(`The player refused to start: ${errorText(err)} (${streamHost(el.currentSrc || el.src)})`);
-        usePlayerStore.getState().setState('paused');
-      });
+      .catch((err: unknown) => this.onPlayRejected(el, token, err));
+  }
+
+  private onPlayRejected(el: HTMLAudioElement, token: number, err: unknown): void {
+    if (token !== this.loadToken) return;
+    const name = err instanceof DOMException ? err.name : '';
+    // A stream that cannot load also fires `error`, and onError recovers from
+    // it. Pausing here as well would stop that recovery.
+    if (name === 'NotSupportedError') return;
+    if (name === 'AbortError') {
+      // A pause interrupted the start. If play was pressed again since, that
+      // newer request decides.
+      if (el.paused) usePlayerStore.getState().setState('paused');
+      return;
+    }
+    console.warn('Playback was blocked or failed:', err);
+    nativeNotice(`The player refused to start: ${errorText(err)} (${streamHost(el.currentSrc || el.src)})`);
+    usePlayerStore.getState().setState('paused');
   }
 
   // ── Embed fallback ───────────────────────────────────────
@@ -452,7 +462,8 @@ export class PlaybackEngine {
       return;
     }
     if (el.paused) {
-      el.play().catch(() => usePlayerStore.getState().setState('paused'));
+      const token = this.loadToken;
+      el.play().catch((err: unknown) => this.onPlayRejected(el, token, err));
     }
   }
 
@@ -705,6 +716,11 @@ export class PlaybackEngine {
     const state = usePlayerStore.getState();
     const track = state.currentTrack;
     if (!track) return;
+    if (state.state !== 'playing' && state.state !== 'loading') {
+      // Paused by the listener: stay paused. The next play loads it afresh.
+      invalidateDirectUrl(track.id);
+      return;
+    }
 
     const attempts = this.retries.get(track.id) || 0;
     const mediaError = this.deck(id).error;
@@ -721,7 +737,7 @@ export class PlaybackEngine {
     if (attempts === 0) {
       // The URL may have expired or been minted for another address: resolve
       // again and retry the same track once.
-      void this.load(track);
+      void this.load(track, true);
       return;
     }
     if (isNative() && !track.streamUrl) {

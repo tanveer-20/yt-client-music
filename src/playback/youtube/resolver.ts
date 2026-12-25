@@ -46,7 +46,7 @@ function expiryOf(url: string): number {
  * bytes are not enough of a test, because googlevideo serves the first 1 MiB
  * of a URL it refuses to serve whole. Only the headers are waited for.
  */
-async function probeStream(url: string, client: string): Promise<void> {
+export async function probeStream(url: string, client: string): Promise<void> {
   let response: Response;
   const request = new AbortController();
   const timer = setTimeout(() => request.abort(), 8_000);
@@ -88,9 +88,9 @@ export async function resolveDirectStream(videoId: string): Promise<DirectStream
   for (const [index, client] of attempts.entries()) {
     try {
       if (index === 1) {
-        const fresh = replaceInnertube();
+        const fresh = await replaceInnertube(yt);
         if (!fresh) continue;
-        yt = await fresh;
+        yt = fresh;
       }
       // getBasicInfo is player-only. getInfo would also fetch /next, which is
       // unnecessary for playback and slower.

@@ -19,7 +19,8 @@ import { Capacitor } from '@capacitor/core';
 import type { Track } from '@/types';
 import { directUrl } from '@/config';
 import { isExtensionMarked } from '@/bridge';
-import { resolveDirectStream } from './youtube/resolver';
+import { probeStream, resolveDirectStream } from './youtube/resolver';
+import { withTimeout } from '@/lib/withTimeout';
 
 export type DirectMode = 'extension' | 'server';
 
@@ -161,6 +162,8 @@ async function resolveServerStream(videoId: string): Promise<CachedStream> {
 
   serverFailures = 0;
   serverRetryAt = 0;
+  // A URL made for the server's address may be refused to this phone.
+  if (Capacitor.isNativePlatform()) await probeStream(data.url, 'server');
   return {
     url: data.url,
     expiresAt:
@@ -170,22 +173,6 @@ async function resolveServerStream(videoId: string): Promise<CachedStream> {
 
 /** In-page resolution loads YouTube's player script first; never hang on it. */
 const IN_PAGE_TIMEOUT_MS = 20_000;
-
-function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(message)), ms);
-    promise.then(
-      (value) => {
-        clearTimeout(timer);
-        resolve(value);
-      },
-      (error: unknown) => {
-        clearTimeout(timer);
-        reject(error);
-      }
-    );
-  });
-}
 
 function pendingKey(source: DirectMode, videoId: string): string {
   return `${source}:${videoId}`;
