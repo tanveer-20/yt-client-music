@@ -685,3 +685,10 @@
     animation-duration: 0.01s;
   }
 }
+
+/* The cover is dragged and sprung on its own layer. */
+@media (max-width: 767px) {
+  .fs-art {
+    will-change: translate;
+  }
+}

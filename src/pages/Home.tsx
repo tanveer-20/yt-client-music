@@ -10,7 +10,7 @@ import { EmptyState, ErrorState } from '@/components/common/States';
 import { checkHealth } from '@/data/music/api';
 import { usePlayerStore } from '@/state/player';
 import { useLibraryStore } from '@/state/library';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -30,7 +30,9 @@ export default function HomePage() {
   // YouTube Music's feed alone, as before.
   const recent = useLibraryStore((s) => s.recent);
   const liked = useLibraryStore((s) => s.liked);
-  const seeds = useMemo(() => pickSeeds(readSearchHistory(), recent, liked), [recent, liked]);
+  // Seeds are taken once per visit. Recomputing them on every play changed
+  // the query each time a song started, so the shelf never finished loading.
+  const [seeds] = useState(() => pickSeeds(readSearchHistory(), recent, liked));
   const exclude = useMemo(() => recent.slice(0, 20).map((track) => track.id), [recent]);
   const picks = useQuery(picksQuery(seeds));
   const picked = useMemo(() => (picks.data ? mergePicks(picks.data, exclude) : []), [picks.data, exclude]);

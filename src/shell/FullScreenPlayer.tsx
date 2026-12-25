@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePresence } from '@/hooks/usePresence';
 import { ChevronDown, Heart, ListMusic, Loader2, Mic2, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -8,7 +8,7 @@ import { useUIStore } from '@/state/ui';
 import { useScrubber } from '@/hooks/useScrubber';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useSwipe } from '@/hooks/useSwipe';
-import { videoThumbnail } from '@/lib/artwork';
+import { artwork as artworkUrl, videoThumbnail } from '@/lib/artwork';
 import { formatTime } from '@/lib/format';
 import { SPRINGS, springTo, stopSpring, VelocityTracker } from '@/lib/spring';
 import { StageLight, titleLength } from '@/components/music/Stage';
@@ -39,6 +39,24 @@ export function FullScreenPlayer() {
   const cycleRepeat = usePlayerStore((s) => s.cycleRepeat);
   const liked = useLibraryStore((s) => (track ? s.liked.some((t) => t.id === track.id) : false));
   const toggleLike = useLibraryStore((s) => s.toggleLike);
+
+  // Load and decode the covers either side of this song while the player is
+  // open, so a swipe lands on a ready picture instead of a blank one.
+  const queue = usePlayerStore((s) => s.queue);
+  const queueIndex = usePlayerStore((s) => s.queueIndex);
+  useEffect(() => {
+    if (!open) return;
+    for (const neighbour of [queue[queueIndex + 1], queue[queueIndex - 1]]) {
+      if (!neighbour) continue;
+      const source = neighbour.thumbnail || videoThumbnail(neighbour.id);
+      if (!source) continue;
+      const img = new Image();
+      img.referrerPolicy = 'no-referrer';
+      img.decoding = 'async';
+      img.src = artworkUrl(source, 1024);
+      void img.decode().catch(() => {});
+    }
+  }, [open, queue, queueIndex]);
 
   const max = Math.max(duration || 0, 1);
   const scrubber = useScrubber(progress, seek);
@@ -164,7 +182,7 @@ export function FullScreenPlayer() {
     window.setTimeout(() => {
       change();
       void springTo(art, 'translate', (x) => `${x}px 0`, -direction * width * 0.6, 0, outSpeed * 0.5, SPRINGS.snappy);
-    }, 170);
+    }, 130);
   };
   const setRoot = useCallback(
     (node: HTMLDivElement | null) => {

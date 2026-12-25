@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import type { Track } from '@/types';
 import {
   fetchSuggestions,
@@ -21,22 +21,35 @@ export const homeQuery = () =>
  * song's radio. A seed that fails gives an empty list; the shelf is simply
  * smaller. Merge them with mergePicks.
  */
+const PICK_SEED_TIMEOUT_MS = 9_000;
+
 export const picksQuery = (seeds: string[]) =>
   queryOptions({
     queryKey: ['picks', seeds],
     enabled: seeds.length > 0,
     staleTime: 30 * 60 * 1000,
+    // New seeds refresh the shelf in place instead of blanking it.
+    placeholderData: keepPreviousData,
     queryFn: async ({ signal }) => {
       const lists = await Promise.all(
         seeds.map(async (seed): Promise<Track[]> => {
-          try {
+          // A slow seed must not hold up the shelf: give each one a few
+          // seconds, keeping its best song if the radio is what's late.
+          let best: Track | undefined;
+          const work = (async () => {
             const results = await searchMusic(seed, signal);
-            const best = results.songs[0];
+            best = results.songs[0];
             if (!best) return [];
             const radio = await fetchSuggestions(best.id);
             return [best, ...radio];
+          })();
+          const late = new Promise<null>((resolve) => setTimeout(() => resolve(null), PICK_SEED_TIMEOUT_MS));
+          try {
+            const result = await Promise.race([work, late]);
+            if (result) return result;
+            return best ? [best] : [];
           } catch {
-            return [];
+            return best ? [best] : [];
           }
         })
       );
