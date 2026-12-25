@@ -3,7 +3,7 @@ import { usePlayerStore } from '@/state/player';
 import { useSettingsStore } from '@/state/settings';
 import { fetchSuggestions } from '@/data/music/api';
 import { createMediaMetadata } from './mediaSession';
-import { isNative } from '@/lib/platform';
+import { isNative, setReferrerPolicy } from '@/lib/platform';
 import {
   cachedDirectUrl,
   directMode,
@@ -49,6 +49,8 @@ export class PlaybackEngine {
   private loadToken = 0;
   private lastPositionReport = 0;
   private retries = new Map<string, number>();
+  /** Songs in a row that failed to load; stops an endless skip loop. */
+  private failedInARow = 0;
   /** The similar-songs lookup in progress; cleared as soon as the listener acts. */
   private autoplayRequest: symbol | null = null;
   private cleanups: Array<() => void> = [];
@@ -84,6 +86,7 @@ export class PlaybackEngine {
       el.preload = 'auto';
       el.addEventListener('playing', () => {
         if (id !== this.active) return;
+        this.failedInARow = 0;
         usePlayerStore.getState().setState('playing');
       });
       el.addEventListener('waiting', () => {
@@ -290,6 +293,7 @@ export class PlaybackEngine {
     // Without the extension, googlevideo sends no CORS headers, so the
     // element must stay in no-CORS mode. The extension path can keep
     // `anonymous` because the extension exposes the response headers.
+    if (isNative()) setReferrerPolicy('no-referrer');
     if (!directUsesCors()) el.removeAttribute('crossorigin');
     else el.crossOrigin = 'anonymous';
     el.src = src;
@@ -334,6 +338,8 @@ export class PlaybackEngine {
     store.setState('loading');
     store.setProgress(0);
     if (token !== this.loadToken) return;
+
+    if (isNative()) setReferrerPolicy('strict-origin-when-cross-origin');
 
     try {
       this.embedStartedAt = Date.now();
@@ -712,6 +718,16 @@ export class PlaybackEngine {
       // The URL may have expired or been minted for another address: resolve
       // again and retry the same track once.
       void this.load(track);
+      return;
+    }
+    this.failedInARow += 1;
+    if (this.failedInARow >= 3) {
+      // Several songs in a row would not load: stop rather than race
+      // through the whole queue.
+      this.failedInARow = 0;
+      this.retries.delete(track.id);
+      state.setState('paused');
+      useUIStore.getState().showNotice("Rem couldn't load the last few songs, so it stopped. Check your connection and try again.");
       return;
     }
     state.next(true);
