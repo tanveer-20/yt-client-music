@@ -1,5 +1,4 @@
 import { useNavigate } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
 
 const GENRES = [
   'Pop',
@@ -16,7 +15,7 @@ const GENRES = [
   'Metal',
 ];
 
-/** Genres as a compact index, like the labels on a bar's record bins. */
+/** Genres to start from; each one opens a search. */
 export function CategoryTiles() {
   const navigate = useNavigate();
 
@@ -26,11 +25,10 @@ export function CategoryTiles() {
         <li key={label}>
           <button
             type="button"
-            className="genre-row"
+            className="genre-tile surface"
             onClick={() => navigate(`/search?q=${encodeURIComponent(label)}`)}
           >
-            <span>{label}</span>
-            <ArrowUpRight size={16} aria-hidden="true" />
+            {label}
           </button>
         </li>
       ))}

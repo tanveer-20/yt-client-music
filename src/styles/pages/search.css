@@ -1,0 +1,143 @@
+/* ── Search ────────────────────────────────────────────── */
+
+/* The box stays in reach while results scroll under it. */
+.search-bar {
+  position: sticky;
+  top: calc(var(--top-nav-offset) + var(--top-nav-height) + 10px);
+  z-index: 5;
+  max-width: 760px;
+}
+
+.search-bar .search-field {
+  background: var(--elevatedBG);
+  box-shadow: var(--shadow-float);
+}
+
+.search-bar .search-field input {
+  font: 450 17px / 24px var(--font-family);
+}
+
+.search-field input[type='search']::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* The best match beside the first songs on wide windows. */
+.search-lead {
+  display: grid;
+  gap: 32px;
+}
+
+.search-lead > * {
+  min-width: 0;
+}
+
+.top-result {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  padding: 20px;
+  border: none;
+  text-align: left;
+  transition: background var(--global-transition);
+}
+
+.top-result:hover {
+  background: var(--elevatedBG);
+}
+
+.top-result-art {
+  flex: 0 0 auto;
+  width: 120px;
+  aspect-ratio: 1;
+  border-radius: var(--radius-artwork-medium);
+  overflow: hidden;
+  background: var(--genericJoeColor);
+}
+
+.top-result-art.round {
+  border-radius: 50%;
+}
+
+.top-result-title {
+  font: 700 26px / 31px var(--font-family);
+  letter-spacing: -0.018em;
+  overflow-wrap: anywhere;
+}
+
+.top-result-play {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: 14px;
+  border-radius: 50%;
+  background: var(--keyColor);
+  color: var(--onKeyColor);
+}
+
+@media (min-width: 1100px) {
+  .search-lead[data-paired] {
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+    gap: 44px;
+  }
+
+  .search-lead[data-paired] .top-result {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 24px;
+  }
+
+  .search-lead[data-paired] .top-result-art {
+    width: 100%;
+  }
+}
+
+.genre-index {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.genre-tile {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 84px;
+  padding: 14px 16px;
+  border: none;
+  font: var(--title-2-emphasized);
+  text-align: left;
+  transition: background var(--global-transition);
+}
+
+.genre-tile:hover {
+  background: var(--elevatedBG);
+}
+
+:root:not([data-theme='dark']) :is(.genre-tile, .top-result):hover {
+  background: var(--systemGray6);
+}
+
+@media (max-width: 767px) {
+  .search-bar {
+    top: calc(env(safe-area-inset-top) + 12px);
+  }
+
+  .top-result {
+    padding: 14px;
+    gap: 16px;
+  }
+
+  .top-result-art {
+    width: 88px;
+  }
+
+  .top-result-title {
+    font-size: 21px;
+    line-height: 26px;
+  }
+}

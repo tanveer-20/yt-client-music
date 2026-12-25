@@ -37,20 +37,21 @@ function TopResult({ item }: { item: MediaItem }) {
       <button
         type="button"
         onClick={open}
-        className="flex w-full max-w-[420px] items-center gap-4 surface p-4 text-left transition-colors hover:bg-[var(--tracklistHoverColor)]"
+        className="top-result surface"
       >
         <div
-          className="h-[76px] w-[76px] shrink-0 overflow-hidden bg-[var(--genericJoeColor)]"
-          style={{ borderRadius: item.round ? '50%' : 8 }}
+          className={`top-result-art ${item.round ? 'round' : ''}`}
         >
-          <Artwork src={item.artwork} alt={item.title} size={160} eager />
+          <Artwork src={item.artwork} alt="" size={320} eager />
         </div>
         <div className="min-w-0">
-          <div className="t-title-2 truncate">{item.title}</div>
-          <div className="t-callout t-secondary truncate mt-0.5">{item.subtitle}</div>
-          <span className="mt-2 inline-grid h-8 w-8 place-items-center rounded-full bg-[var(--keyColor)] text-white">
-            <Play size={14} fill="currentColor" strokeWidth={0} />
-          </span>
+          <div className="top-result-title">{item.title}</div>
+          <div className="t-callout t-secondary truncate mt-1">{item.subtitle}</div>
+          {playable && (
+            <span className="top-result-play" aria-hidden="true">
+              <Play size={18} fill="currentColor" strokeWidth={0} />
+            </span>
+          )}
         </div>
       </button>
     </section>
@@ -162,7 +163,7 @@ export default function SearchPage() {
         <h1 className="page-title">Search</h1>
       </header>
 
-      <div className="max-w-[720px]">
+      <div className="search-bar">
         <SearchField
           value={input}
           onChange={setInput}
@@ -174,7 +175,6 @@ export default function SearchPage() {
             Boolean((location.state as { focusSearch?: boolean } | null)?.focusSearch) ||
             (!q && window.matchMedia('(min-width: 768px)').matches)
           }
-          className="h-10"
         />
       </div>
 
@@ -201,14 +201,16 @@ export default function SearchPage() {
         />
       ) : (
         <div className="mt-8 flex flex-col gap-9">
-          {data.top && <TopResult item={data.top} />}
+          <div className="search-lead" data-paired={(data.top && data.songs.length > 0) || undefined}>
+            {data.top && <TopResult item={data.top} />}
 
-          {data.songs.length > 0 && (
+            {data.songs.length > 0 && (
             <section>
               <h2 className="shelf-title mb-2">Songs</h2>
               <TrackList tracks={data.songs} label={`Search: ${q}`} showAlbum />
             </section>
-          )}
+            )}
+          </div>
 
           {data.albums.length > 0 && (
             <ShelfView shelf={{ title: 'Albums', items: data.albums }} />

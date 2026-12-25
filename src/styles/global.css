@@ -3,6 +3,7 @@
 @import './shell.css';
 @import './stage.css';
 @import './player.css';
+@import './pages/search.css';
 
 * {
   box-sizing: border-box;
@@ -716,8 +717,7 @@ input[type='range'].slider::-moz-range-thumb {
   .segment,
   .switch,
   .switch-thumb,
-  .artwork-frame > img,
-  .genre-row svg {
+  .artwork-frame > img {
     transition: none !important;
   }
 }
@@ -1012,8 +1012,9 @@ input[type='range'].slider::-moz-range-thumb {
 .history-chip {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--labelDivider);
+  border: none;
   border-radius: var(--radius-pill);
+  background: var(--opaqueShelfBG);
   font: var(--callout-medium);
   color: var(--systemSecondary);
   transition:
@@ -1031,13 +1032,13 @@ input[type='range'].slider::-moz-range-thumb {
   border: none;
   background: transparent;
   color: inherit;
-  padding: 7px 4px 7px 14px;
+  padding: 11px 4px 11px 16px;
 }
 
 .history-chip button + button {
   display: grid;
   place-items: center;
-  padding: 7px 10px 7px 4px;
+  padding: 11px 14px 11px 6px;
   color: var(--systemTertiary);
 }
 
@@ -1057,51 +1058,6 @@ input[type='range'].slider::-moz-range-thumb {
     grid-template-columns: minmax(0, 1fr);
     gap: 36px;
   }
-}
-
-/* Genres as a compact index: hairline rows, brass on approach. */
-.genre-index {
-  list-style: none;
-  margin: 10px 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 28px;
-}
-
-.genre-row {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 48px;
-  padding: 0 2px;
-  border: none;
-  border-bottom: 1px solid var(--labelDivider);
-  background: transparent;
-  color: var(--systemPrimary);
-  font: var(--title-3-emphasized);
-  text-align: left;
-  transition: color var(--global-transition);
-}
-
-.genre-row svg {
-  color: var(--systemTertiary);
-  transition:
-    transform 0.35s var(--ease-out-panel),
-    color var(--global-transition);
-}
-
-.genre-row:hover,
-.genre-row:focus-visible {
-  color: var(--keyColor);
-}
-
-.genre-row:hover svg,
-.genre-row:focus-visible svg {
-  color: var(--keyColor);
-  transform: translate(2px, -2px);
 }
 
 /* ── Empty / error ─────────────────────────────────────── */
@@ -1326,5 +1282,26 @@ input[type='range'].slider::-moz-range-thumb {
 @media (max-width: 767px) {
   .dialog {
     margin-bottom: calc(env(safe-area-inset-bottom) + 14px);
+  }
+}
+
+.shelf-nav {
+  display: flex;
+  gap: 2px;
+}
+
+.shelf-nav .icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Nothing left to scroll to, so the last cover shows in full. */
+.shelf-rail[data-end] {
+  mask-image: none;
+}
+
+@media (hover: none) {
+  .shelf-nav {
+    display: none;
   }
 }

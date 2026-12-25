@@ -43,8 +43,8 @@ await Promise.all(
     page.on('pageerror', (error) => console.log(size, 'page error:', error.message));
     const go = (path) =>
       page.evaluate((to) => {
-        history.pushState({}, '', to);
-        dispatchEvent(new PopStateEvent('popstate', { state: {} }));
+        history.pushState({ key: String(Math.random()) }, '', to); // the router tells visits apart by key
+        dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
       }, path);
     const shot = (name) => page.screenshot({ path: `${out}/${name}-${size}-${theme}.png` });
 

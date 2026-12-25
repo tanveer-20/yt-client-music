@@ -12,12 +12,12 @@ Branch: `redesign-stage`. `main` deploys to production, so do not merge or push 
 - Top menu with the account menu; phone tab bar with the More sheet.
 - Home stage, and the same stage on album, artist and playlist pages.
 - Player capsule, phone mini player, full-screen player, queue and lyrics panels.
+- Search: sticky search box, top result beside the songs, recent searches, genre tiles; previous and next buttons on every cover rail.
 - Every page already uses the new colours and type, but most page *layouts* are still the old ones.
 
 ### What is left
 
-- [ ] Search layout, recent-search chips, genre tiles, previous and next buttons on cover rails
-- [ ] Library, local playlist (move it to the stage), playlist dialogs
+- [ ] **Start here:** Library, local playlist (move it to the stage), playlist dialogs
 - [ ] Replay, Account, Settings, nerd stats
 - [ ] Listen together, Connections, Add-ons, Extension, Spotify, Discord, Not found
 - [ ] Shared segmented control and switch, used by Settings, Library and Replay
@@ -29,7 +29,7 @@ Branch: `redesign-stage`. `main` deploys to production, so do not merge or push 
 
 ### Checked so far
 
-Type check clean and unit tests run after the shared design was built. Screens looked at on desktop, tablet and phone from saved replies, not with live YouTube. Not checked: the production build, the browser regression tests, Android, Safari, Firefox.
+Type check clean, 220 of 220 unit tests pass and the production build works, all after the Search page was finished. Screens looked at on desktop, tablet and phone from saved replies, not with live YouTube. Not checked: the browser regression tests, light theme on most pages, 320px, zoom, Android, Safari, Firefox.
 
 ### Good to know
 
@@ -81,9 +81,9 @@ A page that opens with a stage puts `<Stage>` or `<DetailHeader>` first inside `
 ## Page by page
 
 ### Home (built)
-Stage with the current song, "Up next" on windows 1100px and wider, then cover rails. With no history: greeting and rails. On phones the mini player hides while the stage is in view. To do: previous and next buttons on rails for mouse users.
+Stage with the current song, "Up next" on windows 1100px and wider, then cover rails. With no history: greeting and rails. On phones the mini player hides while the stage is in view.
 
-### Search
+### Search (built)
 Large title, then one tall search capsule that stays at the top while results scroll. Before typing: recent searches as chips, recently played, then genres as a tidy grid of `.surface` tiles (2, 3 and 4 columns). Results: the top result as a wide surface with a 120px cover and Play, beside the first four songs on desktop and above them on phones; then songs, albums, artists (round), playlists, videos.
 
 ### Album, artist, playlist

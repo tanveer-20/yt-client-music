@@ -33,7 +33,7 @@ export function SearchField({
         onSubmit?.(value.trim());
       }}
     >
-      <Search size={15} className="shrink-0 text-[var(--systemTertiary)]" />
+      <Search size={20} className="shrink-0 text-[var(--systemTertiary)]" />
       <input
         ref={inputRef}
         type="search"
@@ -48,14 +48,13 @@ export function SearchField({
         <button
           type="button"
           className="icon-btn"
-          style={{ width: 22, height: 22 }}
           onClick={() => {
             onChange('');
             inputRef.current?.focus();
           }}
           aria-label="Clear search"
         >
-          <X size={13} />
+          <X size={18} />
         </button>
       )}
     </form>
