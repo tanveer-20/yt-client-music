@@ -1,4 +1,4 @@
-import { getApiBase } from '@/config';
+import { getApiBase, getBackupApiBase } from '@/config';
 import type {
   AlbumDetail,
   ArtistDetail,
@@ -14,13 +14,13 @@ interface LyricsResponse {
   plainLyrics?: string;
 }
 
-async function request<T>(path: string, signal?: AbortSignal): Promise<T> {
+async function request<T>(path: string, signal?: AbortSignal, base = getApiBase()): Promise<T> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   const combined = signal ? anySignal([signal, controller.signal]) : controller.signal;
 
   try {
-    const res = await fetch(`${getApiBase()}${path}`, {
+    const res = await fetch(`${base}${path}`, {
       signal: combined,
       headers: { Accept: 'application/json' },
     });
@@ -65,8 +65,69 @@ export function fetchHome(signal?: AbortSignal): Promise<HomeFeed> {
   return request<HomeFeed>('/home', signal);
 }
 
-export function searchMusic(query: string, signal?: AbortSignal): Promise<SearchResults> {
-  return request<SearchResults>(`/search?q=${encodeURIComponent(query)}`, signal);
+/** How long the cloud API may stay silent before the backup is asked too. */
+const BACKUP_AFTER_MS = 2500;
+
+interface BackupSearch {
+  results?: Array<Track & { source?: 'music' | 'web' }>;
+}
+
+/** The hosted search function's flat list, in the shape of the full search. */
+async function backupSearch(base: string, query: string, signal?: AbortSignal): Promise<SearchResults> {
+  const data = await request<BackupSearch>(`/search?q=${encodeURIComponent(query)}`, signal, base);
+  const all = (data.results ?? []).map(({ source, ...track }) => ({ track, source }));
+  const music = all.filter((entry) => entry.source === 'music');
+  const songs = (music.length ? music : all).map((entry) => entry.track);
+  const videos = music.length ? all.filter((entry) => entry.source !== 'music') : [];
+  const card = (track: Track, kind: 'track' | 'video') => ({
+    id: track.id,
+    kind,
+    title: track.title,
+    subtitle: track.artist,
+    artwork: track.thumbnail,
+    duration: track.duration,
+  });
+  return {
+    query,
+    top: songs[0] && card(songs[0], 'track'),
+    songs,
+    albums: [],
+    artists: [],
+    playlists: [],
+    videos: videos.map(({ track }) => card(track, 'video')),
+  };
+}
+
+/** YouTube refused the cloud API's catalogue call, so it sent plain videos. */
+const isPlainVideoSearch = (found: SearchResults) =>
+  !found.albums.length && !found.artists.length && !found.playlists.length;
+
+/**
+ * Search the cloud API. It sleeps when idle and can fail to wake, so the
+ * hosted function is asked as well when it is slow, fails, or only has plain
+ * videos. A full catalogue answer always wins if it arrives in time.
+ */
+export async function searchMusic(query: string, signal?: AbortSignal): Promise<SearchResults> {
+  const main = request<SearchResults>(`/search?q=${encodeURIComponent(query)}`, signal);
+  const base = getBackupApiBase();
+  if (!base) return main;
+
+  const settled = main.then(
+    (found) => ({ found }),
+    (error: unknown) => ({ error })
+  );
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const slow = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), BACKUP_AFTER_MS);
+  });
+  const early = await Promise.race([settled, slow]);
+  clearTimeout(timer);
+  signal?.throwIfAborted();
+  if (early && 'found' in early && !isPlainVideoSearch(early.found)) return early.found;
+
+  const backup = await backupSearch(base, query, signal).catch(() => null);
+  if (backup?.songs.length) return backup;
+  return main;
 }
 
 export function fetchAlbum(id: string, signal?: AbortSignal): Promise<AlbumDetail> {
@@ -82,9 +143,17 @@ export function fetchPlaylist(id: string, signal?: AbortSignal): Promise<Playlis
 }
 
 export async function fetchSuggestions(videoId: string): Promise<Track[]> {
+  const path = `/suggestions/${encodeURIComponent(videoId)}`;
   try {
-    const data = await request<{ results: Track[] }>(`/suggestions/${encodeURIComponent(videoId)}`);
-    return data.results || [];
+    const data = await request<{ results: Track[] }>(path);
+    if (data.results?.length) return data.results;
+  } catch {
+    // The backup below may still answer.
+  }
+  const base = getBackupApiBase();
+  if (!base) return [];
+  try {
+    return (await request<{ results: Track[] }>(path, undefined, base)).results || [];
   } catch {
     return [];
   }
