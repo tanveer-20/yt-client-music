@@ -32,6 +32,9 @@ interface StageProps {
   actions?: ReactNode;
   /** Extra column on wide windows, such as what plays next. */
   aside?: ReactNode;
+  /** Makes the whole stage a button, named by `openLabel`; its own links and buttons keep their actions. */
+  onOpen?: () => void;
+  openLabel?: string;
 }
 
 /** The full-width header of a page about one thing. Place it first in `.page`. */
@@ -45,10 +48,13 @@ export function Stage({
   description,
   actions,
   aside,
+  onOpen,
+  openLabel,
 }: StageProps) {
   return (
-    <header className="stage">
+    <header className="stage" data-openable={onOpen ? '' : undefined}>
       <StageLight src={artwork} />
+      {onOpen && <button type="button" className="stage-hit" aria-label={openLabel} onClick={onOpen} />}
       <div className="stage-inner" data-aside={aside ? '' : undefined}>
         <div className={`stage-art ${round ? 'round' : ''}`}>
           <Artwork src={artwork} videoId={videoId} alt="" size={640} eager />

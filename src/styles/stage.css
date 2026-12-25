@@ -258,3 +258,45 @@
     transition: none;
   }
 }
+
+/* Home's stage opens the full player. One real button lies under the
+   whole stage; the links and buttons on it sit above and keep their own
+   actions, so nothing interactive is nested. */
+.stage-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  padding: 0;
+  border: none;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.stage-hit:focus-visible {
+  outline-offset: -4px;
+}
+
+.stage[data-openable] .stage-inner {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.stage[data-openable] .stage-inner :is(a, button, input, .track-row) {
+  pointer-events: auto;
+}
+
+.stage[data-openable] .stage-art {
+  transition: transform 0.3s var(--ease-out-soft);
+}
+
+.stage[data-openable]:has(.stage-hit:active) .stage-art {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage[data-openable] .stage-art {
+    transition: none;
+  }
+}

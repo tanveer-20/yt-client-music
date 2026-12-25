@@ -60,6 +60,7 @@ export function NowStage() {
   const playQueue = usePlayerStore((s) => s.playQueue);
   const recent = useLibraryStore((s) => s.recent);
   const togglePanel = useUIStore((s) => s.togglePanel);
+  const openFullScreen = useUIStore((s) => s.openFullScreen);
   const setStageInView = useUIStore((s) => s.setStageInView);
   const track = current ?? recent[0];
   const liked = useLibraryStore((s) => (track ? s.liked.some((t) => t.id === track.id) : false));
@@ -145,6 +146,8 @@ export function NowStage() {
           </>
         }
         aside={current && hasNext ? <NextUp /> : undefined}
+        onOpen={current ? openFullScreen : undefined}
+        openLabel="Open the player"
       />
     </div>
   );

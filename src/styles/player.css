@@ -636,3 +636,20 @@
     transition: none;
   }
 }
+
+/* Gestures on the full player: drag down to shrink it, swipe the cover
+   for the next or previous song. The browser does not pan here, so a drag
+   is not taken as a scroll; lists that scroll keep vertical panning. */
+.fullscreen {
+  touch-action: pinch-zoom;
+}
+
+.fullscreen :is(.side-panel, .lyrics-scroll, .scroll-area) {
+  touch-action: pan-y pinch-zoom;
+}
+
+.fs-art {
+  transition:
+    transform 0.45s var(--ease-out-panel),
+    translate 0.3s var(--ease-out-panel);
+}

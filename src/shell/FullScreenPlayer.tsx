@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import { usePresence } from '@/hooks/usePresence';
 import { ChevronDown, Heart, ListMusic, Loader2, Mic2, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -7,6 +7,7 @@ import { useLibraryStore } from '@/state/library';
 import { useUIStore } from '@/state/ui';
 import { useScrubber } from '@/hooks/useScrubber';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { useSwipe } from '@/hooks/useSwipe';
 import { videoThumbnail } from '@/lib/artwork';
 import { formatTime } from '@/lib/format';
 import { StageLight, titleLength } from '@/components/music/Stage';
@@ -41,13 +42,78 @@ export function FullScreenPlayer() {
   const max = Math.max(duration || 0, 1);
   const scrubber = useScrubber(progress, seek);
 
+  // Drag down anywhere (but the side panels, sliders and links) to shrink
+  // the player; the sheet follows the finger and snaps back if let go early.
+  const dragTo = (dy: number) => {
+    const el = rootRef.current;
+    if (!el) return;
+    el.style.transition = dy === 0 ? '' : 'none';
+    el.style.transform = dy > 0 ? `translateY(${dy}px)` : '';
+  };
+  const [sheetRef] = useSwipe<HTMLDivElement>(
+    {
+      onMove: (dx, dy) => {
+        if (dy > 0 && dy > Math.abs(dx)) dragTo(dy);
+      },
+      onDown: () => {
+        rootRef.current?.style.setProperty('transition', '');
+        close();
+      },
+      onCancel: () => dragTo(0),
+      onLeft: () => dragTo(0),
+      onRight: () => dragTo(0),
+      onUp: () => dragTo(0),
+    },
+    { distance: 110, ignore: 'input, .side-panel, .lyrics-scroll, a, .fs-art' }
+  );
+
+  // Swipe the cover sideways for the next or previous song.
+  const nudgeArt = (dx: number) => {
+    if (!art) return;
+    art.style.transition = dx === 0 ? '' : 'none';
+    art.style.translate = dx === 0 ? '' : `${dx * 0.4}px 0`;
+  };
+  const [artRef, art] = useSwipe<HTMLDivElement>(
+    {
+      onMove: (dx, dy) => {
+        if (Math.abs(dx) > Math.abs(dy)) nudgeArt(dx);
+        else if (dy > 0) dragTo(dy);
+      },
+      onLeft: () => {
+        nudgeArt(0);
+        next();
+      },
+      onRight: () => {
+        nudgeArt(0);
+        previous();
+      },
+      onDown: () => {
+        rootRef.current?.style.setProperty('transition', '');
+        close();
+      },
+      onUp: () => dragTo(0),
+      onCancel: () => {
+        nudgeArt(0);
+        dragTo(0);
+      },
+    },
+    { distance: 60 }
+  );
+  const setRoot = useCallback(
+    (node: HTMLDivElement | null) => {
+      rootRef.current = node;
+      sheetRef(node);
+    },
+    [sheetRef]
+  );
+
   if (!mounted || !track) return null;
 
   const playing = state === 'playing';
   const loading = state === 'loading';
   return (
     <div
-      ref={rootRef}
+      ref={setRoot}
       className="fullscreen"
       data-panel={panel ?? undefined}
       data-paused={playing || loading ? undefined : 'true'}
@@ -86,7 +152,7 @@ export function FullScreenPlayer() {
       </div>
 
       <div className="fullscreen-body">
-        <div className="fs-art">
+        <div className="fs-art" ref={artRef}>
           <Artwork src={track.thumbnail} videoId={track.id} alt={track.album || track.title} size={1024} eager />
         </div>
 
