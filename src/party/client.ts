@@ -2,44 +2,44 @@ import { getApiBase } from '@/config';
 import type {
   PartyEvent,
   PartyPlayback,
-  PartyRole,
   PartyTrack,
   WelcomeEvent,
 } from './types';
 
 const PING_INTERVAL_MS = 4_000;
 const RECONNECT_DELAY_MS = 2_000;
+/** Pings without an answer before the connection counts as lost. */
+const MAX_UNANSWERED = 3;
+/** The server closes with this when the join can never succeed. */
+const CLOSE_REFUSED = 4000;
 
 export interface PartyClientOptions {
   room: string;
   name: string;
-  role: PartyRole;
+  /** The room token. Whoever holds it joins as the host. */
   token?: string;
   onEvent: (event: PartyEvent) => void;
 }
 
-function wsBase(): string {
+/** WebSocket address of the party endpoint. The API base already ends in /api. */
+export function partySocketUrl(query: URLSearchParams): string {
   const api = getApiBase();
-  if (api.startsWith('/')) {
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return `${protocol}//${window.location.host}`;
-  }
-  return api.replace(/^http/, 'ws').replace(/\/$/, '');
+  const base = api.startsWith('/') ? `${window.location.origin}${api}` : api;
+  return `${base.replace(/^http/, 'ws')}/party/ws?${query.toString()}`;
 }
 
 export class PartyClient {
-  readonly role: PartyRole;
   private socket: WebSocket | null = null;
   private options: PartyClientOptions;
   private attempt = 0;
   private disposed = false;
   private pingTimer: number | null = null;
   private reconnectTimer: number | null = null;
+  private unanswered = 0;
   private offsets: number[] = [];
 
   constructor(options: PartyClientOptions) {
     this.options = options;
-    this.role = options.role;
   }
 
   connect(): void {
@@ -47,21 +47,24 @@ export class PartyClient {
     const params = new URLSearchParams({
       room: this.options.room,
       name: this.options.name,
-      role: this.options.role,
+      role: this.options.token ? 'host' : 'guest',
     });
     if (this.options.token) params.set('token', this.options.token);
 
     this.options.onEvent({ type: 'connection', status: 'connecting', attempt: this.attempt });
-    const socket = new WebSocket(`${wsBase()}/api/party/ws?${params.toString()}`);
+    const socket = new WebSocket(partySocketUrl(params));
     this.socket = socket;
 
     socket.onopen = () => {
+      if (this.socket !== socket) return;
       this.attempt = 0;
       this.options.onEvent({ type: 'connection', status: 'open', attempt: 0 });
       this.startPing();
     };
 
     socket.onmessage = (event) => {
+      if (this.socket !== socket) return;
+      this.unanswered = 0;
       let payload: Record<string, unknown>;
       try {
         payload = JSON.parse(String(event.data)) as Record<string, unknown>;
@@ -71,25 +74,35 @@ export class PartyClient {
       this.handleMessage(payload);
     };
 
-    socket.onclose = () => {
-      this.stopPing();
-      if (this.disposed) return;
-      this.options.onEvent({ type: 'connection', status: 'closed', attempt: this.attempt });
-      this.scheduleReconnect();
+    socket.onclose = (event) => {
+      if (this.socket !== socket) return;
+      if (event.code === CLOSE_REFUSED) {
+        this.options.onEvent({ type: 'bye', reason: event.reason });
+        return;
+      }
+      this.lost();
     };
 
     socket.onerror = () => {
-      if (!this.disposed) socket.close();
+      if (this.socket === socket) socket.close();
     };
   }
 
-  send(type: string, payload: Record<string, unknown> = {}): void {
-    if (this.socket?.readyState === WebSocket.OPEN) {
-      this.socket.send(JSON.stringify({ type, ...payload }));
-    }
+  /** Send a frame. False when there is no open connection to send it on. */
+  send(type: string, payload: Record<string, unknown> = {}): boolean {
+    if (this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.socket.send(JSON.stringify({ type, ...payload }));
+    return true;
   }
 
   sendPing(): void {
+    // A dropped network does not close the socket, so silence has to count.
+    if (this.unanswered >= MAX_UNANSWERED) {
+      this.socket?.close();
+      this.lost();
+      return;
+    }
+    this.unanswered += 1;
     this.send('ping', { clientTime: performance.now() });
   }
 
@@ -99,6 +112,13 @@ export class PartyClient {
     if (this.reconnectTimer) window.clearTimeout(this.reconnectTimer);
     this.socket?.close(1000, 'left');
     this.socket = null;
+  }
+
+  private lost(): void {
+    this.socket = null;
+    this.stopPing();
+    this.options.onEvent({ type: 'connection', status: 'closed', attempt: this.attempt });
+    this.scheduleReconnect();
   }
 
   private scheduleReconnect(): void {
@@ -112,6 +132,7 @@ export class PartyClient {
 
   private startPing(): void {
     this.stopPing();
+    this.unanswered = 0;
     this.pingTimer = window.setInterval(() => this.sendPing(), PING_INTERVAL_MS);
   }
 
@@ -122,10 +143,13 @@ export class PartyClient {
 
   private handleMessage(payload: Record<string, unknown>): void {
     const type = String(payload.type || '');
-    const clockOffset = typeof payload.serverTime === 'number' ? payload.serverTime - Date.now() : null;
+    const serverTime = typeof payload.serverTime === 'number' ? payload.serverTime : null;
 
     switch (type) {
       case 'welcome': {
+        // Positions are timed by the server's clock; this rough reading is
+        // replaced by the pings, which also know the travel time.
+        if (serverTime !== null) this.offsets = [serverTime - Date.now()];
         this.options.onEvent({
           type: 'welcome',
           welcome: payload as unknown as WelcomeEvent,
@@ -139,10 +163,10 @@ export class PartyClient {
         this.options.onEvent({
           type: 'state',
           playback: payload.playback as PartyPlayback,
-          queue: (payload.queue || []) as PartyTrack[],
+          queue: payload.queue as PartyTrack[] | undefined,
           queueIndex: Number(payload.queueIndex ?? 0),
           contextLabel: String(payload.contextLabel || ''),
-          from: typeof payload.from === 'string' ? payload.from : undefined,
+          seek: payload.seek === true,
         });
         break;
       case 'queue':
@@ -153,13 +177,8 @@ export class PartyClient {
           contextLabel: String(payload.contextLabel || ''),
         });
         break;
-      case 'control':
-        this.options.onEvent({
-          type: 'control',
-          action: payload.action as never,
-          position: typeof payload.position === 'number' ? payload.position : undefined,
-          by: typeof payload.by === 'string' ? payload.by : undefined,
-        });
+      case 'request':
+        this.options.onEvent({ type: 'request', name: String(payload.name || 'A guest') });
         break;
       case 'activity':
         this.options.onEvent({ type: 'activity', message: String(payload.message || '') });
@@ -167,8 +186,8 @@ export class PartyClient {
       case 'pong': {
         const clientTime = typeof payload.clientTime === 'number' ? payload.clientTime : null;
         const latency = clientTime === null ? 0 : Math.max(0, performance.now() - clientTime);
-        if (clockOffset !== null) {
-          this.offsets.push(clockOffset);
+        if (serverTime !== null) {
+          this.offsets.push(serverTime + latency / 2 - Date.now());
           if (this.offsets.length > 8) this.offsets.shift();
         }
         this.options.onEvent({ type: 'pong', latency, serverTime: Number(payload.serverTime) });
@@ -185,6 +204,7 @@ export class PartyClient {
     }
   }
 
+  /** Milliseconds to add to this device's clock to get the server's. */
   clockOffset(): number {
     if (!this.offsets.length) return 0;
     return this.offsets.reduce((sum, value) => sum + value, 0) / this.offsets.length;
@@ -193,12 +213,4 @@ export class PartyClient {
 
 export function createPartyClient(options: PartyClientOptions): PartyClient {
   return new PartyClient(options);
-}
-
-/** Convert a server-side party track into a Rem playback track. */
-export function partyToTrack(item: PartyTrack): PartyTrack & { streamUrl: string } {
-  return {
-    ...item,
-    streamUrl: `/api/stream/${encodeURIComponent(item.id)}`,
-  };
 }

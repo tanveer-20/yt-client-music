@@ -4,6 +4,11 @@
  * REST routes create and inspect rooms; the WebSocket server syncs playback.
  * Room state is intentionally in-memory: a room disappears when the server
  * restarts and empty rooms expire after 10 minutes.
+ *
+ * Hosting: a room with anyone in it always has exactly one host. Whoever holds
+ * the room token (the person who created it) hosts whenever they are
+ * connected. If their connection goes away, the guest who has been there
+ * longest stands in at once, and hands back when the token holder returns.
  */
 
 import { WebSocketServer, WebSocket, type RawData } from 'ws';
@@ -13,6 +18,10 @@ const ROOM_TTL_MS = 10 * 60_000;
 const MAX_MEMBERS = 24;
 const MAX_QUEUE = 500;
 const MAX_FRAME_BYTES = 512 * 1024;
+const HEARTBEAT_MS = 15_000;
+/** Close code for a join that cannot succeed, so the client does not retry. */
+const CLOSE_REFUSED = 4000;
+const CONTROL_ACTIONS: unknown[] = ['play', 'pause', 'seek', 'next', 'prev'];
 const HOST_PORT_COLOURS = ['#fa586a', '#7d7aff', '#25c685', '#ff8a3d', '#36c2ce', '#c07cff'];
 
 export type PartyRole = 'host' | 'guest';
@@ -22,6 +31,10 @@ export interface PartyMember {
   name: string;
   role: PartyRole;
   colour: string;
+  /** Joined with the room token. */
+  owner: boolean;
+  /** Answered since the last heartbeat. */
+  alive: boolean;
   socket: WebSocket;
 }
 
@@ -34,7 +47,19 @@ export interface PartyPlayback {
   duration: number;
   position: number;
   playing: boolean;
+  /** Playing, but still buffering: the position is not moving yet. */
+  loading: boolean;
+  rate: number;
   updatedAt: number;
+}
+
+interface PartyTrack {
+  id: string;
+  title: string;
+  artist: string;
+  album?: string;
+  thumbnail?: string;
+  duration: number;
 }
 
 export interface PartyRoom {
@@ -46,7 +71,7 @@ export interface PartyRoom {
   createdAt: number;
   members: Map<string, PartyMember>;
   playback: PartyPlayback | null;
-  queue: Array<Record<string, unknown>>;
+  queue: PartyTrack[];
   queueIndex: number;
   contextLabel: string;
   paused: boolean;
@@ -107,8 +132,8 @@ function send(socket: WebSocket, type: string, payload: Record<string, unknown> 
   }
 }
 
-function memberList(room: PartyRoom): Array<Omit<PartyMember, 'socket'>> {
-  return [...room.members.values()].map(({ socket, ...member }) => member);
+function memberList(room: PartyRoom): Array<Pick<PartyMember, 'id' | 'name' | 'role' | 'colour'>> {
+  return [...room.members.values()].map(({ id, name, role, colour }) => ({ id, name, role, colour }));
 }
 
 function broadcast(room: PartyRoom, type: string, payload: Record<string, unknown> = {}): void {
@@ -128,30 +153,92 @@ function publicState(room: PartyRoom) {
   };
 }
 
+// Frames come from anyone with the room code, and `String(value)` or
+// `Number(value)` throws for some objects, so fields are read by type.
+
+/** The JSON object in a frame, or null for anything else. */
+function parseFrame(data: RawData, isBinary: boolean): Frame | null {
+  if (isBinary) return null;
+  try {
+    const value: unknown = JSON.parse(String(data));
+    return isPlainObject(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function text(value: unknown, maxLength?: number): string {
+  return typeof value === 'string' ? value.slice(0, maxLength) : '';
+}
+
+function amount(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0;
+}
+
 function validatePlayback(input: unknown): PartyPlayback | null {
   if (!isPlainObject(input)) return null;
-  const trackId = String(input.trackId || '');
-  const title = String(input.title || '');
+  const trackId = text(input.trackId);
+  const title = text(input.title, 160);
   if (!trackId || !title) return null;
-  const duration = Number(input.duration || 0) || 0;
-  const position = Math.max(0, Number(input.position || 0) || 0);
+  const duration = Math.min(2 * 60 * 60 * 1000, amount(input.duration));
   return {
     trackId,
-    title: title.slice(0, 160),
-    artist: String(input.artist || 'Unknown artist').slice(0, 120),
-    album: typeof input.album === 'string' ? input.album.slice(0, 160) : undefined,
-    artwork: typeof input.artwork === 'string' ? input.artwork : undefined,
-    duration: Math.min(2 * 60 * 60 * 1000, duration),
-    position: Math.min(duration || Infinity, position),
+    title,
+    artist: text(input.artist, 120) || 'Unknown artist',
+    album: text(input.album, 160) || undefined,
+    artwork: text(input.artwork) || undefined,
+    duration,
+    position: Math.min(duration || Infinity, amount(input.position)),
     playing: input.playing === true,
+    loading: input.loading === true,
+    rate: Math.min(4, Math.max(0.25, amount(input.rate) || 1)),
     updatedAt: Date.now(),
   };
 }
 
-function validateQueue(input: unknown): Array<Record<string, unknown>> | null {
-  if (!Array.isArray(input)) return null;
-  if (input.length > MAX_QUEUE) return null;
-  return input.filter((item) => isPlainObject(item) && typeof item.id === 'string');
+function validateQueue(input: unknown): PartyTrack[] | null {
+  if (!Array.isArray(input) || input.length > MAX_QUEUE) return null;
+  const queue: PartyTrack[] = [];
+  for (const item of input as unknown[]) {
+    // Dropping one bad item would shift the host's index, so refuse them all.
+    if (!isPlainObject(item) || !text(item.id)) return null;
+    queue.push({
+      id: text(item.id),
+      title: text(item.title, 160) || 'Unknown title',
+      artist: text(item.artist, 120) || 'Unknown artist',
+      album: text(item.album, 160) || undefined,
+      thumbnail: text(item.thumbnail) || undefined,
+      duration: amount(item.duration),
+    });
+  }
+  return queue;
+}
+
+/** Store the queue, index and label from a host's frame. */
+function applyQueue(room: PartyRoom, queue: PartyTrack[], frame: Frame): void {
+  room.queue = queue;
+  const index = Number.isInteger(frame.index) && Number(frame.index) >= 0 ? Number(frame.index) : room.queueIndex;
+  room.queueIndex = Math.min(index, queue.length - 1);
+  if (typeof frame.contextLabel === 'string') room.contextLabel = text(frame.contextLabel, 120);
+}
+
+/** Make [next] the only host. */
+function appointHost(room: PartyRoom, next: PartyMember): void {
+  for (const member of room.members.values()) member.role = member === next ? 'host' : 'guest';
+  room.hostId = next.id;
+  room.hostName = next.name;
+}
+
+function removeMember(room: PartyRoom, member: PartyMember): void {
+  // Already gone: the host removed them, or a newer connection replaced them.
+  if (!room.members.delete(member.id)) return;
+  room.lastActivityAt = Date.now();
+  const [next] = room.members.values();
+  if (room.hostId === member.id && next) {
+    appointHost(room, next);
+    broadcast(room, 'activity', { message: `${next.name} is now hosting.` });
+  }
+  broadcast(room, 'members', { members: memberList(room) });
 }
 
 // ---------------------------------------------------------------------------
@@ -233,105 +320,141 @@ export function attachPartyServer(server: HttpServer): void {
   }, 60_000);
   expiry.unref?.();
 
+  // A connection lost without a close (sleep, dropped Wi-Fi) would otherwise
+  // keep its place, and the host's role, for many minutes.
+  const heartbeat = setInterval(() => {
+    for (const room of rooms.values()) {
+      for (const member of room.members.values()) {
+        if (!member.alive) {
+          member.socket.terminate();
+          continue;
+        }
+        member.alive = false;
+        member.socket.ping();
+      }
+    }
+  }, HEARTBEAT_MS);
+  heartbeat.unref?.();
+
   wss.on('connection', (socket: WebSocket, request: IncomingMessage) => {
+    // Oversized and broken frames arrive here, and an unhandled 'error' event
+    // stops the process. 'close' always follows and does the cleaning up.
+    socket.on('error', () => {});
+
+    const refuse = (message: string): void => {
+      send(socket, 'error', { message });
+      socket.close(CLOSE_REFUSED, message);
+    };
+
     const rawQuery = (request.url || '').split('?')[1] || '';
     const query = new URLSearchParams(rawQuery);
     const roomCode = String(query.get('room') || '').toUpperCase();
-    if (!validCode(roomCode)) {
-      send(socket, 'error', { message: 'Invalid room code.' });
-      socket.close();
-      return;
-    }
+    if (!validCode(roomCode)) return refuse('Invalid room code.');
     const room = rooms.get(roomCode);
-    if (!room) {
-      send(socket, 'error', { message: 'This room does not exist.' });
-      socket.close();
-      return;
-    }
-    if (room.members.size >= MAX_MEMBERS) {
-      send(socket, 'error', { message: 'This room is full.' });
-      socket.close();
-      return;
-    }
+    if (!room) return refuse('This room does not exist.');
 
-    const providedToken = query.get('token') || '';
-    const requestedRole = query.get('role') === 'guest' ? 'guest' : query.get('role') === 'host' ? 'host' : 'guest';
-    if (requestedRole === 'host' && providedToken !== room.token) {
-      send(socket, 'error', { message: 'Host token is missing or invalid.' });
-      socket.close();
-      return;
+    const owner = query.get('role') === 'host';
+    if (owner && query.get('token') !== room.token) return refuse('Host token is missing or invalid.');
+    if (room.members.size >= MAX_MEMBERS && !owner) return refuse('This room is full.');
+
+    if (owner) {
+      // The newest connection with the token wins. An older one is either a
+      // dropped connection the server has not noticed yet, or another tab.
+      for (const other of room.members.values()) {
+        if (!other.owner) continue;
+        room.members.delete(other.id);
+        send(other.socket, 'bye', { reason: 'You are hosting this party from another tab or device now.' });
+        other.socket.close(1000, 'replaced');
+      }
     }
 
     const memberId = `m${Math.random().toString(36).slice(2, 10)}`;
-    const role: PartyRole = requestedRole === 'host' ? 'host' : 'guest';
     const member: PartyMember = {
       id: memberId,
-      name: normaliseName(query.get('name'), role === 'host' ? room.hostName : `Guest ${room.members.size + 1}`),
-      role,
+      name: normaliseName(query.get('name'), owner ? room.hostName : `Guest ${room.members.size + 1}`),
+      role: 'guest',
       colour: HOST_PORT_COLOURS[room.members.size % HOST_PORT_COLOURS.length],
+      owner,
+      alive: true,
       socket,
     };
+    const standIn = room.members.get(room.hostId);
     room.members.set(memberId, member);
     room.lastActivityAt = Date.now();
-    if (role === 'host') room.hostId = memberId;
+    if (owner || !standIn) appointHost(room, member);
 
     send(socket, 'welcome', {
       memberId,
-      role,
+      role: member.role,
       colour: member.colour,
       serverTime: Date.now(),
       room: { code: room.code, name: room.name, hostName: room.hostName },
       members: memberList(room),
       ...publicState(room),
     });
+    if (owner && standIn) broadcast(room, 'activity', { message: `${member.name} is hosting again.` });
     broadcast(room, 'members', { members: memberList(room) });
 
-    socket.on('message', (data: RawData) => {
-      let frame: Frame;
-      try {
-        frame = JSON.parse(String(data)) as Frame;
-      } catch {
+    socket.on('pong', () => {
+      member.alive = true;
+    });
+
+    socket.on('message', (data: RawData, isBinary: boolean) => {
+      if (!room.members.has(memberId)) return;
+      const frame = parseFrame(data, isBinary);
+      if (!frame) {
         send(socket, 'error', { message: 'Malformed frame.' });
         return;
       }
-      if (!room.members.has(memberId)) return;
+      member.alive = true;
       room.lastActivityAt = Date.now();
 
       switch (frame.type) {
         case 'state': {
-          if (role !== 'host') return;
+          if (member.role !== 'host') return;
           const playback = validatePlayback(frame.playback);
           if (!playback) {
             send(socket, 'error', { message: 'Invalid playback state.' });
             return;
           }
-          room.playback = playback;
-          room.paused = !playback.playing;
-          const queue = frame.queue === undefined ? room.queue : validateQueue(frame.queue);
+          const queue = frame.queue === undefined ? undefined : validateQueue(frame.queue);
           if (queue === null) {
             send(socket, 'error', { message: 'Invalid queue.' });
             return;
           }
-          room.queue = queue;
-          const index = Number(frame.index);
-          room.queueIndex = Number.isFinite(index) && index >= 0 ? index : room.queueIndex;
-          room.contextLabel = typeof frame.contextLabel === 'string' ? frame.contextLabel.slice(0, 120) : room.contextLabel;
-          broadcast(room, 'state', { playback, queue: room.queue, queueIndex: room.queueIndex, contextLabel: room.contextLabel, from: memberId });
+          room.playback = playback;
+          room.paused = !playback.playing;
+          applyQueue(room, queue ?? room.queue, frame);
+          broadcast(room, 'state', {
+            playback,
+            // Left out when unchanged; this frame goes out every second.
+            queue,
+            queueIndex: room.queueIndex,
+            contextLabel: room.contextLabel,
+            seek: frame.seek === true,
+            from: memberId,
+          });
           break;
         }
         case 'control': {
-          const action = String(frame.action);
-          if (!['play', 'pause', 'seek', 'next', 'prev'].includes(action)) {
+          const action = frame.action;
+          if (!CONTROL_ACTIONS.includes(action)) {
             send(socket, 'error', { message: 'Unknown control action.' });
             return;
           }
-          if (role !== 'host' && action !== 'play') {
+          if (member.role !== 'host') {
             // Guests can ask to resume but cannot navigate or seek.
+            if (action !== 'play') {
+              send(socket, 'error', { message: 'Only the host can control playback.' });
+              return;
+            }
+            const host = room.members.get(room.hostId);
+            if (host && room.paused) send(host.socket, 'request', { action, by: memberId, name: member.name });
+            return;
           }
-          const position = Number(frame.position);
           broadcast(room, 'control', {
             action,
-            position: Number.isFinite(position) && position >= 0 ? position : undefined,
+            position: typeof frame.position === 'number' ? amount(frame.position) : undefined,
             by: memberId,
           });
           if (action === 'play') room.paused = false;
@@ -339,37 +462,33 @@ export function attachPartyServer(server: HttpServer): void {
           break;
         }
         case 'queue': {
-          if (role !== 'host') return;
+          if (member.role !== 'host') return;
           const queue = validateQueue(frame.queue);
           if (!queue) {
             send(socket, 'error', { message: 'Invalid queue.' });
             return;
           }
-          room.queue = queue;
-          const index = Number(frame.index);
-          room.queueIndex = Number.isFinite(index) && index >= 0 ? index : room.queueIndex;
-          room.contextLabel = typeof frame.contextLabel === 'string' ? frame.contextLabel.slice(0, 120) : room.contextLabel;
+          applyQueue(room, queue, frame);
           broadcast(room, 'queue', { queue, queueIndex: room.queueIndex, contextLabel: room.contextLabel, from: memberId });
           break;
         }
         case 'ping': {
-          const clientTime = Number(frame.clientTime);
           send(socket, 'pong', {
-            clientTime: Number.isFinite(clientTime) ? clientTime : undefined,
+            clientTime: typeof frame.clientTime === 'number' ? frame.clientTime : undefined,
             serverTime: Date.now(),
           });
           break;
         }
         case 'kick': {
-          if (role !== 'host') {
+          if (member.role !== 'host') {
             send(socket, 'error', { message: 'Only the host can remove a member.' });
             return;
           }
-          const targetId = String(frame.memberId);
-          const target = room.members.get(targetId);
-          if (target && targetId !== memberId) {
+          const target = room.members.get(text(frame.memberId));
+          if (target && target !== member) {
             send(target.socket, 'bye', { reason: 'The host removed you from the room.' });
             target.socket.close(1000, 'kicked');
+            removeMember(room, target);
           }
           break;
         }
@@ -378,26 +497,6 @@ export function attachPartyServer(server: HttpServer): void {
       }
     });
 
-    socket.on('close', () => {
-      room.members.delete(memberId);
-      room.lastActivityAt = Date.now();
-      broadcast(room, 'members', { members: memberList(room) });
-
-      if (room.members.size === 0) {
-        room.lastActivityAt = Date.now();
-        return;
-      }
-      if (room.hostId === memberId) {
-        const next = [...room.members.values()][0];
-        next.role = 'host';
-        room.hostId = next.id;
-        room.hostName = next.name;
-        broadcast(room, 'activity', { message: `${next.name} is now hosting.`, members: memberList(room) });
-      }
-    });
-
-    socket.on('error', () => {
-      room.members.delete(memberId);
-    });
+    socket.on('close', () => removeMember(room, member));
   });
 }

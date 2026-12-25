@@ -16,6 +16,10 @@ export interface PartyPlayback {
   duration: number;
   position: number;
   playing: boolean;
+  /** Playing, but still buffering: the position is not moving yet. */
+  loading: boolean;
+  rate: number;
+  /** Server time when the host reported this. */
   updatedAt: number;
 }
 
@@ -54,9 +58,18 @@ export interface WelcomeEvent {
 export type PartyEvent =
   | { type: 'welcome'; welcome: WelcomeEvent }
   | { type: 'members'; members: PartyMember[] }
-  | { type: 'state'; playback: PartyPlayback; queue: PartyTrack[]; queueIndex: number; contextLabel: string; from?: string }
+  | {
+      type: 'state';
+      playback: PartyPlayback;
+      /** Missing when the queue has not changed. */
+      queue?: PartyTrack[];
+      queueIndex: number;
+      contextLabel: string;
+      /** The host jumped to this position on purpose. */
+      seek: boolean;
+    }
   | { type: 'queue'; queue: PartyTrack[]; queueIndex: number; contextLabel: string }
-  | { type: 'control'; action: 'play' | 'pause' | 'seek' | 'next' | 'prev'; position?: number; by?: string }
+  | { type: 'request'; name: string }
   | { type: 'activity'; message: string }
   | { type: 'pong'; latency: number; serverTime: number }
   | { type: 'bye'; reason: string }

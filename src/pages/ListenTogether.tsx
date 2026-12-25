@@ -9,13 +9,12 @@ import { formatTime } from '@/lib/format';
 
 export default function ListenTogetherPage() {
   const [params] = useSearchParams();
-  const party = useParty();
+  const party = useParty(params.get('room'));
   const [name, setName] = useState('');
   const [code, setCode] = useState(params.get('room') || '');
   const [busy, setBusy] = useState<'host' | 'join' | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [audioGate, setAudioGate] = useState(true);
   const progress = usePlayerStore((s) => s.progress);
   const duration = usePlayerStore((s) => s.duration);
 
@@ -43,7 +42,7 @@ export default function ListenTogetherPage() {
     setBusy('join');
     setFormError(null);
     try {
-      party.connect({ room, name: memberName || 'Guest', role: 'guest' });
+      party.connect({ room, name: memberName || 'Guest' });
     } catch (error) {
       setFormError(error instanceof Error ? error.message : 'Could not join that room.');
     } finally {
@@ -64,6 +63,8 @@ export default function ListenTogetherPage() {
 
   const playback = party.playback;
   const isHost = party.role === 'host';
+  const hostName = party.members.find((member) => member.role === 'host')?.name || party.welcome?.room.hostName;
+  const player = usePlayerStore.getState();
 
   return (
     <div className="page max-w-[760px]">
@@ -143,7 +144,7 @@ export default function ListenTogetherPage() {
                   {party.welcome?.room.code || code}
                 </div>
                 <div className="t-footnote t-secondary mt-1">
-                  Host: {party.welcome?.room.hostName || 'Host'} · {party.members.length} listening
+                  Host: {hostName || 'Host'} · {party.members.length} listening
                 </div>
               </div>
               <div className="row gap-2">
@@ -163,13 +164,16 @@ export default function ListenTogetherPage() {
                   : 'Reconnecting…'}
               {party.role ? ` · ${party.role === 'host' ? 'Host' : 'Guest'}` : ''}
             </p>
+            {party.activity && (
+              <p className="t-footnote t-secondary mt-1" role="status">{party.activity}</p>
+            )}
           </section>
 
-          {audioGate && !isHost && (
+          {!isHost && playback?.playing && !party.listening && (
             <button
               type="button"
               className="primary-btn mt-4 w-full justify-center py-3"
-              onClick={() => setAudioGate(false)}
+              onClick={party.startListening}
             >
               Tap to join audio
             </button>
@@ -189,24 +193,41 @@ export default function ListenTogetherPage() {
                   </div>
                 </div>
               </div>
+              {isHost && party.request && (
+                <p className="t-callout mt-3" role="status">{party.request} asked you to resume the music.</p>
+              )}
               {isHost && (
                 <div className="row justify-center gap-1 mt-4">
-                  <button type="button" className="player-btn" onClick={() => party.control('prev')} aria-label="Previous">
+                  <button type="button" className="player-btn" onClick={() => player.previous()} aria-label="Previous">
                     <SkipBack size={19} fill="currentColor" strokeWidth={0} />
                   </button>
-                  <button type="button" className="player-btn play" onClick={() => party.control('play')} aria-label="Play">
+                  <button type="button" className="player-btn play" onClick={() => player.play()} aria-label="Play">
                     <Play size={20} fill="currentColor" strokeWidth={0} />
                   </button>
-                  <button type="button" className="player-btn play" onClick={() => party.control('pause')} aria-label="Pause">
+                  <button type="button" className="player-btn play" onClick={() => player.pause()} aria-label="Pause">
                     <Pause size={20} fill="currentColor" strokeWidth={0} />
                   </button>
-                  <button type="button" className="player-btn" onClick={() => party.control('next')} aria-label="Next">
+                  <button type="button" className="player-btn" onClick={() => player.next()} aria-label="Next">
                     <SkipForward size={19} fill="currentColor" strokeWidth={0} />
                   </button>
                 </div>
               )}
               {!isHost && (
-                <p className="t-callout t-secondary mt-3">Playback is controlled by the host.</p>
+                <div className="flex flex-wrap items-center justify-between gap-3 mt-3">
+                  <p className="t-callout t-secondary">
+                    {playback.playing ? 'Playback is controlled by the host.' : 'The host paused the music.'}
+                  </p>
+                  {!playback.playing && (
+                    <button
+                      type="button"
+                      className="secondary-btn"
+                      onClick={party.askToPlay}
+                      disabled={party.status !== 'connected'}
+                    >
+                      <Play size={14} /> Ask to resume
+                    </button>
+                  )}
+                </div>
               )}
             </section>
           )}
