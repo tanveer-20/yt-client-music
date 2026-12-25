@@ -21,7 +21,7 @@
 }
 
 /* A page that opens with a stage: the stage runs under the navigation. */
-.page:has(> .stage) {
+.page:has(> .stage, > * > .stage) {
   padding-top: 0;
 }
 

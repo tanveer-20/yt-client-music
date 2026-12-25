@@ -56,7 +56,6 @@ export default function LocalPlaylistPage() {
             <span>{songCount(tracks.length)}</span>
             {total > 0 && (
               <>
-                <span aria-hidden="true">·</span>
                 <span>{formatLongTime(total)}</span>
               </>
             )}

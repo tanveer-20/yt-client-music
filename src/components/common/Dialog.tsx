@@ -30,10 +30,10 @@ export function Dialog({ title, onClose, children }: DialogProps) {
       }}
       // The player's shortcuts must not hear keys pressed in here.
       onKeyDown={(event) => event.stopPropagation()}
-      className="m-auto w-[min(400px,calc(100vw-32px))] rounded-xl border border-[var(--labelDivider)] bg-[var(--opaqueShelfBG)] text-[var(--systemPrimary)] shadow-2xl backdrop:bg-black/50"
+      className="dialog"
     >
-      <div className="relative p-5">
-        <h2 id={titleId} className="t-title-2 mb-3 pr-10 break-words">
+      <div className="relative p-6">
+        <h2 id={titleId} className="t-title-1 m-0 mb-3 pr-10 break-words">
           {title}
         </h2>
         {children(close)}

@@ -125,7 +125,7 @@ export default function AddonsPage() {
               placeholder="https://example.com/addon"
               spellCheck={false}
               inputMode="url"
-              className="grow rounded-lg border border-[var(--labelDivider)] bg-transparent px-3 py-2 t-body outline-none focus:border-[var(--keyColor)]"
+              className="grow field"
               aria-label="Addon base URL"
             />
             <button type="submit" className="primary-btn" disabled={busy === 'add'}>
@@ -262,7 +262,7 @@ export default function AddonsPage() {
             name="addonQuery"
             defaultValue={query}
             placeholder="Search add-on music"
-            className="grow rounded-lg border border-[var(--labelDivider)] bg-transparent px-3 py-2 t-body outline-none focus:border-[var(--keyColor)]"
+            className="grow field"
             aria-label="Search add-ons"
           />
           <button type="submit" className="primary-btn" disabled={searchLoading}>

@@ -57,14 +57,12 @@ export default function AlbumPage() {
         meta={
           <>
             {data.year && <span>{data.year}</span>}
-            {data.year && <span aria-hidden="true">·</span>}
             <span>
               {data.trackCount || data.tracks.length} song
               {(data.trackCount || data.tracks.length) === 1 ? '' : 's'}
             </span>
             {total > 0 && (
               <>
-                <span aria-hidden="true">·</span>
                 <span>{formatLongTime(total)}</span>
               </>
             )}

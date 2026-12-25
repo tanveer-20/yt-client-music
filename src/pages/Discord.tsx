@@ -115,7 +115,7 @@ export default function DiscordPage() {
                 placeholder="Discord user token"
                 autoComplete="off"
                 spellCheck={false}
-                className="w-full rounded-lg border border-[var(--labelDivider)] bg-transparent px-3 py-2 pr-16 t-body outline-none focus:border-[var(--keyColor)]"
+                className="w-full field pr-16"
                 aria-label="Discord user token"
               />
               <button type="button" className="absolute right-2 top-1.5 t-footnote t-secondary" onClick={() => setShowToken(!showToken)}>

@@ -2,6 +2,43 @@
 
 Branch: `redesign-stage`. `main` deploys to production, so do not merge or push there until the owner says so.
 
+## Handoff: continue from here
+
+**For the next session (Claude Duet or any other).** Work on the branch `redesign-stage`. Read this file first; it is the whole brief. Continue at "What is left", in order, and tick items off here as you finish them. Commit to this branch. Do not push or merge to `main` or `rewrite`: `main` deploys the live site, and the owner has not approved the redesign going live.
+
+### Done
+
+- Shared design: tokens, light and dark palettes, Google Sans Flex, buttons, song rows, shelves, search capsule, form fields (`.field`), group cards (`.surface`), song menu, dialogs, toast.
+- Top menu with the account menu; phone tab bar with the More sheet.
+- Home stage, and the same stage on album, artist and playlist pages.
+- Player capsule, phone mini player, full-screen player, queue and lyrics panels.
+- Every page already uses the new colours and type, but most page *layouts* are still the old ones.
+
+### What is left
+
+- [ ] Search layout, recent-search chips, genre tiles, previous and next buttons on cover rails
+- [ ] Library, local playlist (move it to the stage), playlist dialogs
+- [ ] Replay, Account, Settings, nerd stats
+- [ ] Listen together, Connections, Add-ons, Extension, Spotify, Discord, Not found
+- [ ] Shared segmented control and switch, used by Settings, Library and Replay
+- [ ] Remaining middle dots between facts (search for `·` in `src/pages`)
+- [ ] Remove unused code: `HomeSkeleton`; old header classes in `DetailSkeleton` (`detail-head`, `detail-art`) need the stage shape
+- [ ] Check 1440, 900, 390 and 320px in light and dark, 200% zoom, keyboard order, reduced motion
+- [ ] Rewrite `DESIGN.md` for Stage; it still describes an older look
+- [ ] `npx vitest run`, `npx tsc --noEmit -p .`, `npm run build`
+
+### Checked so far
+
+Type check clean and unit tests run after the shared design was built. Screens looked at on desktop, tablet and phone from saved replies, not with live YouTube. Not checked: the production build, the browser regression tests, Android, Safari, Firefox.
+
+### Good to know
+
+- The regression tests in `bugs/regression` are on the owner's PC only (Git ignores `bugs/`). Two of them look for the old `.sidebar`; they need `.top-nav`.
+- YouTube often refuses searches from cloud machines, so use `scripts/ui/shots.mjs` to see pages.
+- Medium and low bugs from the QA report are postponed by the owner. Do not mix them into this branch.
+- `--art-key-*` (the accent from the cover) is set in `src/lib/tint.ts` by `CoverAccent`; `pageLamp` in `src/state/ui.ts` is the page cover's colour.
+- Commit messages follow `type(scope): summary`.
+
 ## The brief
 
 The owner asked for a full UI redesign: modern, more professional, inspired by Apple's Human Interface Guidelines and Google's Material 3. They chose the direction called **Stage** from three samples and rejected **Tonal** (whole app tinted by the cover). Medium and low bugs from the QA report are out of scope for now.
@@ -96,17 +133,5 @@ Title, one sentence, "Go to Home" and "Search".
 ## Checking the look
 
 `npm run dev`, then `scripts/ui/shots.mjs` takes every page on desktop, tablet and phone from saved replies, and reports pages that scroll sideways. YouTube is not needed.
-
-## Status
-
-- [x] Shared design: tokens, top menu, tab bar, stage, player, panels, Home (built; still needs checking on all sizes)
-- [x] Section cards on every page moved from outlines to `.surface`
-- [ ] Search, shelves, skeletons
-- [ ] Library, local playlist, album, artist, playlist, song menu, dialogs
-- [ ] Replay, Account, Settings, nerd stats
-- [ ] Listen together, Connections, Add-ons, Extension, Spotify, Discord, Not found
-- [ ] Check desktop (1440), tablet (900), phone (390 and 320), light and dark
-- [ ] Update `DESIGN.md` to describe Stage instead of the old look
-- [ ] `npx vitest run`, `npx tsc --noEmit -p .`, `npm run build`
 
 Give each page group its own CSS file under `src/styles/pages/`, imported from `global.css`.

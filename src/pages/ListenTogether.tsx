@@ -91,7 +91,7 @@ export default function ListenTogetherPage() {
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="Alex"
-                className="mt-2 w-full rounded-lg border border-[var(--labelDivider)] bg-transparent px-3 py-2 t-body outline-none focus:border-[var(--keyColor)]"
+                className="mt-2 w-full field"
                 aria-label="Your name"
               />
             </label>
@@ -110,7 +110,7 @@ export default function ListenTogetherPage() {
                     value={code}
                     onChange={(event) => setCode(event.target.value.toUpperCase())}
                     placeholder="ABCDE6"
-                    className="grow rounded-lg border border-[var(--labelDivider)] bg-transparent px-3 py-2 t-body tracking-[0.2em] outline-none focus:border-[var(--keyColor)]"
+                    className="grow field tracking-[0.2em]"
                     aria-label="Room code"
                   />
                   <button

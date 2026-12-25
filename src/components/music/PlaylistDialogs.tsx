@@ -29,7 +29,7 @@ function NameForm({ initial = '', submitLabel, onSubmit }: NameFormProps) {
         onChange={(event) => setTitle(event.target.value)}
         placeholder="Playlist name"
         aria-label="Playlist name"
-        className="grow rounded-lg border border-[var(--labelDivider)] bg-transparent px-3 py-2 t-body outline-none focus:border-[var(--keyColor)]"
+        className="grow field"
       />
       <button type="submit" className="primary-btn" disabled={!title.trim()}>
         {submitLabel}

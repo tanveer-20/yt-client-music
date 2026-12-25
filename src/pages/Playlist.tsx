@@ -56,7 +56,6 @@ export default function PlaylistPage() {
             </span>
             {total > 0 && (
               <>
-                <span aria-hidden="true">·</span>
                 <span>{formatLongTime(total)}</span>
               </>
             )}

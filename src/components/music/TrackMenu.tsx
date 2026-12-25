@@ -29,8 +29,8 @@ interface MenuPos {
   above?: boolean;
 }
 
-const MENU_WIDTH = 220;
-const MENU_HEIGHT = 264;
+const MENU_WIDTH = 236;
+const MENU_HEIGHT = 330;
 
 export function TrackMenu({ track, className = '' }: TrackMenuProps) {
   const [pos, setPos] = useState<MenuPos | null>(null);
@@ -101,7 +101,7 @@ export function TrackMenu({ track, className = '' }: TrackMenuProps) {
   };
 
   const itemClass =
-    'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] hover:bg-[var(--tracklistHoverColor)]';
+    'track-menu-item';
 
   return (
     <>
@@ -126,7 +126,7 @@ export function TrackMenu({ track, className = '' }: TrackMenuProps) {
             data-closing={presence.closing ? 'true' : undefined}
             data-above={pos.above ? 'true' : undefined}
             inert={presence.closing}
-            className="track-menu fixed z-[9951] rounded-lg border border-[var(--labelDivider)] bg-[var(--opaqueShelfBG)] p-1 shadow-2xl"
+            className="track-menu"
             style={{ top: pos.y, left: pos.x, width: MENU_WIDTH }}
             onClick={(event) => event.stopPropagation()}
             onKeyDown={onMenuKeyDown}
@@ -137,7 +137,7 @@ export function TrackMenu({ track, className = '' }: TrackMenuProps) {
               className={itemClass}
               onClick={() => run(() => playQueue([track], 0, track.title))}
             >
-              <Play size={15} /> Play now
+              <Play size={17} /> Play now
             </button>
             <button
               type="button"
@@ -145,7 +145,7 @@ export function TrackMenu({ track, className = '' }: TrackMenuProps) {
               className={itemClass}
               onClick={() => run(() => playNext(track))}
             >
-              <ListPlus size={15} /> Play next
+              <ListPlus size={17} /> Play next
             </button>
             <button
               type="button"
@@ -153,16 +153,16 @@ export function TrackMenu({ track, className = '' }: TrackMenuProps) {
               className={itemClass}
               onClick={() => run(() => enqueue(track))}
             >
-              <ListMusic size={15} /> Add to queue
+              <ListMusic size={17} /> Add to queue
             </button>
-            <div className="my-1 h-px bg-[var(--labelDivider)]" />
+            <div className="track-menu-divider" />
             <button
               type="button"
               role="menuitem"
               className={itemClass}
               onClick={() => run(() => toggleLike(track))}
             >
-              {liked ? <HeartOff size={15} /> : <Heart size={15} />}
+              {liked ? <HeartOff size={17} /> : <Heart size={17} />}
               {liked ? 'Remove from favourites' : 'Add to favourites'}
             </button>
             <button
@@ -176,7 +176,7 @@ export function TrackMenu({ track, className = '' }: TrackMenuProps) {
                 })
               }
             >
-              <SquarePlus size={15} /> Add to playlist
+              <SquarePlus size={17} /> Add to playlist
             </button>
             {track.albumId && (
               <button
@@ -185,7 +185,7 @@ export function TrackMenu({ track, className = '' }: TrackMenuProps) {
                 className={itemClass}
                 onClick={() => run(() => navigate(`/album/${encodeURIComponent(track.albumId!)}`))}
               >
-                <Disc3 size={15} /> Go to album
+                <Disc3 size={17} /> Go to album
               </button>
             )}
             {track.artistId && (
@@ -195,7 +195,7 @@ export function TrackMenu({ track, className = '' }: TrackMenuProps) {
                 className={itemClass}
                 onClick={() => run(() => navigate(`/artist/${encodeURIComponent(track.artistId!)}`))}
               >
-                <UserRound size={15} /> Go to artist
+                <UserRound size={17} /> Go to artist
               </button>
             )}
           </div>,

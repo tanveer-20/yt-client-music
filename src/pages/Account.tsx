@@ -150,7 +150,7 @@ export default function AccountPage() {
               placeholder="SAPISID=…; __Secure-3PAPISID=…"
               spellCheck={false}
               autoComplete="off"
-              className="w-full rounded-lg border border-[var(--labelDivider)] bg-transparent px-3 py-2 pr-16 t-body outline-none focus:border-[var(--keyColor)]"
+              className="w-full field pr-16"
               aria-label="YouTube cookies"
             />
             <button type="button" className="absolute right-2 top-1.5 t-footnote t-secondary" onClick={() => setShowCookie(!showCookie)}>
@@ -189,7 +189,7 @@ export default function AccountPage() {
             value={newTitle}
             onChange={(event) => setNewTitle(event.target.value)}
             placeholder="Playlist name"
-            className="grow rounded-lg border border-[var(--labelDivider)] bg-transparent px-3 py-2 t-body outline-none focus:border-[var(--keyColor)]"
+            className="grow field"
             aria-label="New playlist name"
           />
           <button type="submit" className="primary-btn" disabled={!newTitle.trim()}>

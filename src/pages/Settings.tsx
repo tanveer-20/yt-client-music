@@ -309,7 +309,7 @@ export default function SettingsPage() {
                 value={serverUrl}
                 onChange={(event) => setServerUrl(event.target.value)}
                 placeholder="http://192.168.1.20:3001"
-                className="grow rounded-lg border border-[var(--labelDivider)] bg-transparent px-3 py-2 t-body outline-none focus:border-[var(--keyColor)]"
+                className="grow field"
                 spellCheck={false}
               />
               <button
