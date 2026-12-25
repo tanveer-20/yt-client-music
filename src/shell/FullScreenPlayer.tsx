@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { usePresence } from '@/hooks/usePresence';
 import { ChevronDown, Heart, ListMusic, Loader2, Mic2, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -46,6 +46,8 @@ export function FullScreenPlayer() {
   // Drag down anywhere (but the side panels, sliders and links) to shrink
   // the player. The sheet tracks the finger 1:1, then either springs back
   // with the finger's speed or carries that speed off the bottom.
+  const [art, artRef] = useState<HTMLDivElement | null>(null);
+  const artX = useRef(0);
   const sheetY = useRef(0);
   const sheetSpeed = useRef(new VelocityTracker());
   const dragTo = (dy: number) => {
@@ -81,23 +83,51 @@ export function FullScreenPlayer() {
     }
     close();
   };
+  // One gesture for the whole player: down shrinks it, sideways skips. The
+  // first direction a drag takes wins, so a skip never also shrinks it.
   const [sheetRef] = useSwipe<HTMLDivElement>(
     {
       onMove: (dx, dy) => {
-        if (dy > 0 && dy > Math.abs(dx)) dragTo(dy);
+        if (artX.current === 0 && sheetY.current === 0 && Math.hypot(dx, dy) < 10) return;
+        if (artX.current !== 0 || (sheetY.current === 0 && Math.abs(dx) > Math.abs(dy))) nudgeArt(dx);
+        else if (dy > 0) dragTo(dy);
       },
-      onDown: dismissSheet,
-      onCancel: settleSheet,
-      onLeft: settleSheet,
-      onRight: settleSheet,
-      onUp: settleSheet,
+      onLeft: () => {
+        settleSheet();
+        flingArt(-1, next);
+      },
+      onRight: () => {
+        settleSheet();
+        // Early in a song, previous restarts it, so the cover stays put.
+        if (usePlayerStore.getState().progress > 4) {
+          settleArt();
+          previous();
+        } else {
+          flingArt(1, previous);
+        }
+      },
+      onDown: () => {
+        settleArt();
+        dismissSheet();
+      },
+      onUp: () => {
+        settleArt();
+        settleSheet();
+      },
+      onCancel: () => {
+        settleArt();
+        settleSheet();
+      },
     },
-    { distance: 110, ignore: 'input, .side-panel, .lyrics-scroll, a, .fs-art', claim: { down: true } }
+    {
+      distance: 70,
+      ignore: 'input, .side-panel, .lyrics-scroll, a',
+      claim: { down: true, sideways: true },
+    }
   );
 
   // Swipe the cover sideways for the next or previous song. It follows the
   // finger, flies out in the swipe's direction and the next cover springs in.
-  const artX = useRef(0);
   const artSpeed = useRef(new VelocityTracker());
   const nudgeArt = (dx: number) => {
     if (!art) return;
@@ -136,41 +166,6 @@ export function FullScreenPlayer() {
       void springTo(art, 'translate', (x) => `${x}px 0`, -direction * width * 0.6, 0, outSpeed * 0.5, SPRINGS.snappy);
     }, 170);
   };
-  const [artRef, art] = useSwipe<HTMLDivElement>(
-    {
-      onMove: (dx, dy) => {
-        if (Math.abs(dx) > Math.abs(dy)) nudgeArt(dx);
-        else if (dy > 0) dragTo(dy);
-      },
-      onLeft: () => {
-        settleSheet();
-        flingArt(-1, next);
-      },
-      onRight: () => {
-        settleSheet();
-        // Early in a song, previous restarts it, so the cover stays put.
-        if (usePlayerStore.getState().progress > 4) {
-          settleArt();
-          previous();
-        } else {
-          flingArt(1, previous);
-        }
-      },
-      onDown: () => {
-        settleArt();
-        dismissSheet();
-      },
-      onUp: () => {
-        settleArt();
-        settleSheet();
-      },
-      onCancel: () => {
-        settleArt();
-        settleSheet();
-      },
-    },
-    { distance: 60, claim: { down: true, sideways: true } }
-  );
   const setRoot = useCallback(
     (node: HTMLDivElement | null) => {
       rootRef.current = node;

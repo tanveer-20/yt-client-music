@@ -219,13 +219,15 @@
   --labelDivider: #f4f4f617;
   --vibrantDivider: #f4f4f626;
 
-  --glassMaterialBackground: #2c2c3170;
+  /* On dark pages the tint is thin so what scrolls behind stays visible;
+     the rim, not the fill, draws the shape. */
+  --glassMaterialBackground: #2c2c3138;
   --glassMaterialShadowColor: #00000066;
   --glassMaterialInnerStroke: #f4f4f6;
   --glassMaterialInnerStrokeAlpha: 0.1;
-  --glassMaterialBackdropFilter: blur(22px) saturate(180%) brightness(0.92);
-  --glassSheen: linear-gradient(180deg, #ffffff1f, #ffffff00 46%, #ffffff0a);
-  --glassRim: inset 0 1px 0.5px #ffffff47, inset 0 -0.5px 0.5px #ffffff1f, inset 0 0 0 0.5px #ffffff1a;
+  --glassMaterialBackdropFilter: blur(14px) saturate(200%) brightness(0.88);
+  --glassSheen: linear-gradient(180deg, #ffffff2b, #ffffff05 42%, #ffffff00 70%, #ffffff12);
+  --glassRim: inset 0 1px 0 #ffffff66, inset 0 -1px 0 #ffffff24, inset 0 0 0 1px #ffffff1f, inset 0 0 12px #ffffff0d;
   --glassShadow: 0 10px 32px #00000066, 0 1px 3px #00000040;
   --glassSelection: #ffffff24;
   --modalScrimColor: #0000008c;
@@ -275,7 +277,7 @@
   --systemHeaderMaterial: #000000e6;
   --systemStandardThinMaterial: #000000b3;
   --systemStandardThickMaterial: #000000e0;
-  --glassMaterialBackground: #1e1e2270;
+  --glassMaterialBackground: #1e1e2230;
   --page-tint: #141416;
   --shadow-float: inset 0 0 0 1px #ffffff1f, 0 10px 34px #000000;
   --shadow-popover: inset 0 0 0 1px #ffffff1f, 0 16px 48px #000000;

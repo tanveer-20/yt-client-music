@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import {
   Heart,
   ListMusic,
@@ -16,6 +17,8 @@ import { usePlayerStore } from '@/state/player';
 import { useLibraryStore } from '@/state/library';
 import { useUIStore } from '@/state/ui';
 import { useScrubber } from '@/hooks/useScrubber';
+import { useSwipe } from '@/hooks/useSwipe';
+import { SPRINGS, springTo, stopSpring, VelocityTracker } from '@/lib/spring';
 import { formatTime } from '@/lib/format';
 import { Artwork } from '@/components/common/Artwork';
 import { VolumeControl } from './VolumeControl';
@@ -42,6 +45,70 @@ export function PlayerBar() {
   const max = Math.max(duration || 0, 1);
   const scrubber = useScrubber(progress, seek);
 
+  // On phones, swipe the mini player sideways to skip and up to open the
+  // full player. The song follows the finger, then springs on.
+  const trackRef = useRef<HTMLButtonElement>(null);
+  const shift = useRef(0);
+  const speed = useRef(new VelocityTracker());
+  const follow = (dx: number) => {
+    const el = trackRef.current;
+    if (!el) return;
+    if (shift.current === 0) {
+      stopSpring(el);
+      speed.current.reset();
+    }
+    shift.current = dx;
+    speed.current.add(dx, 0);
+    el.style.transition = 'none';
+    el.style.translate = dx === 0 ? '' : `${dx}px 0`;
+  };
+  const settle = () => {
+    const el = trackRef.current;
+    const from = shift.current;
+    shift.current = 0;
+    if (!el || from === 0) return;
+    void springTo(el, 'translate', (x) => `${x}px 0`, from, 0, speed.current.velocity().x, SPRINGS.snappy);
+  };
+  const skip = (direction: -1 | 1, change: () => void) => {
+    const el = trackRef.current;
+    const from = shift.current;
+    const v = direction * Math.max(Math.abs(speed.current.velocity().x), 1000);
+    shift.current = 0;
+    if (!el) {
+      change();
+      return;
+    }
+    const width = el.offsetWidth;
+    void springTo(el, 'translate', (x) => `${x}px 0`, from, direction * width, v, SPRINGS.quick);
+    window.setTimeout(() => {
+      change();
+      void springTo(el, 'translate', (x) => `${x}px 0`, -direction * width * 0.5, 0, v * 0.5, SPRINGS.snappy);
+    }, 150);
+  };
+  const [pillRef] = useSwipe<HTMLDivElement>(
+    {
+      onMove: (dx, dy) => {
+        if (shift.current !== 0 || Math.abs(dx) > Math.abs(dy)) follow(dx);
+      },
+      onLeft: () => skip(-1, next),
+      onRight: () => {
+        if (usePlayerStore.getState().progress > 4) {
+          settle();
+          previous();
+        } else {
+          skip(1, previous);
+        }
+      },
+      onUp: () => {
+        settle();
+        openFullScreen();
+      },
+      onDown: settle,
+      onCancel: settle,
+    },
+    { distance: 50, ignore: 'input', claim: { sideways: true } }
+  );
+
   if (!track) return null;
 
   const playing = state === 'playing';
@@ -49,8 +116,8 @@ export function PlayerBar() {
 
   return (
     <div className="player-dock" data-resting={stageInView || undefined}>
-      <div className="player-pill glass" role="region" aria-label="Player" data-state={state}>
-        <button type="button" className="player-track" onClick={openFullScreen}>
+      <div ref={pillRef} className="player-pill glass" role="region" aria-label="Player" data-state={state}>
+        <button ref={trackRef} type="button" className="player-track" onClick={openFullScreen}>
           <span className="player-track-art">
             <Artwork src={track.thumbnail} videoId={track.id} alt="" size={96} />
           </span>
