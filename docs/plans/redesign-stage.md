@@ -13,14 +13,15 @@ Branch: `redesign-stage`. `main` deploys to production, so do not merge or push 
 - Home stage, and the same stage on album, artist and playlist pages.
 - Player capsule, phone mini player, full-screen player, queue and lyrics panels.
 - Search: sticky search box, top result beside the songs, recent searches, genre tiles; previous and next buttons on every cover rail.
+- Library: segmented control, first six songs per list with "See all". Local playlists are on the stage.
 - Every page already uses the new colours and type, but most page *layouts* are still the old ones.
 
 ### What is left
 
-- [ ] **Start here:** Library, local playlist (move it to the stage), playlist dialogs
-- [ ] Replay, Account, Settings, nerd stats
+- [ ] **Start here:** Replay, Account, Settings, nerd stats
 - [ ] Listen together, Connections, Add-ons, Extension, Spotify, Discord, Not found
-- [ ] Shared segmented control and switch, used by Settings, Library and Replay
+- [ ] Use the shared `SegmentedControl` (`src/components/common/`) in Settings and Replay; make a shared switch
+- [ ] Library: show playlists as a grid of covers instead of rows
 - [ ] Remaining middle dots between facts (search for `·` in `src/pages`)
 - [ ] Remove unused code: `HomeSkeleton`; old header classes in `DetailSkeleton` (`detail-head`, `detail-art`) need the stage shape
 - [ ] Check 1440, 900, 390 and 320px in light and dark, 200% zoom, keyboard order, reduced motion
@@ -29,7 +30,7 @@ Branch: `redesign-stage`. `main` deploys to production, so do not merge or push 
 
 ### Checked so far
 
-Type check clean, 220 of 220 unit tests pass and the production build works, all after the Search page was finished. Screens looked at on desktop, tablet and phone from saved replies, not with live YouTube. Not checked: the browser regression tests, light theme on most pages, 320px, zoom, Android, Safari, Firefox.
+Type check clean, 220 of 220 unit tests pass and the production build works, all after the Library page was finished. Screens looked at on desktop, tablet and phone from saved replies, not with live YouTube. Not checked: the browser regression tests, light theme on most pages, 320px, zoom, Android, Safari, Firefox.
 
 ### Good to know
 
@@ -42,6 +43,33 @@ Type check clean, 220 of 220 unit tests pass and the production build works, all
 ## The brief
 
 The owner asked for a full UI redesign: modern, more professional, inspired by Apple's Human Interface Guidelines and Google's Material 3. They chose the direction called **Stage** from three samples and rejected **Tonal** (whole app tinted by the cover). Medium and low bugs from the QA report are out of scope for now.
+
+## Where the inspiration comes from
+
+Take ideas from these, not copies: no Apple or Google logos, icons or product names in the app.
+
+**Apple design** (https://developer.apple.com/design/ and the Human Interface Guidelines, https://developer.apple.com/design/human-interface-guidelines/)
+
+| Idea | How Stage uses it |
+| --- | --- |
+| Materials: glass is for controls that float above content, used sparingly | Only the top menu, player and tab bar are glass |
+| Tab bars: short labels, always visible, navigation only; a mini player sits above | Phone tab bar and mini player |
+| Large titles and a clear text scale | Page titles, stage titles |
+| 44pt touch targets; 4.5:1 text contrast | Sizes and colours in `tokens.css` |
+| Dark mode: base and raised surfaces | `pageBG`, `opaqueShelfBG`, `elevatedBG` |
+| Motion is brief and respects Reduce Motion | All animations have a reduced-motion rule |
+| Apple Music: cover-led player, cover shrinks when paused | Full-screen player |
+| Grouped lists | Settings and Account layouts |
+
+**Google Material 3** (https://m3.material.io, values from https://github.com/material-components/material-web)
+
+| Idea | How Stage uses it |
+| --- | --- |
+| Dynamic colour: the accent comes from a picture | `--keyColor` comes from the cover |
+| Expressive shape: buttons change shape with state | Play button: round when paused, squarer when playing |
+| Shape scale: corners grow with size (4, 8, 12, 16, 28) | Radius tokens |
+| Selected item sits on a filled pill | Top menu, tab bar, segmented control |
+| Google Sans Flex, wider for headlines | The app's one typeface |
 
 ## The design
 

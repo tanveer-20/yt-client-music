@@ -7,6 +7,7 @@ import { usePlayerStore } from '@/state/player';
 import { LocalPlaylistList } from '@/components/music/LocalPlaylistList';
 import { NewPlaylistDialog, playlistPath } from '@/components/music/PlaylistDialogs';
 import { TrackList } from '@/components/music/TrackList';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { EmptyState } from '@/components/common/States';
 import { formatLongTime } from '@/lib/format';
 import { shuffle } from '@/lib/shuffle';
@@ -14,26 +15,30 @@ import type { Track } from '@/types';
 
 type Tab = 'playlists' | 'liked' | 'recent' | 'all';
 
+/** Songs shown per list on the All tab. */
+const PREVIEW_SONGS = 6;
+
 function TrackSection({
   title,
   icon,
   tracks,
   label,
+  allPath,
 }: {
   title: string;
   icon: React.ReactNode;
   tracks: Track[];
   label: string;
+  /** Where the full list is. Set it to show only the first few songs here. */
+  allPath?: string;
 }) {
   const playQueue = usePlayerStore((s) => s.playQueue);
+  const shortened = Boolean(allPath) && tracks.length > PREVIEW_SONGS;
 
   return (
     <section>
       <div className="shelf-head">
-        <h2 className="shelf-title row gap-2">
-          {icon}
-          {title}
-        </h2>
+        <h2 className="shelf-title">{title}</h2>
         {tracks.length > 0 && (
           <div className="row gap-2">
             <button
@@ -41,20 +46,27 @@ function TrackSection({
               className="secondary-btn"
               onClick={() => playQueue(tracks, 0, label)}
             >
-              <Play size={13} fill="currentColor" strokeWidth={0} /> Play
+              <Play size={16} fill="currentColor" strokeWidth={0} /> Play
             </button>
             <button
               type="button"
               className="secondary-btn"
               onClick={() => playQueue(shuffle(tracks), 0, label)}
             >
-              <Shuffle size={13} /> Shuffle
+              <Shuffle size={16} /> Shuffle
             </button>
           </div>
         )}
       </div>
       {tracks.length > 0 ? (
-        <TrackList tracks={tracks} label={label} showAlbum />
+        <>
+          <TrackList tracks={shortened ? tracks.slice(0, PREVIEW_SONGS) : tracks} label={label} showAlbum />
+          {shortened && (
+            <Link to={allPath!} className="secondary-btn mt-3">
+              See all {tracks.length} songs
+            </Link>
+          )}
+        </>
       ) : (
         <EmptyState
           icon={icon}
@@ -74,17 +86,14 @@ function PlaylistSection() {
   const playlists = useLocalPlaylists((s) => s.playlists);
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
-  const icon = <ListMusic size={18} className="text-[var(--keyColor)]" />;
+  const icon = <ListMusic size={30} />;
 
   return (
     <section>
       <div className="shelf-head">
-        <h2 className="shelf-title row gap-2">
-          {icon}
-          Your playlists
-        </h2>
+        <h2 className="shelf-title">Your playlists</h2>
         <button type="button" className="secondary-btn" onClick={() => setCreating(true)}>
-          <Plus size={14} /> New playlist
+          <Plus size={17} /> New playlist
         </button>
       </div>
       {playlists.length > 0 ? (
@@ -124,31 +133,20 @@ export default function LibraryPage() {
       <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="page-title">Library</h1>
-          <p className="t-callout t-secondary mt-1">
-            {liked.length} favourite{liked.length === 1 ? '' : 's'} · {recent.length} recent ·{' '}
-            {formatLongTime(totalSeconds)} of listening
+          <p className="library-facts">
+            <span>
+              {liked.length} favourite{liked.length === 1 ? '' : 's'}
+            </span>
+            <span>{recent.length} recent</span>
+            <span>{formatLongTime(totalSeconds)} of listening</span>
           </p>
         </div>
-        <div className="row gap-1 rounded-full p-1" style={{ background: 'var(--segmentedControlBG)' }}>
-          {tabs.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              className="segment rounded-full px-3.5 py-1.5 t-callout-em"
-              style={
-                tab === entry.id
-                  ? { background: 'var(--segmentedControlSelectedBG)', color: 'var(--systemPrimary)' }
-                  : { color: 'var(--systemSecondary)' }
-              }
-              onClick={() => {
-                if (entry.id === 'all') setParams({}, { replace: true });
-                else setParams({ tab: entry.id }, { replace: true });
-              }}
-            >
-              {entry.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          label="Show"
+          options={tabs}
+          value={tab}
+          onChange={(id) => setParams(id === 'all' ? {} : { tab: id }, { replace: true })}
+        />
       </header>
 
       <div className="flex flex-col gap-10">
@@ -157,18 +155,20 @@ export default function LibraryPage() {
         {(tab === 'all' || tab === 'liked') && (
           <TrackSection
             title="Favourites"
-            icon={<Heart size={18} className="text-[var(--keyColor)]" />}
+            icon={<Heart size={30} />}
             tracks={liked}
             label="Favourites"
+            allPath={tab === 'all' ? '/library?tab=liked' : undefined}
           />
         )}
 
         {(tab === 'all' || tab === 'recent') && (
           <TrackSection
             title="Recently played"
-            icon={<Clock3 size={18} className="text-[var(--keyColor)]" />}
+            icon={<Clock3 size={30} />}
             tracks={recent}
             label="Recently played"
+            allPath={tab === 'all' ? '/library?tab=recent' : undefined}
           />
         )}
       </div>

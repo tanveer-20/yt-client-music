@@ -24,7 +24,7 @@ export function LocalPlaylistList({ playlists }: { playlists: LocalPlaylist[] })
             <span className="track-main">
               <span className="track-title">{playlist.title}</span>
               <span className="track-artist">
-                {songCount(playlist.tracks.length)} · Updated {new Date(playlist.updatedAt).toLocaleDateString()}
+                {songCount(playlist.tracks.length)}, updated {new Date(playlist.updatedAt).toLocaleDateString()}
               </span>
             </span>
             <span className="track-actions">

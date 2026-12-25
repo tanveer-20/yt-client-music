@@ -925,6 +925,51 @@ input[type='range'].slider::-moz-range-thumb {
 }
 
 /* Segmented controls and switches share the app's easing. */
+.segments {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--segmentedControlBG);
+}
+
+.segments .segment {
+  min-height: 38px;
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--systemSecondary);
+  font: var(--callout-emphasized);
+  white-space: nowrap;
+}
+
+.segments .segment[aria-pressed='true'] {
+  background: var(--segmentedControlSelectedBG);
+  color: var(--systemPrimary);
+}
+
+@media (max-width: 767px) {
+  .segments {
+    display: flex;
+    width: 100%;
+  }
+
+  .segments .segment {
+    flex: 1;
+    padding: 0 4px;
+  }
+}
+
+.library-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 8px 0 0;
+  font: var(--callout);
+  color: var(--systemSecondary);
+}
+
 .segment {
   transition:
     background-color 0.25s var(--ease-out-soft),
