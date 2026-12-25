@@ -52,11 +52,11 @@ layout:
   tab-bar-height: "64px"
   side-panel-width: "392px"
 motion:
-  ease-out-panel: "cubic-bezier(0.16, 1, 0.3, 1)"
-  ease-out-soft: "cubic-bezier(0.22, 1, 0.36, 1)"
-  ease-in-exit: "cubic-bezier(0.7, 0, 0.84, 0)"
+  spring-smooth: "duration 0.5s, bounce 0 (settles in 753ms)"
+  spring-snappy: "duration 0.5s, bounce 0.15 (settles in 723ms)"
+  spring-bouncy: "duration 0.5s, bounce 0.3 (settles in 836ms)"
+  spring-quick: "duration 0.3s, bounce 0 (settles in 483ms)"
   duration-quick: "0.18s"
-  duration-panel: "0.42s"
 ---
 
 # Rem design: Stage
@@ -150,7 +150,9 @@ A stage is always dark, whatever the theme: `#1c1c20` under the blurred cover, w
 ### Extra preferences
 
 - `prefers-contrast: more` makes glass solid, raises secondary text and strengthens dividers.
-- `prefers-reduced-transparency: reduce` turns `.glass` into a plain `--elevatedBG` fill.
+- `prefers-reduced-transparency: reduce` turns `.glass` and the More menu into a plain `--elevatedBG` fill.
+
+**Liquid Glass.** Floating controls use Apple's regular Liquid Glass variant: a thin tint (`--glassMaterialBackground`), a blur that also lifts saturation and adjusts brightness (`--glassMaterialBackdropFilter`), a sheen lit from above (`--glassSheen`) and a specular rim (`--glassRim`) over a soft shadow (`--glassShadow`). A selection inside glass is a lighter glass pill (`--glassSelection`), not a solid fill. There is no refraction filter, so it stays smooth on phones.
 
 ## Type
 
@@ -234,18 +236,17 @@ There are no spacing tokens yet; components set their own. Keep to these steps: 
 
 ## Motion
 
-One family of exponential ease-out curves. Never a bounce or elastic curve.
+Springs, after Apple's motion model: a spring has a perceptual duration and a bounce, from which stiffness is (2π/duration)² and damping 4π(1 − bounce)/duration. The presets match SwiftUI's `.smooth`, `.snappy` and `.bouncy`. In CSS each spring is a `linear()` curve of its whole settle, so always pair a curve with its duration token. Gestures use the same springs from `src/lib/spring.ts`, which plays them as Web Animations on transform or translate (compositor only, at the display's refresh rate) and starts them at the finger's speed.
 
-| Token | Value | Use |
+| Token | Spring | Use |
 | --- | --- | --- |
-| `--ease-out-panel` | `cubic-bezier(0.16, 1, 0.3, 1)` | Panels, sheets, menus, shape changes |
-| `--ease-out-soft` | `cubic-bezier(0.22, 1, 0.36, 1)` | Fades, colour, small presses |
-| `--duration-quick`, `--global-transition` | 0.18s | Hover and colour changes |
-| `--duration-panel` | 0.42s | Panels, the full-screen player, toast |
+| `--spring-smooth`, `--spring-smooth-duration` | 0.5s, bounce 0 | Panels, sheets, the full-screen player, page changes. `--ease-out-panel` and `--duration-panel` point here |
+| `--spring-snappy`, `--spring-snappy-duration` | 0.5s, bounce 0.15 | Menus growing from their button, segmented selection, the next cover arriving |
+| `--spring-bouncy`, `--spring-bouncy-duration` | 0.5s, bounce 0.3 | The tab bar's selection pill |
+| `--spring-quick`, `--spring-quick-duration` | 0.3s, bounce 0 | Presses, fades, colour, exits. `--ease-out-soft` and `--global-transition` point here |
 | `--duration-accent` | 1.2s | The accent crossfade to a new cover |
-| Exits | `cubic-bezier(0.7, 0, 0.84, 0)`, 0.14s to 0.28s | Things leave faster than they arrive |
 
-What moves: menus grow from their button (scale 0.94 to 1), sheets and panels slide in 16px to 32px, the full-screen player rises 40px, its cover steps back to 92% while paused, buttons press to 0.94 to 0.97, and the heart pops once when you like a song.
+What moves: drags follow the finger 1:1 and are interruptible; on release the spring starts at the finger's speed, so a flick carries through. The full-screen player is a sheet on phones: it rises from the bottom and drops back when you swipe it down. The cover follows a sideways swipe, leaves in that direction and the next cover springs in from the other side. Menus grow from the button that opened them (scale 0.86 to 1), the tab and segment pills slide between items, the cover steps back to 92% while paused, buttons press to 0.94 to 0.97, and the heart pops once when you like a song.
 
 No fade-in on page load. Content appears at once.
 
@@ -335,7 +336,7 @@ From `src/components/common/States.tsx`:
 ### Navigation and player
 
 - **Top menu** (`.top-nav`, desktop): a glass capsule centred at the top. The current page sits on a filled pill (`--systemPrimary` with page-coloured text). The round account button opens the account menu.
-- **Tab bar** (`.tab-bar`, phones): a glass capsule of four items with short labels; the fourth opens the More sheet.
+- **Tab bar** (`.tab-bar`, phones): a glass capsule of four items with short labels. The current tab sits on a lighter glass pill that slides on a bouncy spring. The fourth opens the More menu, a glass panel that grows from the tab over a dimmed page.
 - **Player** (`.player-pill`): a glass capsule at the bottom. On phones it is the 60px mini player above the tab bar, with a 2px progress line. On Home it hides while the stage is in view.
 - **Full-screen player:** cover on the left and controls on the right on desktop; on phones the cover runs to the edges. Always dark.
 - **Side panels** (queue, lyrics): a floating panel on the right, a sheet on phones. Lyrics are 19px bold, the current line at full strength and the rest at 42%. The plan said 24px; the CSS uses 19px.

@@ -7,7 +7,7 @@
   z-index: var(--z-web-chrome);
   width: min(1120px, calc(100vw - 2 * var(--body-gutter)));
   transform: translateX(-50%);
-  animation: dock-in 0.5s var(--ease-out-panel);
+  animation: dock-in var(--spring-smooth-duration) var(--spring-smooth);
 }
 
 @keyframes dock-in {
@@ -124,8 +124,8 @@
   transition:
     color var(--global-transition),
     background var(--global-transition),
-    border-radius 0.35s var(--ease-out-panel),
-    transform 0.12s var(--ease-out-soft);
+    border-radius var(--spring-smooth-duration) var(--spring-smooth),
+    transform 0.12s var(--spring-quick);
 }
 
 .player-btn:hover {
@@ -191,8 +191,8 @@
     transform: none;
     animation-name: sheet-in;
     transition:
-      opacity 0.25s var(--ease-out-soft),
-      transform 0.25s var(--ease-out-panel),
+      opacity 0.25s var(--spring-quick),
+      transform var(--spring-quick-duration) var(--spring-quick),
       visibility 0.25s;
   }
 
@@ -270,8 +270,8 @@
   --keyColor: #ffffff;
   --keyColor-rollover: #ffffffe0;
   --onKeyColor: #17171a;
-  transition: padding-right var(--duration-panel) var(--ease-out-panel);
-  animation: fs-in 0.42s var(--ease-out-panel);
+  transition: padding-right var(--spring-smooth-duration) var(--spring-smooth);
+  animation: fs-in var(--spring-smooth-duration) var(--spring-smooth);
 }
 
 @media (min-width: 768px) {
@@ -281,7 +281,7 @@
 }
 
 .fullscreen[data-closing='true'] {
-  animation: fs-out 0.28s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+  animation: fs-out 0.28s var(--spring-quick) forwards;
   pointer-events: none;
 }
 
@@ -339,7 +339,7 @@
   border-radius: 28px;
   overflow: hidden;
   box-shadow: 0 32px 80px #00000073;
-  transition: transform 0.45s var(--ease-out-panel);
+  transition: transform var(--spring-smooth-duration) var(--spring-smooth);
 }
 
 /* The cover steps back while the music is paused. */
@@ -525,11 +525,11 @@
   border-radius: var(--radius-panel);
   background: var(--opaqueShelfBG);
   box-shadow: var(--shadow-popover);
-  animation: panel-in var(--duration-panel) var(--ease-out-panel);
+  animation: panel-in var(--spring-smooth-duration) var(--spring-smooth);
 }
 
 .side-panel[data-closing='true'] {
-  animation: panel-out 0.24s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+  animation: panel-out 0.24s var(--spring-quick) forwards;
   pointer-events: none;
 }
 
@@ -650,6 +650,38 @@
 
 .fs-art {
   transition:
-    transform 0.45s var(--ease-out-panel),
-    translate 0.3s var(--ease-out-panel);
+    transform var(--spring-smooth-duration) var(--spring-smooth),
+    translate var(--spring-smooth-duration) var(--spring-smooth);
+}
+
+/* On phones the player is a sheet: it rises from the mini player at the
+   bottom on a smooth spring and drops back down when dismissed. */
+@media (max-width: 767px) {
+  .fullscreen {
+    animation: fs-sheet-in var(--spring-smooth-duration) var(--spring-smooth);
+    will-change: transform;
+  }
+
+  .fullscreen[data-closing='true'] {
+    animation: fs-sheet-out 0.3s var(--spring-quick) forwards;
+  }
+}
+
+@keyframes fs-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes fs-sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fullscreen,
+  .fullscreen[data-closing='true'] {
+    animation-duration: 0.01s;
+  }
 }

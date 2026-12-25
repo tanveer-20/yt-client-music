@@ -27,14 +27,15 @@
 
 /* Glass belongs to the controls that float above the content, nothing else. */
 .glass {
-  background: var(--glassMaterialBackground);
+  background: var(--glassSheen), var(--glassMaterialBackground);
   -webkit-backdrop-filter: var(--glassMaterialBackdropFilter);
   backdrop-filter: var(--glassMaterialBackdropFilter);
-  box-shadow: var(--shadow-float);
+  box-shadow: var(--glassRim), var(--glassShadow);
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .glass {
+  .glass,
+  .more-sheet {
     background: var(--elevatedBG);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -167,11 +168,11 @@
   z-index: calc(var(--z-web-chrome) + 1);
   width: 232px;
   transform-origin: top right;
-  animation: menu-in 0.22s var(--ease-out-panel);
+  animation: menu-in var(--spring-quick-duration) var(--spring-quick);
 }
 
 .you-menu[data-closing='true'] {
-  animation: menu-out 0.14s ease-in forwards;
+  animation: menu-out 0.14s var(--spring-quick) forwards;
   pointer-events: none;
 }
 
@@ -235,11 +236,12 @@
     width: calc((100% - 12px) / 4);
     height: 52px;
     border-radius: var(--radius-pill);
-    background: var(--systemPrimary);
+    background: var(--glassSelection);
+    box-shadow: var(--glassRim);
     transform: translateX(calc(var(--tab, 0) * 100%));
     transition:
-      transform 0.42s var(--ease-out-panel),
-      opacity 0.2s var(--ease-out-soft);
+      transform var(--spring-bouncy-duration) var(--spring-bouncy),
+      opacity 0.2s var(--spring-quick);
     pointer-events: none;
   }
 
@@ -253,7 +255,8 @@
   }
 
   .tab-item[data-shown='true'] {
-    color: var(--pageBG);
+    color: var(--systemPrimary);
+    font-weight: 600;
   }
 
   .tab-item:active > svg {
@@ -261,7 +264,7 @@
   }
 
   .tab-item > svg {
-    transition: transform 0.18s var(--ease-out-soft);
+    transition: transform 0.18s var(--spring-quick);
   }
 
   .more-scrim {
@@ -270,7 +273,7 @@
     inset: 0;
     z-index: var(--z-web-chrome);
     background: var(--modalScrimColor);
-    animation: fade-in 0.3s var(--ease-out-soft);
+    animation: fade-in 0.3s var(--spring-quick);
   }
 
   .more-sheet {
@@ -282,13 +285,57 @@
       var(--player-bottom-offset) + env(safe-area-inset-bottom) + var(--tab-bar-height) + 10px
     );
     z-index: calc(var(--z-web-chrome) + 2);
-    animation: sheet-in 0.36s var(--ease-out-panel);
+    /* A menu grows out of the More tab it came from. */
+    transform-origin: 88% 100%;
+    background: var(--glassSheen), var(--glassMaterialBackground);
+    -webkit-backdrop-filter: var(--glassMaterialBackdropFilter);
+    backdrop-filter: var(--glassMaterialBackdropFilter);
+    box-shadow: var(--glassRim), var(--glassShadow);
+    animation: menu-in var(--spring-snappy-duration) var(--spring-snappy);
+  }
+
+  /* The scroll edge under the status bar: content fades and blurs as it
+     slides beneath the clock, like iOS's scroll edge effect. */
+  :root[data-native] .status-edge {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto;
+    height: calc(env(safe-area-inset-top, 0px) + 20px);
+    z-index: var(--z-web-chrome);
+    pointer-events: none;
+    background: linear-gradient(
+      rgb(var(--pageBG-rgb)) 0,
+      rgba(var(--pageBG-rgb), 0.82) calc(env(safe-area-inset-top, 0px) * 0.6),
+      rgba(var(--pageBG-rgb), 0)
+    );
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    -webkit-mask-image: linear-gradient(#000 55%, transparent);
+    mask-image: linear-gradient(#000 55%, transparent);
+  }
+}
+
+.status-edge {
+  display: none;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86) translateY(12px);
+  }
+}
+
+@keyframes menu-out {
+  to {
+    opacity: 0;
+    transform: scale(0.92) translateY(8px);
   }
 }
 
 /* Pages ease in when you move between them, never on first load. */
 .route-view[data-enter='true'] {
-  animation: route-in 0.34s var(--ease-out-panel);
+  animation: route-in var(--spring-smooth-duration) var(--spring-smooth);
 }
 
 @keyframes route-in {

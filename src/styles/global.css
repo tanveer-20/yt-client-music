@@ -190,7 +190,7 @@ html {
   transition:
     color var(--global-transition),
     background var(--global-transition),
-    transform 0.12s var(--ease-out-soft);
+    transform 0.12s var(--spring-quick);
 }
 
 .icon-btn:hover {
@@ -222,7 +222,7 @@ html {
   transition:
     background var(--global-transition),
     box-shadow var(--global-transition),
-    transform 0.12s var(--ease-out-soft);
+    transform 0.12s var(--spring-quick);
 }
 
 .primary-btn:hover {
@@ -249,7 +249,7 @@ html {
   transition:
     background var(--global-transition),
     border-color var(--global-transition),
-    transform 0.12s var(--ease-out-soft);
+    transform 0.12s var(--spring-quick);
 }
 
 .secondary-btn:hover {
@@ -330,8 +330,8 @@ html {
   background: var(--genericJoeColor);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--containerInnerStroke) 8%, transparent);
   transition:
-    box-shadow var(--duration-panel) var(--ease-out-panel),
-    transform var(--duration-panel) var(--ease-out-panel);
+    box-shadow var(--spring-smooth-duration) var(--spring-smooth),
+    transform var(--spring-smooth-duration) var(--spring-smooth);
 }
 
 /* The cover brightens under the pointer; the play button says what a click does. */
@@ -382,8 +382,8 @@ html {
   opacity: 0;
   transform: translateY(8px);
   transition:
-    opacity 0.22s var(--ease-out-soft),
-    transform var(--duration-panel) var(--ease-out-panel);
+    opacity 0.22s var(--spring-quick),
+    transform var(--spring-smooth-duration) var(--spring-smooth);
 }
 
 .lockup:hover .lockup-play,
@@ -581,7 +581,7 @@ input[type='range'].slider::-webkit-slider-thumb {
   border: none;
   box-shadow: 0 2px 6px #00000059;
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transition: opacity 0.15s var(--spring-quick);
 }
 
 input[type='range'].slider:hover::-webkit-slider-thumb,
@@ -630,8 +630,8 @@ input[type='range'].slider::-moz-range-thumb {
   letter-spacing: -0.012em;
   color: color-mix(in srgb, var(--systemPrimary) 42%, transparent);
   transition:
-    color 0.25s ease,
-    transform 0.25s var(--ease-out-panel);
+    color 0.25s var(--spring-quick),
+    transform var(--spring-quick-duration) var(--spring-quick);
   transform-origin: left center;
 }
 
@@ -785,12 +785,12 @@ input[type='range'].slider::-moz-range-thumb {
 }
 
 .more-scrim[data-closing='true'] {
-  animation: fade-out 0.22s var(--ease-out-soft) forwards;
+  animation: fade-out 0.22s var(--spring-quick) forwards;
   pointer-events: none;
 }
 
 .more-sheet[data-closing='true'] {
-  animation: sheet-out 0.22s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+  animation: menu-out 0.22s var(--spring-quick) forwards;
   pointer-events: none;
 }
 
@@ -818,7 +818,7 @@ input[type='range'].slider::-moz-range-thumb {
   color: var(--systemPrimary);
   box-shadow: var(--shadow-float);
   transform: translateX(-50%);
-  animation: toast-in 0.42s var(--ease-out-panel);
+  animation: toast-in var(--spring-smooth-duration) var(--spring-smooth);
 }
 
 .notice-toast p {
@@ -841,7 +841,7 @@ input[type='range'].slider::-moz-range-thumb {
 }
 
 .notice-toast[data-closing='true'] {
-  animation: toast-out 0.24s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+  animation: toast-out 0.24s var(--spring-quick) forwards;
 }
 
 @keyframes toast-in {
@@ -876,7 +876,7 @@ input[type='range'].slider::-moz-range-thumb {
   background: var(--elevatedBG);
   box-shadow: var(--shadow-popover);
   transform-origin: top right;
-  animation: menu-in 0.22s var(--ease-out-panel);
+  animation: menu-in var(--spring-quick-duration) var(--spring-quick);
 }
 
 .track-menu[data-above='true'] {
@@ -884,7 +884,7 @@ input[type='range'].slider::-moz-range-thumb {
 }
 
 .track-menu[data-closing='true'] {
-  animation: menu-out 0.14s ease-in forwards;
+  animation: menu-out 0.14s var(--spring-quick) forwards;
   pointer-events: none;
 }
 
@@ -905,7 +905,7 @@ input[type='range'].slider::-moz-range-thumb {
 /* Liking a song gives a small, quick pop of the heart. */
 .player-btn[aria-pressed='true'] > svg.lucide-heart,
 .icon-btn[aria-pressed='true'] > svg.lucide-heart {
-  animation: like-pop 0.42s var(--ease-out-panel);
+  animation: like-pop var(--spring-smooth-duration) var(--spring-smooth);
 }
 
 @keyframes like-pop {
@@ -922,7 +922,7 @@ input[type='range'].slider::-moz-range-thumb {
 
 /* Play / pause icons swap with a short scale-fade instead of snapping. */
 .player-btn.play > svg {
-  animation: icon-in 0.24s var(--ease-out-panel);
+  animation: icon-in var(--spring-quick-duration) var(--spring-quick);
 }
 
 @keyframes icon-in {
@@ -982,15 +982,17 @@ input[type='range'].slider::-moz-range-thumb {
   border-radius: var(--radius-pill);
   background: var(--segmentedControlSelectedBG);
   box-shadow: 0 1px 2px #0000001f;
+  /* The selection slides and stretches between segments on a snappy
+     spring, like a SwiftUI matched selection. */
   transition:
-    transform 0.42s var(--ease-out-panel),
-    width 0.42s var(--ease-out-panel);
+    transform var(--spring-snappy-duration) var(--spring-snappy),
+    width var(--spring-snappy-duration) var(--spring-snappy);
   pointer-events: none;
 }
 
 /* Content that a segmented control swaps eases in. */
 .swap-in {
-  animation: route-in 0.3s var(--ease-out-panel);
+  animation: route-in var(--spring-smooth-duration) var(--spring-smooth);
 }
 
 @media (max-width: 767px) {
@@ -1016,9 +1018,9 @@ input[type='range'].slider::-moz-range-thumb {
 
 .segment {
   transition:
-    background-color 0.25s var(--ease-out-soft),
-    color 0.25s var(--ease-out-soft),
-    box-shadow 0.25s var(--ease-out-soft);
+    background-color 0.25s var(--spring-quick),
+    color 0.25s var(--spring-quick),
+    box-shadow 0.25s var(--spring-quick);
 }
 
 .segment[aria-pressed='true'] {
@@ -1036,7 +1038,7 @@ input[type='range'].slider::-moz-range-thumb {
   border: none;
   border-radius: var(--radius-pill);
   background: var(--systemGray4);
-  transition: background-color 0.3s var(--ease-out-soft);
+  transition: background-color 0.3s var(--spring-quick);
 }
 
 .switch::before {
@@ -1058,7 +1060,7 @@ input[type='range'].slider::-moz-range-thumb {
   border-radius: 50%;
   background: #ffffff;
   box-shadow: 0 1px 3px #00000040;
-  transition: transform 0.35s var(--ease-out-panel);
+  transition: transform var(--spring-smooth-duration) var(--spring-smooth);
 }
 
 .switch[aria-checked='true'] .switch-thumb {
@@ -1141,7 +1143,7 @@ input[type='range'].slider::-moz-range-thumb {
   transition:
     border-color var(--global-transition),
     color var(--global-transition);
-  animation: fade-in 0.4s var(--ease-out-soft);
+  animation: fade-in var(--spring-smooth-duration) var(--spring-smooth);
 }
 
 .history-chip:hover {
@@ -1226,7 +1228,7 @@ input[type='range'].slider::-moz-range-thumb {
   object-fit: cover;
   display: block;
   opacity: 0;
-  transition: opacity 0.5s var(--ease-out-soft);
+  transition: opacity var(--spring-smooth-duration) var(--spring-smooth);
 }
 
 .artwork-frame > img[data-loaded='true'] {

@@ -40,7 +40,7 @@
   height: calc(100% + 180px);
   object-fit: cover;
   filter: blur(60px) saturate(1.6) brightness(0.72);
-  animation: fade-in 0.7s var(--ease-out-soft);
+  animation: fade-in var(--spring-smooth-duration) var(--spring-smooth);
 }
 
 .stage-light::after {
@@ -176,8 +176,8 @@
   background: #fff;
   color: #17171a;
   transition:
-    border-radius 0.35s var(--ease-out-panel),
-    transform 0.12s var(--ease-out-soft);
+    border-radius var(--spring-smooth-duration) var(--spring-smooth),
+    transform 0.12s var(--spring-quick);
 }
 
 .stage-play[data-playing='true'] {
@@ -288,7 +288,7 @@
 }
 
 .stage[data-openable] .stage-art {
-  transition: transform 0.3s var(--ease-out-soft);
+  transition: transform 0.3s var(--spring-quick);
 }
 
 .stage[data-openable]:has(.stage-hit:active) .stage-art {

@@ -49,8 +49,8 @@
   opacity: 0;
   transform: translateY(8px);
   transition:
-    opacity 0.22s var(--ease-out-soft),
-    transform var(--duration-panel) var(--ease-out-panel),
+    opacity 0.22s var(--spring-quick),
+    transform var(--spring-smooth-duration) var(--spring-smooth),
     background var(--global-transition);
 }
 

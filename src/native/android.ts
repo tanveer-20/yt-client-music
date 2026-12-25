@@ -152,6 +152,7 @@ function bindBackGesture(): void {
 
 export function initAndroidShell(): void {
   if (Capacitor.getPlatform() !== 'android') return;
+  document.documentElement.dataset.native = 'android';
   bindNowPlaying();
   bindBackGesture();
 }

@@ -121,7 +121,7 @@
   font-stretch: 106%;
   text-align: left;
   transition:
-    transform 0.18s var(--ease-out-soft),
+    transform 0.18s var(--spring-quick),
     filter var(--global-transition);
 }
 
@@ -161,7 +161,7 @@
   color: #ffffff;
   opacity: 0.32;
   transform: rotate(-14deg);
-  transition: transform 0.42s var(--ease-out-panel);
+  transition: transform var(--spring-smooth-duration) var(--spring-smooth);
 }
 
 .genre-tile:hover .genre-art {

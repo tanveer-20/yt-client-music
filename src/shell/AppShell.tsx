@@ -43,6 +43,7 @@ export function AppShell() {
 
   return (
     <div className="app-shell">
+      <div className="status-edge" aria-hidden="true" />
       <CoverAccent />
       <TopNav />
 

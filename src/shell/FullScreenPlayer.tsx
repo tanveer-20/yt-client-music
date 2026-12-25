@@ -10,7 +10,7 @@ import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useSwipe } from '@/hooks/useSwipe';
 import { videoThumbnail } from '@/lib/artwork';
 import { formatTime } from '@/lib/format';
-import { springTo, stopSpring, VelocityTracker } from '@/lib/spring';
+import { SPRINGS, springTo, stopSpring, VelocityTracker } from '@/lib/spring';
 import { StageLight, titleLength } from '@/components/music/Stage';
 import { Artwork } from '@/components/common/Artwork';
 import { VolumeControl } from './VolumeControl';
@@ -67,23 +67,17 @@ export function FullScreenPlayer() {
     const speed = sheetSpeed.current.velocity().y;
     sheetY.current = 0;
     if (!el || from === 0) return;
-    void springTo(el, 'transform', (y) => `translateY(${y}px)`, from, 0, speed);
+    void springTo(el, 'transform', (y) => `translateY(${y}px)`, from, 0, speed, SPRINGS.smooth);
   };
   const dismissSheet = () => {
     const el = rootRef.current;
     const from = sheetY.current;
-    const speed = Math.max(sheetSpeed.current.velocity().y, 1400);
+    const speed = Math.max(sheetSpeed.current.velocity().y, 900);
     sheetY.current = 0;
-    if (el) {
-      stopSpring(el);
-      const travel = Math.max(window.innerHeight - from, 1);
-      const duration = Math.min(280, Math.max(150, (travel / speed) * 1000 * 1.6));
-      el.style.transition = 'none';
-      el.style.transform = `translateY(${window.innerHeight}px)`;
-      el.animate(
-        [{ transform: `translateY(${from}px)` }, { transform: `translateY(${window.innerHeight}px)` }],
-        { duration, easing: 'cubic-bezier(0.25, 0.6, 0.5, 1)' }
-      );
+    if (el && from > 0) {
+      // Carry the finger's speed off the bottom; the close animation then
+      // has nothing left to move.
+      void springTo(el, 'transform', (y) => `translateY(${y}px)`, from, window.innerHeight, speed, SPRINGS.quick);
     }
     close();
   };
@@ -121,7 +115,7 @@ export function FullScreenPlayer() {
     const speed = artSpeed.current.velocity().x;
     artX.current = 0;
     if (!art || from === 0) return;
-    void springTo(art, 'translate', (x) => `${x}px 0`, from, 0, speed);
+    void springTo(art, 'translate', (x) => `${x}px 0`, from, 0, speed, SPRINGS.snappy);
   };
   const flingArt = (direction: -1 | 1, change: () => void) => {
     const from = artX.current;
@@ -131,26 +125,16 @@ export function FullScreenPlayer() {
       change();
       return;
     }
-    stopSpring(art);
     const width = art.offsetWidth + 48;
-    const out = art.animate(
-      [
-        { translate: `${from}px 0`, opacity: 1 },
-        { translate: `${direction * width}px 0`, opacity: 0 },
-      ],
-      { duration: 150, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
-    );
-    void out.finished
-      .catch(() => undefined)
-      .then(() => {
-        change();
-        out.cancel();
-        const entry = Math.abs(speed) > 0 ? Math.min(Math.abs(speed), 3000) * direction : 0;
-        void springTo(art, 'translate', (x) => `${x}px 0`, -direction * width * 0.5, 0, entry, {
-          stiffness: 320,
-          damping: 30,
-        });
-      });
+    // Out along the swipe with the finger's speed, then the next cover
+    // comes in from the other side on a snappy spring.
+    const outSpeed = direction * Math.max(Math.abs(speed), 1200);
+    void springTo(art, 'translate', (x) => `${x}px 0`, from, direction * width, outSpeed, SPRINGS.quick);
+    // The cover is off screen well before the spring settles, so switch then.
+    window.setTimeout(() => {
+      change();
+      void springTo(art, 'translate', (x) => `${x}px 0`, -direction * width * 0.6, 0, outSpeed * 0.5, SPRINGS.snappy);
+    }, 170);
   };
   const [artRef, art] = useSwipe<HTMLDivElement>(
     {

@@ -6,25 +6,41 @@
  * the display's own rate, 120 Hz included, without JS work per frame.
  */
 
+/**
+ * Apple's spring model: a perceptual duration and a bounce (0 = no
+ * overshoot). SwiftUI's presets are smooth (0.5 s, 0), snappy (0.5 s, 0.15)
+ * and bouncy (0.5 s, 0.3); tokens.css holds the same curves for CSS.
+ */
 export interface SpringOptions {
-  stiffness?: number;
-  damping?: number;
-  mass?: number;
+  duration?: number;
+  bounce?: number;
 }
+
+export const SPRINGS = {
+  smooth: { duration: 0.5, bounce: 0 },
+  snappy: { duration: 0.5, bounce: 0.15 },
+  bouncy: { duration: 0.5, bounce: 0.3 },
+  quick: { duration: 0.3, bounce: 0 },
+} satisfies Record<string, SpringOptions>;
 
 const running = new WeakMap<Element, Animation>();
 
 /** Positions over time for a spring from [from] to [to] starting at [velocity] (px/s). */
 function simulate(from: number, to: number, velocity: number, opts: SpringOptions): number[] {
-  const { stiffness = 380, damping = 34, mass = 1 } = opts;
+  const { duration = 0.5, bounce = 0 } = opts;
+  const stiffness = (2 * Math.PI / duration) ** 2;
+  const damping = (4 * Math.PI * (1 - bounce)) / duration;
   const dt = 1 / 120;
+  const steps = 8; // integrate finely, sample at 120 Hz
   const points: number[] = [from];
   let x = from;
   let v = velocity;
-  for (let i = 0; i < 120; i++) {
-    const force = -stiffness * (x - to) - damping * v;
-    v += (force / mass) * dt;
-    x += v * dt;
+  for (let i = 0; i < 240; i++) {
+    for (let j = 0; j < steps; j++) {
+      const force = -stiffness * (x - to) - damping * v;
+      v += force * (dt / steps);
+      x += v * (dt / steps);
+    }
     points.push(x);
     if (Math.abs(x - to) < 0.4 && Math.abs(v) < 12) break;
   }
