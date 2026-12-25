@@ -19,7 +19,7 @@ export function UpNext() {
   const queue = usePlayerStore((s) => s.queue);
   const queueIndex = usePlayerStore((s) => s.queueIndex);
   const contextLabel = usePlayerStore((s) => s.contextLabel);
-  const playQueue = usePlayerStore((s) => s.playQueue);
+  const playAt = usePlayerStore((s) => s.playAt);
   const removeAt = usePlayerStore((s) => s.removeAt);
   const moveItem = usePlayerStore((s) => s.moveItem);
   const clearQueue = usePlayerStore((s) => s.clearQueue);
@@ -66,7 +66,7 @@ export function UpNext() {
                     className="track-hit"
                     aria-label={`Play ${track.title} by ${track.artist}`}
                     aria-current={active ? 'true' : undefined}
-                    onClick={() => playQueue(queue, index, contextLabel)}
+                    onClick={() => playAt(index)}
                   />
                   <span className="track-art" style={{ width: 38, height: 38, flexBasis: 38 }}>
                     <Artwork src={track.thumbnail} videoId={track.id} alt="" size={96} />

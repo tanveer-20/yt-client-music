@@ -188,7 +188,9 @@ export default function SpotifyPage() {
                   <div key={`${match.source.title}:${index}`} className="track-row" role="button" tabIndex={0} style={{ minHeight: 52 }}
                     onClick={() => playQueue(matched.map((item) => item.matched!), index, result.playlist.name)}
                     onKeyDown={(event) => {
-                      if (event.key === 'Enter') playQueue(matched.map((item) => item.matched!), index, result.playlist.name);
+                      if (event.key !== 'Enter' && event.key !== ' ') return;
+                      event.preventDefault();
+                      playQueue(matched.map((item) => item.matched!), index, result.playlist.name);
                     }}
                   >
                     <span className="track-index">{index + 1}</span>

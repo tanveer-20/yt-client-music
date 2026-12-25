@@ -14,8 +14,18 @@ export function useKeyboardShortcuts(): void {
   const navigate = useNavigate();
 
   useEffect(() => {
+    // Space presses the focused control, except while the mouse is in use: focus
+    // then sits on whatever was clicked last, and Space should pause the music
+    // rather than restart that song. Tab hands Space back to the control.
+    let usingPointer = false;
+    const onPointerDown = () => {
+      usingPointer = true;
+    };
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isTyping(event.target)) return;
+      if (event.key === 'Tab') usingPointer = false;
+      if (event.defaultPrevented || isTyping(event.target)) return;
+      if (event.key === ' ' && !usingPointer && event.target instanceof HTMLElement && event.target.tabIndex >= 0) return;
 
       // "/" or Ctrl/Cmd+K jumps to search, like most tools people use daily.
       if (event.key === '/' || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k')) {
@@ -88,7 +98,11 @@ export function useKeyboardShortcuts(): void {
       }
     };
 
+    window.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [navigate]);
 }

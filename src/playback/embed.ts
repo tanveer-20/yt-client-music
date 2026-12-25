@@ -131,7 +131,8 @@ export class YouTubeEmbed {
     this.ready = loadIframeApi().then(
       (YT) =>
         new Promise<YouTubePlayer>((resolve) => {
-          this.player = new YT.Player(this.host, {
+          // Its methods do nothing useful until onReady, so nobody gets it before then.
+          const player = new YT.Player(this.host, {
             width: '320',
             height: '180',
             playerVars: {
@@ -146,7 +147,10 @@ export class YouTubeEmbed {
               origin: window.location.origin,
             },
             events: {
-              onReady: () => resolve(this.player!),
+              onReady: () => {
+                this.player = player;
+                resolve(player);
+              },
               onStateChange: (event) => {
                 if (this.destroyed) return;
                 // Rates set before loadVideoById are ignored; apply the

@@ -48,13 +48,16 @@ export class PlaybackEngine {
   private loadToken = 0;
   private lastPositionReport = 0;
   private retries = new Map<string, number>();
-  private autoplayPending = false;
+  /** The similar-songs lookup in progress; cleared as soon as the listener acts. */
+  private autoplayRequest: symbol | null = null;
   private cleanups: Array<() => void> = [];
   private initialized = false;
   private analyses = new Map<string, AudioAnalysis>();
   private analysisInFlight = new Map<string, Promise<void>>();
   private embed: YouTubeEmbed | null = null;
   private embedActive = false;
+  /** The embed errored or never started; it ignores playVideo until a new load. */
+  private embedFailed = false;
   private embedStartedAt = 0;
   private lastEmbedReport = 0;
   private embedFailures = 0;
@@ -121,6 +124,21 @@ export class PlaybackEngine {
 
   private bindStore(): void {
     const unsubscribe = usePlayerStore.subscribe((state, prev) => {
+      const awaitingSimilar = this.autoplayRequest !== null;
+      if (
+        state.state !== prev.state ||
+        state.currentTrack !== prev.currentTrack ||
+        state.playRequestId !== prev.playRequestId ||
+        state.seekNonce !== prev.seekNonce
+      ) {
+        this.autoplayRequest = null;
+      } else if (awaitingSimilar && state.queue !== prev.queue && state.queueIndex + 1 < state.queue.length) {
+        // The listener queued something themselves; no need to wait.
+        this.autoplayRequest = null;
+        this.handleEnded();
+        return;
+      }
+
       if (state.playRequestId !== prev.playRequestId && state.currentTrack) {
         void this.load(state.currentTrack);
       }
@@ -136,6 +154,8 @@ export class PlaybackEngine {
 
       if (state.seekNonce !== prev.seekNonce) {
         this.applySeek(state.seekTarget);
+        // The song had ended, so the deck is paused although the state is not.
+        if (awaitingSimilar && state.state === 'playing') this.resume();
       }
 
       if (state.playbackRate !== prev.playbackRate) {
@@ -296,6 +316,7 @@ export class PlaybackEngine {
   private async startEmbed(track: Track, token: number): Promise<void> {
     this.cancelCrossfade();
     this.embedActive = true;
+    this.embedFailed = false;
     this.lastEmbedReport = 0;
 
     for (const id of ['a', 'b'] as DeckId[]) {
@@ -312,6 +333,7 @@ export class PlaybackEngine {
     if (token !== this.loadToken) return;
 
     try {
+      this.embedStartedAt = Date.now();
       const embed = this.ensureEmbed();
       await embed.load(track.id, this.effectiveVolume(), store.playbackRate);
       if (token !== this.loadToken) {
@@ -357,6 +379,7 @@ export class PlaybackEngine {
     if (!this.embedActive) return;
     const store = usePlayerStore.getState();
     if (state === 1) {
+      this.embedFailed = false;
       this.embedFailures = 0;
       store.setState('playing');
     } else if (state === 2) {
@@ -371,6 +394,7 @@ export class PlaybackEngine {
   private onEmbedError(code: number): void {
     if (!this.embedActive) return;
     console.warn(`[playback] YouTube player error ${code}`);
+    this.embedFailed = true;
     this.embedFailures += 1;
     const store = usePlayerStore.getState();
     const title = store.currentTrack?.title ?? 'This song';
@@ -402,7 +426,7 @@ export class PlaybackEngine {
   private resume(): void {
     const track = usePlayerStore.getState().currentTrack;
     if (!track) return;
-    if (this.embedActive) {
+    if (this.embedActive && !this.embedFailed) {
       this.embed?.play();
       return;
     }
@@ -410,7 +434,7 @@ export class PlaybackEngine {
     void this.ctx?.resume().catch(() => {});
 
     const el = this.deck(this.active);
-    if (!el.src) {
+    if (!el.src || el.error) {
       void this.load(track);
       return;
     }
@@ -628,8 +652,8 @@ export class PlaybackEngine {
       return;
     }
 
-    if (useSettingsStore.getState().autoplaySimilar && !this.autoplayPending) {
-      void this.extendWithSimilar();
+    if (useSettingsStore.getState().autoplaySimilar) {
+      if (!this.autoplayRequest) void this.extendWithSimilar();
       return;
     }
 
@@ -638,26 +662,26 @@ export class PlaybackEngine {
   }
 
   private async extendWithSimilar(): Promise<void> {
-    const state = usePlayerStore.getState();
-    const track = state.currentTrack;
+    const track = usePlayerStore.getState().currentTrack;
     if (!track) return;
 
-    this.autoplayPending = true;
-    try {
-      const suggestions = await fetchSuggestions(track.id);
-      const existing = new Set(state.queue.map((t) => t.id));
-      const additions = suggestions.filter((t) => !existing.has(t.id)).slice(0, 10);
-      if (!additions.length) {
-        usePlayerStore.setState({ state: 'paused' });
-        return;
-      }
-      usePlayerStore.setState((s) => ({ queue: [...s.queue, ...additions] }));
-      usePlayerStore.getState().next(true);
-    } catch {
+    const request = Symbol(track.id);
+    this.autoplayRequest = request;
+    const suggestions = await fetchSuggestions(track.id).catch((): Track[] => []);
+    if (this.autoplayRequest !== request) return;
+    this.autoplayRequest = null;
+
+    const existing = new Set(usePlayerStore.getState().queue.map((t) => t.id));
+    const additions = suggestions.filter((t) => !existing.has(t.id)).slice(0, 10);
+    if (!additions.length) {
       usePlayerStore.setState({ state: 'paused' });
-    } finally {
-      this.autoplayPending = false;
+      return;
     }
+    usePlayerStore.setState((s) => ({
+      queue: [...s.queue, ...additions],
+      originalQueue: s.originalQueue && [...s.originalQueue, ...additions],
+    }));
+    this.handleEnded();
   }
 
   private onError(id: DeckId): void {
@@ -719,6 +743,7 @@ export class PlaybackEngine {
         ) {
           // The embed never started; usually the video is not embeddable or
           // autoplay was blocked. Stop spinning and let the user press play.
+          this.embedFailed = true;
           state.setState('paused');
         }
       }

@@ -12,6 +12,24 @@ function shuffled<T>(items: T[]): T[] {
   return copy;
 }
 
+/** [queue] with the song at [index] first and the rest in random order. */
+function shuffledFrom(queue: Track[], index: number): Track[] {
+  return [...queue.slice(index, index + 1), ...shuffled(queue.filter((_, i) => i !== index))];
+}
+
+/** [queue] with [track] moved, or added, to right after the song at [index]. */
+function withNext(queue: Track[], index: number, track: Track): { queue: Track[]; index: number } {
+  const isOther = (t: Track) => t.id !== track.id;
+  const before = queue.slice(0, index + 1).filter(isOther);
+  const after = queue.slice(index + 1).filter(isOther);
+  return { queue: [...before, track, ...after], index: before.length - 1 };
+}
+
+interface PlayQueueOptions {
+  /** Play the given order as is, even while shuffle is on. */
+  keepOrder?: boolean;
+}
+
 interface PlayerState {
   queue: Track[];
   originalQueue: Track[] | null;
@@ -31,7 +49,9 @@ interface PlayerState {
   contextLabel: string;
   sleepTimerEndsAt: number | null;
 
-  playQueue: (tracks: Track[], startIndex?: number, label?: string) => void;
+  playQueue: (tracks: Track[], startIndex?: number, label?: string, options?: PlayQueueOptions) => void;
+  /** Jump to a song already in the queue. */
+  playAt: (index: number) => void;
   playTrack: (track: Track, context?: Track[], label?: string) => void;
   togglePlay: () => void;
   play: () => void;
@@ -78,21 +98,36 @@ export const usePlayerStore = create<PlayerState>()(
       contextLabel: '',
       sleepTimerEndsAt: null,
 
-      playQueue: (tracks, startIndex = 0, label = '') => {
+      playQueue: (tracks, startIndex = 0, label = '', options = {}) => {
         if (!tracks.length) return;
         const index = Math.max(0, Math.min(startIndex, tracks.length - 1));
         const track = tracks[index];
+        const shuffle = get().shuffle && !options.keepOrder;
         useLibraryStore.getState().addRecent(track);
         set((s) => ({
-          queue: tracks,
-          originalQueue: null,
-          queueIndex: index,
+          queue: shuffle ? shuffledFrom(tracks, index) : tracks,
+          originalQueue: shuffle ? tracks : null,
+          queueIndex: shuffle ? 0 : index,
           currentTrack: track,
           state: 'loading',
           progress: 0,
           duration: track.duration || 0,
           playRequestId: s.playRequestId + 1,
           contextLabel: label,
+        }));
+      },
+
+      playAt: (index) => {
+        const track = get().queue[index];
+        if (!track) return;
+        useLibraryStore.getState().addRecent(track);
+        set((s) => ({
+          queueIndex: index,
+          currentTrack: track,
+          state: 'loading',
+          progress: 0,
+          duration: track.duration || 0,
+          playRequestId: s.playRequestId + 1,
         }));
       },
 
@@ -138,16 +173,7 @@ export const usePlayerStore = create<PlayerState>()(
             return;
           }
         }
-        const track = queue[nextIndex];
-        useLibraryStore.getState().addRecent(track);
-        set((s) => ({
-          queueIndex: nextIndex,
-          currentTrack: track,
-          state: 'loading',
-          progress: 0,
-          duration: track.duration || 0,
-          playRequestId: s.playRequestId + 1,
-        }));
+        get().playAt(nextIndex);
       },
 
       previous: () => {
@@ -185,10 +211,7 @@ export const usePlayerStore = create<PlayerState>()(
       toggleShuffle: () => {
         const { shuffle, queue, queueIndex, currentTrack } = get();
         if (!shuffle) {
-          const rest = queue.filter((_, i) => i !== queueIndex);
-          const randomized = shuffled(rest);
-          const newQueue = currentTrack ? [currentTrack, ...randomized] : randomized;
-          set({ shuffle: true, originalQueue: queue, queue: newQueue, queueIndex: 0 });
+          set({ shuffle: true, originalQueue: queue, queue: shuffledFrom(queue, queueIndex), queueIndex: 0 });
         } else {
           const original = get().originalQueue ?? queue;
           const idx = currentTrack ? original.findIndex((t) => t.id === currentTrack.id) : 0;
@@ -210,7 +233,10 @@ export const usePlayerStore = create<PlayerState>()(
         set((s) => {
           const exists = s.queue.some((t) => t.id === track.id);
           if (exists) return s;
-          return { queue: [...s.queue, track] };
+          return {
+            queue: [...s.queue, track],
+            originalQueue: s.originalQueue && [...s.originalQueue, track],
+          };
         }),
 
       playNext: (track) =>
@@ -224,25 +250,33 @@ export const usePlayerStore = create<PlayerState>()(
               playRequestId: s.playRequestId + 1,
             };
           }
-          const filtered = s.queue.filter((t) => t.id !== track.id);
-          const insertAt = s.queueIndex + 1;
-          const queue = [...filtered.slice(0, insertAt), track, ...filtered.slice(insertAt)];
-          return { queue };
+          const currentId = s.currentTrack?.id;
+          if (track.id === currentId) return s;
+          const { queue, index } = withNext(s.queue, s.queueIndex, track);
+          const original = s.originalQueue;
+          return {
+            queue,
+            queueIndex: index,
+            originalQueue:
+              original && withNext(original, original.findIndex((t) => t.id === currentId), track).queue,
+          };
         }),
 
       removeAt: (index) =>
         set((s) => {
           if (index < 0 || index >= s.queue.length) return s;
           const queue = s.queue.filter((_, i) => i !== index);
+          const originalQueue = s.originalQueue && s.originalQueue.filter((t) => t !== s.queue[index]);
           if (!queue.length) {
-            return { ...s, queue: [], queueIndex: -1, currentTrack: null, state: 'idle', progress: 0, duration: 0 };
+            return { ...s, queue: [], originalQueue: null, queueIndex: -1, currentTrack: null, state: 'idle', progress: 0, duration: 0 };
           }
-          if (index < s.queueIndex) return { ...s, queue, queueIndex: s.queueIndex - 1 };
+          if (index < s.queueIndex) return { ...s, queue, originalQueue, queueIndex: s.queueIndex - 1 };
           if (index === s.queueIndex) {
             const newIndex = Math.min(index, queue.length - 1);
             return {
               ...s,
               queue,
+              originalQueue,
               queueIndex: newIndex,
               currentTrack: queue[newIndex],
               state: 'loading',
@@ -250,7 +284,7 @@ export const usePlayerStore = create<PlayerState>()(
               playRequestId: s.playRequestId + 1,
             };
           }
-          return { ...s, queue };
+          return { ...s, queue, originalQueue };
         }),
 
       moveItem: (from, to) =>
