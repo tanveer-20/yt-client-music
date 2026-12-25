@@ -16,6 +16,23 @@ interface Options {
   distance?: number;
   /** Elements a gesture may not start on, such as sliders or scrolling lists. */
   ignore?: string;
+  /**
+   * Take the gesture from the browser so it is not read as a scroll. Without
+   * this a downward drag inside a scrolling area cancels the pointer (the
+   * Android WebView pans instead). `down` is only claimed while the content
+   * under the finger is scrolled to the top.
+   */
+  claim?: { down?: boolean; sideways?: boolean };
+}
+
+/** True when something between [target] and [root] is scrolled down. */
+function scrolledAbove(target: EventTarget | null, root: HTMLElement): boolean {
+  let node = target instanceof Element ? target : null;
+  while (node && node !== root.parentElement) {
+    if (node.scrollTop > 0 && node.scrollHeight > node.clientHeight) return true;
+    node = node.parentElement;
+  }
+  return false;
 }
 
 const FLICK = 0.45; // px per ms: a quick flick counts even when short
@@ -25,7 +42,7 @@ const FLICK = 0.45; // px per ms: a quick flick counts even when short
  * text selection work as before. A click right after a swipe is swallowed,
  * so a swipe on a button does not also press it.
  */
-export function useSwipe<T extends HTMLElement>(handlers: SwipeHandlers, { distance = 70, ignore }: Options = {}) {
+export function useSwipe<T extends HTMLElement>(handlers: SwipeHandlers, { distance = 70, ignore, claim }: Options = {}) {
   // A callback ref, so gestures attach whenever the element appears.
   const [el, setEl] = useState<T | null>(null);
   const latest = useRef(handlers);
@@ -35,6 +52,7 @@ export function useSwipe<T extends HTMLElement>(handlers: SwipeHandlers, { dista
     if (!el) return;
     let start: { x: number; y: number; t: number; id: number } | null = null;
     let swiped = false;
+    let claimed: boolean | null = null;
 
     const down = (event: PointerEvent) => {
       if (event.pointerType !== 'touch' || start) return;
@@ -44,6 +62,7 @@ export function useSwipe<T extends HTMLElement>(handlers: SwipeHandlers, { dista
       if (event.clientX < 24 || event.clientX > window.innerWidth - 24) return;
       start = { x: event.clientX, y: event.clientY, t: event.timeStamp, id: event.pointerId };
       swiped = false;
+      claimed = null;
     };
 
     const move = (event: PointerEvent) => {
@@ -84,6 +103,28 @@ export function useSwipe<T extends HTMLElement>(handlers: SwipeHandlers, { dista
       latest.current.onCancel?.();
     };
 
+    // Touch events are the only ones that can stop the browser's own pan;
+    // the first move decides for the whole gesture.
+    const touchMove = (event: TouchEvent) => {
+      if (!claim || !start) return;
+      if (claimed === true) {
+        if (event.cancelable) event.preventDefault();
+        return;
+      }
+      if (claimed === false) return;
+      const touch = event.touches[0];
+      if (!touch) return;
+      const dx = touch.clientX - start.x;
+      const dy = touch.clientY - start.y;
+      if (Math.hypot(dx, dy) < 3) return;
+      claimed =
+        Math.abs(dx) > Math.abs(dy)
+          ? Boolean(claim.sideways)
+          : dy > 0 && Boolean(claim.down) && !scrolledAbove(event.target, el);
+      if (claimed && event.cancelable) event.preventDefault();
+    };
+
+    if (claim) el.addEventListener('touchmove', touchMove, { passive: false });
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
@@ -93,8 +134,9 @@ export function useSwipe<T extends HTMLElement>(handlers: SwipeHandlers, { dista
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', up);
       el.removeEventListener('pointercancel', cancel);
+      if (claim) el.removeEventListener('touchmove', touchMove);
     };
-  }, [el, distance, ignore]);
+  }, [el, distance, ignore, claim?.down, claim?.sideways]);
 
   return [setEl, el] as const;
 }

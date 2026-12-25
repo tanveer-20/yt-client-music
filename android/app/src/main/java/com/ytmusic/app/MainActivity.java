@@ -35,7 +35,6 @@ public class MainActivity extends BridgeActivity {
             // The app draws its own pull and swipe motion, so the WebView's
             // stretch/glow overscroll would only fight the gestures.
             webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-            webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         }
     }
 

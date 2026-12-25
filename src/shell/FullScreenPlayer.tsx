@@ -98,7 +98,7 @@ export function FullScreenPlayer() {
       onRight: settleSheet,
       onUp: settleSheet,
     },
-    { distance: 110, ignore: 'input, .side-panel, .lyrics-scroll, a, .fs-art' }
+    { distance: 110, ignore: 'input, .side-panel, .lyrics-scroll, a, .fs-art', claim: { down: true } }
   );
 
   // Swipe the cover sideways for the next or previous song. It follows the
@@ -185,7 +185,7 @@ export function FullScreenPlayer() {
         settleSheet();
       },
     },
-    { distance: 60 }
+    { distance: 60, claim: { down: true, sideways: true } }
   );
   const setRoot = useCallback(
     (node: HTMLDivElement | null) => {

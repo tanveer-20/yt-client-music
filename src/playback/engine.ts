@@ -3,6 +3,7 @@ import { usePlayerStore } from '@/state/player';
 import { useSettingsStore } from '@/state/settings';
 import { fetchSuggestions } from '@/data/music/api';
 import { createMediaMetadata } from './mediaSession';
+import { isNative } from '@/lib/platform';
 import {
   cachedDirectUrl,
   directMode,
@@ -280,6 +281,7 @@ export class PlaybackEngine {
         '[playback] Direct stream unavailable; using the YouTube player:',
         error instanceof Error ? error.message : error
       );
+      nativeNotice(`Couldn't get the song's stream: ${errorText(error)}`);
       await this.startEmbed(track, token);
       return;
     }
@@ -307,6 +309,7 @@ export class PlaybackEngine {
       .catch((err: unknown) => {
         if (token !== this.loadToken) return;
         console.warn('Playback was blocked or failed:', err);
+        nativeNotice(`The player refused to start: ${errorText(err)}`);
         usePlayerStore.getState().setState('paused');
       });
   }
@@ -694,6 +697,10 @@ export class PlaybackEngine {
     if (!track) return;
 
     const attempts = this.retries.get(track.id) || 0;
+    const mediaError = this.deck(id).error;
+    nativeNotice(
+      `The stream failed to load (code ${mediaError?.code ?? '?'}${mediaError?.message ? `: ${mediaError.message}` : ''})`
+    );
     invalidateDirectUrl(track.id);
     if (attempts >= 2) {
       this.retries.delete(track.id);
@@ -835,4 +842,18 @@ export function getPlaybackEngine(): PlaybackEngine {
     singleton.init();
   }
   return singleton;
+}
+
+function errorText(error: unknown): string {
+  const text = error instanceof Error ? error.message : String(error);
+  return text.length > 140 ? `${text.slice(0, 140)}…` : text;
+}
+
+/**
+ * The Android app has no console to look at, so say on screen why a song
+ * did not play. The web app keeps its quieter fallbacks.
+ */
+function nativeNotice(text: string): void {
+  if (!isNative()) return;
+  useUIStore.getState().showNotice(text);
 }

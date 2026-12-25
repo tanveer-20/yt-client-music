@@ -144,6 +144,25 @@ async function resolveServerStream(videoId: string): Promise<CachedStream> {
   };
 }
 
+/** In-page resolution loads YouTube's player script first; never hang on it. */
+const IN_PAGE_TIMEOUT_MS = 20_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
+
 function pendingKey(source: DirectMode, videoId: string): string {
   return `${source}:${videoId}`;
 }
@@ -161,7 +180,7 @@ async function directStream(
 
   const request = (source === 'server'
     ? resolveServerStream(videoId)
-    : resolveDirectStream(videoId)
+    : withTimeout(resolveDirectStream(videoId), IN_PAGE_TIMEOUT_MS, 'In-app resolution timed out')
   )
     .then((stream) => {
       const entry: CachedStream = { url: stream.url, expiresAt: stream.expiresAt };
