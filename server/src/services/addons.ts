@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { isIP } from 'node:net';
 import { fileURLToPath } from 'node:url';
+import { fetchAudio } from '../utils/audioProxy.js';
 
 export interface AddonManifest {
   name: string;
@@ -58,7 +59,6 @@ export class AddonError extends Error {
 }
 
 const REQUEST_TIMEOUT_MS = 12_000;
-const STREAM_TIMEOUT_MS = 8_000;
 const SEARCH_TTL_MS = 5 * 60_000;
 const MAX_TRACKS_PER_ADDON = 100;
 const MAX_TOTAL_TRACKS = 300;
@@ -328,12 +328,9 @@ export async function resolveAddonStream(
   const streamPath = addon.manifest?.api?.stream || '/stream';
   const url = `${addon.base}${streamPath.startsWith('/') ? streamPath : `/${streamPath}`}/${encodeURIComponent(trackId)}`;
   try {
-    return await fetch(url, {
-      headers: {
-        Accept: '*/*',
-        ...(range ? { Range: range } : {}),
-      },
-      signal: AbortSignal.timeout(STREAM_TIMEOUT_MS),
+    return await fetchAudio(url, {
+      Accept: '*/*',
+      ...(range ? { Range: range } : {}),
     });
   } catch {
     throw new AddonError(502, 'The addon stream could not be reached.');

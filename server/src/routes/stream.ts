@@ -5,8 +5,8 @@
  */
 
 import { Router, type Request, type Response } from 'express';
-import { Readable } from 'node:stream';
 import { getStreamUrl } from '../services/youtube.js';
+import { fetchAudio, pipeAudio } from '../utils/audioProxy.js';
 import { streamCache } from '../utils/cache.js';
 
 const router = Router();
@@ -60,7 +60,7 @@ router.get('/:videoId', async (req: Request, res: Response): Promise<void> => {
     const proxyHeaders = buildProxyHeaders(req, streamInfo);
 
     // Fetch the audio stream from YouTube
-    let upstream = await fetch(streamInfo.url, { headers: proxyHeaders });
+    let upstream = await fetchAudio(streamInfo.url, proxyHeaders);
 
     if (!upstream.ok && upstream.status !== 206) {
       // Stream URL might have expired, clear cache and retry once
@@ -77,7 +77,7 @@ router.get('/:videoId', async (req: Request, res: Response): Promise<void> => {
       streamCache.set(cacheKey, streamInfo, 4 * 60 * 60 * 1000);
 
       const retryProxyHeaders = buildProxyHeaders(req, streamInfo);
-      upstream = await fetch(streamInfo.url, { headers: retryProxyHeaders });
+      upstream = await fetchAudio(streamInfo.url, retryProxyHeaders);
 
       if (!upstream.ok && upstream.status !== 206) {
         res.status(502).json({ error: 'Failed to fetch audio stream' });
@@ -125,13 +125,7 @@ function sendStream(req: Request, upstream: globalThis.Response, contentType: st
     return;
   }
 
-  // Use Node Readable.fromWeb for automatic backpressure management
-  const nodeStream = Readable.fromWeb(upstream.body as any);
-  nodeStream.pipe(res);
-
-  res.on('close', () => {
-    nodeStream.destroy();
-  });
+  pipeAudio(upstream.body, res);
 }
 
 export default router;

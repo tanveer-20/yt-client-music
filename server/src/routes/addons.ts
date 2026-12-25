@@ -24,6 +24,7 @@ import {
   updateAddon,
   validateBaseUrl,
 } from '../services/addons.js';
+import { pipeAudio } from '../utils/audioProxy.js';
 
 const router = Router();
 
@@ -118,9 +119,7 @@ router.get('/stream/:addonId/:trackId', async (req: Request, res: Response): Pro
       res.end();
       return;
     }
-    const nodeStream = await import('node:stream').then(({ Readable }) => Readable.fromWeb(upstream.body as never));
-    nodeStream.pipe(res);
-    res.on('close', () => nodeStream.destroy());
+    pipeAudio(upstream.body, res);
   } catch (error) {
     if (!res.headersSent) sendError(res, error);
   }
