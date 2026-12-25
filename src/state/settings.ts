@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 export type Quality = 'high' | 'medium';
-export type Theme = 'system' | 'light' | 'dark';
+/** "black" is the dark theme on a pure black page, for OLED screens. */
+export type Theme = 'system' | 'light' | 'dark' | 'black';
 
 interface SettingsState {
   serverUrl: string;

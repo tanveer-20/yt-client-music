@@ -181,7 +181,7 @@
 .genre-tile[data-genre='latin'] { --g1: #e0542f; --g2: #7a1d2e; }
 .genre-tile[data-genre='kpop'] { --g1: #5b5ce0; --g2: #a0308f; }
 .genre-tile[data-genre='country'] { --g1: #9a7a2c; --g2: #3e4a1c; }
-.genre-tile[data-genre='metal'] { --g1: #4a4a52; --g2: #101012; }
+.genre-tile[data-genre='metal'] { --g1: #55555e; --g2: #1c1c20; }
 
 @media (max-width: 767px) {
   .search-bar {

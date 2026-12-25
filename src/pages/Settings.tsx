@@ -147,6 +147,7 @@ export default function SettingsPage() {
     { id: 'system', label: 'System' },
     { id: 'light', label: 'Light' },
     { id: 'dark', label: 'Dark' },
+    { id: 'black', label: 'Black' },
   ];
 
   return (
@@ -217,7 +218,7 @@ export default function SettingsPage() {
       </Group>
 
       <Group title="Appearance">
-        <Row label="Theme" help="Follow your device, or keep Rem light or dark." wraps>
+        <Row label="Theme" help="Follow your device, or keep Rem light or dark. Black puts the dark theme on a pure black page, which saves power on OLED screens." wraps>
           <SegmentedControl label="Theme" options={themes} value={settings.theme} onChange={settings.setTheme} />
         </Row>
       </Group>

@@ -235,6 +235,27 @@
   --page-tint: #1c1c20;
 }
 
+/* Black: the dark theme on a pure black page for OLED screens. Surfaces
+   step up from black by brightness, so cards, menus and the floating
+   controls stay visible. */
+:root[data-theme='dark'][data-black='true'] {
+  --pageBG: #000000;
+  --pageBG-rgb: 0, 0, 0;
+  --roomBG: #000000;
+  --opaqueShelfBG: #141416;
+  --elevatedBG: #222226;
+  --footerBg: #141416;
+  --genericJoeColor: #1f1f23;
+  --systemGray6: #161619;
+  --systemHeaderMaterial: #000000e6;
+  --systemStandardThinMaterial: #000000b3;
+  --systemStandardThickMaterial: #000000e0;
+  --glassMaterialBackground: #1e1e22d9;
+  --page-tint: #141416;
+  --shadow-float: inset 0 0 0 1px #ffffff1f, 0 10px 34px #000000;
+  --shadow-popover: inset 0 0 0 1px #ffffff1f, 0 16px 48px #000000;
+}
+
 @media (prefers-contrast: more) {
   :root:not([data-theme='dark']) {
     --glassMaterialBackground: #f4f4f6;
