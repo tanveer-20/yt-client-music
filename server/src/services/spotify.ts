@@ -6,6 +6,7 @@
  * and are never written to disk or logs.
  */
 
+import { pickMatch } from './song-match.js';
 import { searchTracks, type Track as YouTubeTrack } from './youtube.js';
 
 const TOKEN_URL =
@@ -17,7 +18,6 @@ const IMPORT_TTL_MS = 30 * 60_000;
 const MAX_PLAYLIST_TRACKS = 500;
 const DEFAULT_IMPORT_LIMIT = 50;
 const MAX_IMPORT_LIMIT = 200;
-const MATCH_WINDOW_SECONDS = 10;
 const SEARCH_CONCURRENCY = 3;
 
 const PLAYLIST_FIELDS = [
@@ -442,29 +442,6 @@ export async function getSpotifyPlaylist(input: string): Promise<SpotifyPlaylist
 
 // ─── Import / matching ───────────────────────────────────────
 
-function pickBestMatch(
-  results: YouTubeTrack[],
-  sourceDuration: number
-): YouTubeTrack | null {
-  if (!results.length) return null;
-  if (!sourceDuration || sourceDuration <= 0) return results[0];
-
-  let best: YouTubeTrack | null = null;
-  let bestDelta = Number.POSITIVE_INFINITY;
-
-  for (const result of results) {
-    if (!result.duration || result.duration <= 0) continue;
-    const delta = Math.abs(result.duration - sourceDuration);
-    // Strict < keeps the first result on a tie.
-    if (delta <= MATCH_WINDOW_SECONDS && delta < bestDelta) {
-      best = result;
-      bestDelta = delta;
-    }
-  }
-
-  return best ?? results[0];
-}
-
 async function mapWithConcurrency<T, R>(
   items: T[],
   concurrency: number,
@@ -531,12 +508,12 @@ export async function importSpotifyPlaylist(
       let results: YouTubeTrack[] = [];
 
       try {
-        results = await searchTracks(query, 5);
+        results = await searchTracks(query, 10);
       } catch {
         results = [];
       }
 
-      const best = pickBestMatch(results, source.duration);
+      const best = pickMatch(source, results);
       const matched: MatchedTrack | null = best
         ? { ...best, ...(source.album ? { album: source.album } : {}) }
         : null;

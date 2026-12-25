@@ -8,6 +8,7 @@
 
 import Innertube from 'youtubei.js';
 import { Cache } from '../utils/cache.js';
+import { isSameSong } from './song-match.js';
 
 // ─── Domain types (mirror src/types/index.ts) ───────────────
 
@@ -181,33 +182,75 @@ function nodeId(node: Record<string, unknown>): string {
   return typeof direct === 'string' ? direct : '';
 }
 
-function mapTrack(item: Record<string, any>, fallbackArtist = ''): Track | null {
+interface Credit {
+  name: string;
+  channelId?: string;
+}
+
+const CREDITED_TYPES = new Set(['song', 'video', 'album']);
+const CREDIT_SEPARATOR = /^\s*(?:[,&]|and)?\s*$/;
+/** Column parts that are not a name: "Album", "2021", "3:45", "1.2B views". */
+const NOT_A_CREDIT =
+  /^(?:song|video|album|single|ep|\d{4}|\d+(?::\d\d)+|[\d.,]+[KMB]? (?:views?|plays?|likes?))$/i;
+
+/**
+ * Who a song, video or album is by.
+ *
+ * youtubei.js files this under a different field for each kind of item
+ * (`artists` for songs, `authors` for videos, only the first `author` for
+ * albums) and skips artists without a channel. List rows are therefore read
+ * from their credit column: "Album • Artist A & Artist B • 2021".
+ */
+function creditsOf(item: Record<string, any>): Credit[] {
+  const parts: Credit[][] = [[]];
+  if (CREDITED_TYPES.has(item.item_type)) {
+    for (const run of item.flex_columns?.[1]?.title?.runs ?? []) {
+      const name = text(run).trim();
+      const browseId = text(run.endpoint?.payload?.browseId);
+      if (name === '•') parts.push([]);
+      else if (browseId.startsWith('UC')) parts.at(-1)?.push({ name, channelId: browseId });
+      else if (!browseId && !CREDIT_SEPARATOR.test(name) && !NOT_A_CREDIT.test(name)) {
+        parts.at(-1)?.push({ name });
+      }
+    }
+  }
+
+  const column =
+    parts.find((part) => part.some((credit) => credit.channelId)) ??
+    parts.find((part) => part.length > 0);
+  const listed = [item.artists, item.authors].find((list) => Array.isArray(list) && list.length);
+  const author = typeof item.author === 'string' ? { name: item.author } : item.author;
+
+  return (
+    column ??
+    (listed ?? [author]).map((entry: { name?: unknown; channel_id?: unknown } | undefined) => ({
+      name: text(entry?.name),
+      channelId: text(entry?.channel_id) || undefined,
+    }))
+  )
+    .map((credit: Credit) => ({ ...credit, name: cleanArtist(credit.name) }))
+    .filter((credit: Credit) => credit.name);
+}
+
+export function mapTrack(item: Record<string, any>, fallbackArtist = ''): Track | null {
   const id = nodeId(item);
   const title = cleanTitle(
     text(item.title) || text(item.name) || text(item.flex_columns?.[0]?.title)
   );
   if (!id || !title) return null;
 
-  const artists = Array.isArray(item.artists)
-    ? item.artists
-        .map((artist: { name?: string }) => artist?.name)
-        .filter((name: unknown): name is string => typeof name === 'string' && Boolean(name))
-    : [];
-  const artistNames =
-    artists.length > 0
-      ? artists.join(', ')
-      : text(item.author?.name) || fallbackArtist || 'Unknown Artist';
+  const credits = creditsOf(item);
 
   return {
     id,
     title,
-    artist: cleanArtist(artistNames),
+    artist:
+      credits.map((credit) => credit.name).join(', ') ||
+      cleanArtist(fallbackArtist) ||
+      'Unknown Artist',
     album: text(item.album?.name) || undefined,
     albumId: typeof item.album?.id === 'string' ? item.album.id : undefined,
-    artistId:
-      (typeof item.artists?.[0]?.channel_id === 'string' && item.artists[0].channel_id) ||
-      (typeof item.author?.channel_id === 'string' && item.author.channel_id) ||
-      undefined,
+    artistId: credits.find((credit) => credit.channelId)?.channelId,
     thumbnail: thumbList(item),
     duration: typeof item.duration?.seconds === 'number' ? item.duration.seconds : 0,
     year: text(item.year) || undefined,
@@ -224,18 +267,15 @@ function kindFor(item: Record<string, any>, fallback: MediaKind): MediaKind {
   return fallback;
 }
 
-function mapMedia(item: Record<string, any>, fallbackKind: MediaKind = 'album'): MediaItem | null {
+export function mapMedia(item: Record<string, any>, fallbackKind: MediaKind = 'album'): MediaItem | null {
   const id = nodeId(item);
   const title = text(item.title) || text(item.name) || text(item.flex_columns?.[0]?.title);
   if (!id || !title) return null;
   const kind = kindFor(item, fallbackKind);
 
-  const artistNames = Array.isArray(item.artists)
-    ? item.artists
-        .map((artist: { name?: string }) => artist?.name)
-        .filter((name: unknown): name is string => typeof name === 'string' && Boolean(name))
-        .join(', ')
-    : '';
+  const artistNames = creditsOf(item)
+    .map((credit) => credit.name)
+    .join(', ');
 
   const subtitle =
     text(item.subtitle) ||
@@ -579,6 +619,75 @@ export async function getPlaylist(id: string): Promise<PlaylistDetail> {
 
   catalogCache.set(key, detail, 15 * 60 * 1000);
   return detail;
+}
+
+// ─── Similar songs ───────────────────────────────────────────
+
+const MAX_SUGGESTIONS = 25;
+
+/** Radio queue to suggestions: without the playing song or any song twice. */
+export function similarTracks(queue: Track[], videoId: string): Track[] {
+  const playing = queue.find((track) => track.id === videoId);
+  const picked: Track[] = [];
+  for (const track of queue) {
+    // The same song also turns up under another id (its video, another release).
+    const seen = [...(playing ? [playing] : []), ...picked];
+    if (track.id === videoId || seen.some((t) => t.id === track.id || isSameSong(t, track))) continue;
+    picked.push(track);
+    if (picked.length === MAX_SUGGESTIONS) break;
+  }
+  return picked;
+}
+
+/** More songs by the same artist, found without YouTube's watch endpoints. */
+async function sameArtistQueue(videoId: string): Promise<Track[]> {
+  const watchUrl = encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`);
+  const response = await fetch(`https://www.youtube.com/oembed?url=${watchUrl}&format=json`, {
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) return [];
+  const video = (await response.json()) as { title?: string; author_name?: string };
+  const artist = cleanArtist(video.author_name || '');
+  if (!artist) return [];
+
+  const yt = await getClient();
+  const songs = (await yt.music.search(artist, { type: 'song' })).songs?.contents ?? [];
+  return [
+    { id: videoId, title: cleanTitle(video.title || ''), artist, thumbnail: '', duration: 0 },
+    ...songs
+      .map((item) => mapTrack(item as unknown as Record<string, any>))
+      .filter((track): track is Track => Boolean(track)),
+  ];
+}
+
+/**
+ * Songs to play after this one: YouTube Music's radio for it. Best effort, so
+ * an empty list means none could be found.
+ */
+export async function getSuggestions(videoId: string): Promise<Track[]> {
+  try {
+    const yt = await getClient();
+    const panel = await yt.music.getUpNext(videoId, true);
+    const queue = (panel?.contents ?? [])
+      .map((node) => {
+        const item = node as unknown as Record<string, any>;
+        return mapTrack(item.type === 'PlaylistPanelVideoWrapper' ? item.primary ?? {} : item);
+      })
+      .filter((track): track is Track => Boolean(track));
+    const similar = similarTracks(queue, videoId);
+    if (similar.length) return similar;
+  } catch (error) {
+    // YouTube refuses watch requests from some datacenter IPs, and a few
+    // uploads have no radio.
+    console.warn(`Radio failed for ${videoId}, using the artist's songs:`, error);
+  }
+
+  try {
+    return similarTracks(await sameArtistQueue(videoId), videoId);
+  } catch (error) {
+    console.warn(`No similar songs for ${videoId}:`, error);
+    return [];
+  }
 }
 
 // ─── Lyrics ──────────────────────────────────────────────────

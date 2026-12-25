@@ -5,7 +5,8 @@
  */
 
 import { Router, type Request, type Response } from 'express';
-import { getTrackInfo, getSuggestions } from '../services/youtube.js';
+import { getSuggestions } from '../services/catalog.js';
+import { getTrackInfo } from '../services/youtube.js';
 import { infoCache } from '../utils/cache.js';
 
 const router = Router();
@@ -61,7 +62,8 @@ router.get('/suggestions/:videoId', async (req: Request, res: Response): Promise
     console.log(`  ↳ Fetching suggestions for: ${videoId}`);
     const suggestions = await getSuggestions(videoId);
     const response = { results: suggestions, videoId };
-    infoCache.set(cacheKey, response);
+    // An empty list means YouTube did not answer; ask again next time.
+    if (suggestions.length) infoCache.set(cacheKey, response);
 
     res.json(response);
   } catch (err) {

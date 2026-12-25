@@ -5,6 +5,8 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import Innertube, { Log, type Types } from 'youtubei.js';
+import { Cache } from '../utils/cache.js';
+import { StreamSession } from './stream-session.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -220,11 +222,14 @@ async function searchYouTubeMusicFast(query: string, limit = 10): Promise<Track[
             r.overlay?.musicItemThumbnailOverlayRenderer?.content?.musicPlayButtonRenderer?.playNavigationEndpoint?.watchEndpoint?.videoId;
           const title = r.flexColumns?.[0]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.[0]?.text;
           const runs = r.flexColumns?.[1]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs || [];
+          // The column reads "Artist & Artist • Album • 3:45"; artists link to a channel.
+          const linked = runs.filter((x: any) =>
+            x.navigationEndpoint?.browseEndpoint?.browseId?.startsWith('UC')
+          );
           const artist =
-            runs
-              .map((x: any) => x.text)
-              .filter((t: string) => t && t !== ' • ' && !t.includes(':') && t !== 'Song' && t !== 'Album' && t !== 'Video')
-              .join(', ') || 'Unknown Artist';
+            (linked.length
+              ? linked.map((x: any) => x.text).join(', ')
+              : runs.find((x: any) => !/^(?: • |Song|Video)$/.test(x.text))?.text) || 'Unknown Artist';
 
           const durationRun = runs.find((x: any) => /^\d+:\d+$/.test(x.text));
           const thumbs = r.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails;
@@ -417,21 +422,15 @@ export interface StreamResult {
 // datacenter IPs), with in-process JS deciphering. yt-dlp is the fallback for
 // networks where InnerTube player requests are refused.
 
-let streamClientPromise: Promise<Innertube> | null = null;
+const streamSession = new StreamSession(() =>
+  Innertube.create({ lang: 'en', location: 'US', retrieve_player: true })
+);
 
-function getStreamClient(): Promise<Innertube> {
-  if (!streamClientPromise) {
-    streamClientPromise = Innertube.create({
-      lang: 'en',
-      location: 'US',
-      retrieve_player: true,
-    }).catch((error) => {
-      streamClientPromise = null;
-      throw error;
-    });
-  }
-  return streamClientPromise;
-}
+/** New sessions one request may try. Each takes about a second to open. */
+const MAX_FRESH_SESSIONS = 3;
+
+/** Videos refused by that many new sessions: the video is at fault, not the session. */
+const refusedVideos = new Cache<true>(10 * 60 * 1000);
 
 // YouTube bot-checks the /player endpoint per client and per IP. Datacenter IPs
 // (Render/Railway/etc.) get 403 from the default WEB client, but other clients
@@ -451,8 +450,49 @@ const STREAM_CLIENTS: Array<Types.InnerTubeClient> = [
   'YTMUSIC',
 ];
 
+/**
+ * True when googlevideo refuses to play a URL it just issued. The probe has to
+ * be the open-ended request a player makes: a refused session still gets small
+ * ranges of the same URL.
+ */
+async function isRefused(url: string): Promise<boolean> {
+  try {
+    const response = await fetch(url, {
+      headers: { Range: 'bytes=0-' },
+      signal: AbortSignal.timeout(5000),
+    });
+    await response.body?.cancel();
+    return response.status === 403;
+  } catch {
+    // A network failure says nothing about the session.
+    return false;
+  }
+}
+
+/**
+ * Resolve through InnerTube, moving to a new session when the current one is
+ * refused. Unavailable and private videos fail in `resolveWithSession`, before
+ * there is a URL to be refused, so they never cost a session.
+ */
 async function getStreamUrlViaInnertube(videoId: string): Promise<StreamResult> {
-  const yt = await getStreamClient();
+  let yt = await streamSession.get();
+
+  for (let fresh = 0; ; fresh += 1) {
+    const stream = await resolveWithSession(yt, videoId);
+    if (!(await isRefused(stream.url))) {
+      refusedVideos.delete(videoId);
+      return stream;
+    }
+
+    if (fresh === MAX_FRESH_SESSIONS) refusedVideos.set(videoId, true);
+    const next = refusedVideos.has(videoId) ? null : await streamSession.replace(yt);
+    if (!next) throw new Error('YouTube refused the audio for this session (403)');
+    console.warn(`[stream] ${videoId} was refused (403); retrying with a new YouTube session`);
+    yt = next;
+  }
+}
+
+async function resolveWithSession(yt: Innertube, videoId: string): Promise<StreamResult> {
   let lastError: unknown = null;
   // YouTube's player endpoint is usually refused (403) for *every* client from
   // a blocked IP. Two consecutive 403s mean the IP is blocked, so the remaining
@@ -599,46 +639,6 @@ async function getStreamUrlViaYtDlp(videoId: string): Promise<StreamResult> {
 }
 
 /**
- * Get suggested/related tracks for a video.
- */
-export async function getSuggestions(videoId: string): Promise<Track[]> {
-  try {
-    // Use yt-dlp to extract related videos from the watch page
-    const stdout = await runYtDlp([
-      `https://www.youtube.com/watch?v=${videoId}`,
-      '--flat-playlist',
-      '--dump-json',
-      '--no-download',
-      '--no-warnings',
-      '--extractor-args', 'youtube:player_skip=webpage',
-    ]);
-
-    if (!stdout) return [];
-
-    const tracks: Track[] = [];
-    const lines = stdout.split('\n').filter(Boolean);
-
-    for (const line of lines) {
-      try {
-        const data = JSON.parse(line) as Record<string, unknown>;
-        const track = parseTrack(data);
-        // Skip the original video
-        if (track.id && track.id !== videoId) {
-          tracks.push(track);
-        }
-      } catch {
-        // Skip malformed lines
-      }
-    }
-
-    return tracks.slice(0, 10);
-  } catch {
-    // Suggestions are best-effort
-    return [];
-  }
-}
-
-/**
  * Check if yt-dlp is installed and accessible.
  */
 export async function checkYtDlp(): Promise<{ installed: boolean; version?: string }> {
@@ -669,7 +669,7 @@ export async function diagnosePlayer(
     error?: string;
   }>
 > {
-  const yt = await getStreamClient();
+  const yt = await streamSession.get();
   const report = [];
 
   for (const client of clients) {
