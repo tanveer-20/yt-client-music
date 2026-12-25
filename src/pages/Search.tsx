@@ -14,6 +14,7 @@ import { ListSkeleton } from '@/components/common/Skeletons';
 import type { MediaItem } from '@/types';
 import { usePlayerStore } from '@/state/player';
 import { itemTrack } from '@/components/music/Lockups';
+import { readSearchHistory, writeSearchHistory } from '@/library/searchHistory';
 
 function TopResult({ item }: { item: MediaItem }) {
   const navigate = useNavigate();
@@ -58,25 +59,9 @@ function TopResult({ item }: { item: MediaItem }) {
   );
 }
 
-const HISTORY_KEY = 'rem-search-history';
 const HISTORY_LIMIT = 8;
-
-function readHistory(): string[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-    return Array.isArray(raw) ? raw.filter((item): item is string => typeof item === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeHistory(items: string[]): void {
-  try {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(items));
-  } catch {
-    /* storage unavailable */
-  }
-}
+const readHistory = readSearchHistory;
+const writeHistory = writeSearchHistory;
 
 function SearchIdle({ onPick }: { onPick: (query: string) => void }) {
   const recent = useLibraryStore((s) => s.recent);

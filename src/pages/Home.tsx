@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { homeQuery } from '@/data/music/queries';
+import { homeQuery, picksQuery } from '@/data/music/queries';
+import { mergePicks, pickItem, pickSeeds } from '@/library/picks';
+import { readSearchHistory } from '@/library/searchHistory';
 import { NowStage } from '@/components/music/NowStage';
 import { ShelfView } from '@/components/music/ShelfView';
 import { ShelfSkeleton } from '@/components/common/Skeletons';
@@ -8,6 +10,7 @@ import { EmptyState, ErrorState } from '@/components/common/States';
 import { checkHealth } from '@/data/music/api';
 import { usePlayerStore } from '@/state/player';
 import { useLibraryStore } from '@/state/library';
+import { useMemo } from 'react';
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -23,6 +26,16 @@ export default function HomePage() {
   const hasSong = playing || played;
   const { data, isLoading, isError, error, refetch } = useQuery(homeQuery());
 
+  // Your own picks lead when there is history to go on; without any, Home is
+  // YouTube Music's feed alone, as before.
+  const recent = useLibraryStore((s) => s.recent);
+  const liked = useLibraryStore((s) => s.liked);
+  const seeds = useMemo(() => pickSeeds(readSearchHistory(), recent, liked), [recent, liked]);
+  const exclude = useMemo(() => recent.slice(0, 20).map((track) => track.id), [recent]);
+  const picks = useQuery(picksQuery(seeds));
+  const picked = useMemo(() => (picks.data ? mergePicks(picks.data, exclude) : []), [picks.data, exclude]);
+  const pickShelf = picked.length >= 4 ? { title: 'Picked for you', items: picked.map(pickItem) } : null;
+
   return (
     <div className="page">
       {hasSong ? (
@@ -30,6 +43,8 @@ export default function HomePage() {
       ) : (
         <h1 className="page-title">{greeting()}</h1>
       )}
+
+      {pickShelf ? <ShelfView shelf={pickShelf} /> : picks.isLoading && seeds.length > 0 ? <ShelfSkeleton /> : null}
 
       {isLoading ? (
         <>

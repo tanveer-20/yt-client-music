@@ -1,5 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
+import type { Track } from '@/types';
 import {
+  fetchSuggestions,
   fetchAlbum,
   fetchArtist,
   fetchHome,
@@ -12,6 +14,34 @@ export const homeQuery = () =>
     queryKey: ['home'],
     queryFn: ({ signal }) => fetchHome(signal),
     staleTime: 10 * 60 * 1000,
+  });
+
+/**
+ * Candidates for "Picked for you": for each seed, its best song and that
+ * song's radio. A seed that fails gives an empty list; the shelf is simply
+ * smaller. Merge them with mergePicks.
+ */
+export const picksQuery = (seeds: string[]) =>
+  queryOptions({
+    queryKey: ['picks', seeds],
+    enabled: seeds.length > 0,
+    staleTime: 30 * 60 * 1000,
+    queryFn: async ({ signal }) => {
+      const lists = await Promise.all(
+        seeds.map(async (seed): Promise<Track[]> => {
+          try {
+            const results = await searchMusic(seed, signal);
+            const best = results.songs[0];
+            if (!best) return [];
+            const radio = await fetchSuggestions(best.id);
+            return [best, ...radio];
+          } catch {
+            return [];
+          }
+        })
+      );
+      return lists;
+    },
   });
 
 export const searchQuery = (query: string) =>
