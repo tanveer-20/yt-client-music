@@ -1,52 +1,125 @@
 import { Link } from 'react-router-dom';
-import { Cloud, MessageCircle, Package, Puzzle, Users } from 'lucide-react';
+import { CheckCircle2, Circle, Cloud, MessageCircle, Package, Puzzle, Users } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useExtension } from '@/bridge/useExtension';
 import { useIntegrationsStore } from '@/state/integrations';
+import { useAddonsStore } from '@/state/addons';
+import { usePartyStore } from '@/party/session';
+
+interface Service {
+  to: string;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  /** True when connected or in use; null when there is nothing to connect. */
+  on: boolean | null;
+  /** The state in words; null when it is not known yet. */
+  state: string | null;
+  /** The one thing to do here. */
+  action: string;
+}
 
 export default function IntegrationsPage() {
   const extension = useExtension();
   const spotify = useIntegrationsStore((s) => s.spotifyConnected);
+  const spotifyAnonymous = useIntegrationsStore((s) => s.spotifyAnonymous);
   const discord = useIntegrationsStore((s) => s.discordConnected);
+  const discordName = useIntegrationsStore((s) => s.discordStatus?.username ?? null);
+  const partyStatus = usePartyStore((s) => s.status);
+  const addonsLoaded = useAddonsStore((s) => s.loaded);
+  const addonCount = useAddonsStore((s) => s.addons.length);
 
-  const cards = [
-    { to: '/spotify', title: 'Spotify', description: 'Import playlists and match them to YouTube Music.', icon: Cloud, status: spotify },
-    { to: '/discord', title: 'Discord', description: 'Publish listening as rich presence.', icon: MessageCircle, status: discord },
-    { to: '/listen-together', title: 'Listen together', description: 'Host a synced party room.', icon: Users, status: false },
-    { to: '/extension', title: 'Companion extension', description: 'Direct audio and signed-in features.', icon: Puzzle, status: extension.status === 'present' },
-    { to: '/addons', title: 'Add-ons', description: 'Extra music sources installed from a manifest URL.', icon: Package, status: null },
+  const inParty = partyStatus === 'connected' || partyStatus === 'reconnecting';
+  const extensionOn = extension.status === 'present';
+  const extensionState = extensionOn
+    ? 'Installed'
+    : extension.status === 'missing'
+      ? 'Not installed'
+      : 'Checking…';
+
+  const services: Service[] = [
+    {
+      to: '/spotify',
+      title: 'Spotify',
+      description: 'Import playlists and match them to YouTube Music.',
+      icon: Cloud,
+      on: spotify,
+      state: spotify ? (spotifyAnonymous ? 'Connected without an account' : 'Connected') : 'Not connected',
+      action: spotify ? 'Manage' : 'Connect',
+    },
+    {
+      to: '/discord',
+      title: 'Discord',
+      description: 'Show what you are listening to on your profile.',
+      icon: MessageCircle,
+      on: discord,
+      state: discord ? (discordName ? `Connected as ${discordName}` : 'Connected') : 'Not connected',
+      action: discord ? 'Manage' : 'Connect',
+    },
+    {
+      to: '/listen-together',
+      title: 'Listen together',
+      description: 'Play the same songs in sync with friends.',
+      icon: Users,
+      on: inParty,
+      state: inParty ? 'In a party' : 'Not in a party',
+      action: inParty ? 'Open' : 'Start',
+    },
+    {
+      to: '/extension',
+      title: 'Companion extension',
+      description: 'Play audio straight from YouTube in this browser.',
+      icon: Puzzle,
+      on: extensionOn,
+      state: extensionState,
+      action: extensionOn ? 'Manage' : 'Set up',
+    },
+    {
+      to: '/addons',
+      title: 'Add-ons',
+      description: 'Extra music sources installed from a web address.',
+      icon: Package,
+      on: null,
+      state: addonsLoaded ? (addonCount ? `${addonCount} installed` : 'None installed') : null,
+      action: 'Manage',
+    },
   ];
 
   return (
-    <div className="page max-w-[860px]">
-      <header className="mb-5">
+    <div className="page narrow-page connections-page">
+      <header>
         <h1 className="page-title">Connections</h1>
-        <p className="t-callout t-secondary mt-1">Connect Rem to other services and devices.</p>
+        <p className="page-lede">Connect Rem to other services and devices.</p>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        {cards.map((card) => (
-          <Link
-            key={card.to}
-            to={card.to}
-            className="surface p-5 transition-colors hover:bg-[var(--tracklistHoverColor)]"
-          >
-            <div className="row gap-2">
-              <card.icon size={18} className="text-[var(--keyColor)]" />
-              <h2 className="t-title-2">{card.title}</h2>
-            </div>
-            <p className="t-callout t-secondary mt-2">{card.description}</p>
-            {card.status !== null && <span
-              className="t-caption mt-3 inline-block rounded-full px-2.5 py-1"
-              style={{
-                background: card.status ? 'color-mix(in srgb, var(--systemGreen) 18%, transparent)' : 'var(--segmentedControlBG)',
-                color: card.status ? 'var(--systemGreen)' : 'var(--systemSecondary)',
-              }}
-            >
-              {card.status ? 'Connected' : 'Not connected'}
-            </span>}
-          </Link>
-        ))}
-      </div>
+      <section className="group" aria-label="Services">
+        <ul className="surface service-list" role="list">
+          {services.map((service) => (
+            <li key={service.to}>
+              <Link to={service.to} className="service-row">
+                <span className="service-icon" aria-hidden="true">
+                  <service.icon size={20} />
+                </span>
+                <span className="service-text">
+                  <span className="service-name">{service.title}</span>
+                  <span className="service-purpose">{service.description}</span>
+                  {service.state && (
+                    <span className="service-status" data-tone={service.on ? 'on' : 'off'}>
+                      {service.on ? (
+                        <CheckCircle2 size={14} aria-hidden="true" />
+                      ) : service.on === false ? (
+                        <Circle size={14} aria-hidden="true" />
+                      ) : null}
+                      {service.state}
+                    </span>
+                  )}
+                </span>
+                <span className="secondary-btn service-go">{service.action}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

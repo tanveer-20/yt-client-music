@@ -4,7 +4,7 @@ import { Clock3, Heart, ListMusic, Play, Plus, Shuffle } from 'lucide-react';
 import { useLocalPlaylists } from '@/library/store';
 import { useLibraryStore } from '@/state/library';
 import { usePlayerStore } from '@/state/player';
-import { LocalPlaylistList } from '@/components/music/LocalPlaylistList';
+import { LocalPlaylistGrid } from '@/components/music/LocalPlaylistGrid';
 import { NewPlaylistDialog, playlistPath } from '@/components/music/PlaylistDialogs';
 import { TrackList } from '@/components/music/TrackList';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
@@ -17,6 +17,9 @@ type Tab = 'playlists' | 'liked' | 'recent' | 'all';
 
 /** Songs shown per list on the All tab. */
 const PREVIEW_SONGS = 6;
+
+/** Playlist covers shown on the All tab: fills two, three, four or six columns evenly. */
+const PREVIEW_PLAYLISTS = 12;
 
 function TrackSection({
   title,
@@ -82,8 +85,9 @@ function TrackSection({
   );
 }
 
-function PlaylistSection() {
+function PlaylistSection({ allPath }: { allPath?: string }) {
   const playlists = useLocalPlaylists((s) => s.playlists);
+  const shortened = Boolean(allPath) && playlists.length > PREVIEW_PLAYLISTS;
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
   const icon = <ListMusic size={30} />;
@@ -97,7 +101,14 @@ function PlaylistSection() {
         </button>
       </div>
       {playlists.length > 0 ? (
-        <LocalPlaylistList playlists={playlists} />
+        <>
+          <LocalPlaylistGrid playlists={shortened ? playlists.slice(0, PREVIEW_PLAYLISTS) : playlists} />
+          {shortened && (
+            <Link to={allPath!} className="secondary-btn mt-5">
+              See all {playlists.length} playlists
+            </Link>
+          )}
+        </>
       ) : (
         <EmptyState
           icon={icon}
@@ -150,7 +161,9 @@ export default function LibraryPage() {
       </header>
 
       <div className="flex flex-col gap-10">
-        {(tab === 'all' || tab === 'playlists') && <PlaylistSection />}
+        {(tab === 'all' || tab === 'playlists') && (
+          <PlaylistSection allPath={tab === 'all' ? '/library?tab=playlists' : undefined} />
+        )}
 
         {(tab === 'all' || tab === 'liked') && (
           <TrackSection

@@ -258,4 +258,12 @@
   initial-value: #ff7a6b;
 }
 
-:root,
+:root {
+  transition: --keyColor var(--duration-accent) var(--ease-out-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    transition: none;
+  }
+}

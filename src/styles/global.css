@@ -6,6 +6,10 @@
 @import './pages/search.css';
 @import './pages/settings.css';
 @import './pages/replay.css';
+@import './pages/together.css';
+@import './pages/connections.css';
+@import './pages/library.css';
+@import './pages/skeletons.css';
 
 * {
   box-sizing: border-box;
@@ -1163,23 +1167,8 @@ input[type='range'].slider::-moz-range-thumb {
 
 /* ── Nerd stats ─────────────────────────────────────────── */
 
-.kv {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--labelDivider);
-  font: var(--callout);
-}
 
-.kv span:first-child {
-  color: var(--systemSecondary);
-}
 
-.kv span:last-child {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
 
 /* ── Extras ─────────────────────────────────────────────── */
 

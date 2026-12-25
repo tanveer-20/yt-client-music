@@ -1,0 +1,418 @@
+/* ── Connections, service pages and Not found ──────────────
+ * Connections is one list of services: icon, purpose, state in words and one
+ * button. Spotify, Discord, Extension and Add-ons share one layout: title, the
+ * state surface, then steps or controls, then the privacy note. These pages
+ * reuse the grouped-list classes from settings.css.
+ */
+
+.connections-page code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--systemQuinary);
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+
+/* The service's icon on a tile. */
+.service-icon {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-control);
+  background: var(--systemQuinary);
+  color: var(--keyColor);
+}
+
+/* When on, a check sits on the tile, so the state never rests on colour. */
+.service-icon-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--opaqueShelfBG);
+  border-radius: 50%;
+  background: var(--systemGreen);
+  color: var(--opaqueShelfBG);
+}
+
+/* ── Connections list ───────────────────────────────────── */
+
+.service-list {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+}
+
+.service-list > li {
+  position: relative;
+}
+
+/* A thin divider between rows only, starting under the text. */
+.service-list > li + li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 72px;
+  right: 14px;
+  height: 1px;
+  background: var(--labelDivider);
+}
+
+.service-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 80px;
+  padding: 14px;
+  border-radius: var(--radius-artwork-medium);
+  color: inherit;
+  text-decoration: none;
+  transition: background var(--global-transition);
+}
+
+.service-row:hover {
+  background: var(--tracklistHoverColor);
+}
+
+.service-row:focus-visible {
+  outline-offset: -2px;
+}
+
+.service-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.service-name {
+  font: var(--body-emphasized);
+}
+
+.service-purpose {
+  font: var(--footnote);
+  color: var(--systemSecondary);
+}
+
+.service-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font: var(--callout-medium);
+  color: var(--systemSecondary);
+}
+
+.service-status[data-tone='on'] {
+  color: var(--systemPrimary);
+}
+
+.service-status[data-tone='on'] svg {
+  color: var(--systemGreen);
+}
+
+/* Looks like a button; the whole row is the link. */
+.service-go {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 8px 18px;
+  font: var(--callout-emphasized);
+}
+
+.service-row:hover .service-go {
+  background: var(--systemQuaternary);
+}
+
+/* ── State surface on service pages ─────────────────────── */
+
+.service-state .service-state-row {
+  gap: 12px 16px;
+  min-height: 80px;
+}
+
+.service-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.service-alert {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.service-alert-text {
+  flex: 1 1 16ch;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.service-alert .secondary-btn {
+  margin-left: auto;
+}
+
+/* A heading with buttons on the same line. */
+.group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+
+.group-head .group-title {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.group-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.group-lede {
+  margin: 0 0 12px;
+  padding-inline: 4px;
+  font: var(--callout);
+  color: var(--systemSecondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Steps ──────────────────────────────────────────────── */
+
+.steps {
+  margin: 0;
+  padding: 4px 20px;
+  list-style: none;
+  counter-reset: step;
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 0;
+  font: var(--callout);
+  counter-increment: step;
+}
+
+.step + .step {
+  border-top: 1px solid var(--labelDivider);
+}
+
+.step::before {
+  content: counter(step);
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--systemQuinary);
+  font: var(--callout-emphasized);
+  color: var(--systemPrimary);
+}
+
+.step > span {
+  min-width: 0;
+  padding-top: 1px;
+  overflow-wrap: anywhere;
+}
+
+.step strong {
+  font-weight: 650;
+}
+
+/* ── Privacy note ───────────────────────────────────────── */
+
+.privacy-note .group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.privacy-note .group-title svg {
+  color: var(--systemSecondary);
+}
+
+.privacy-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-inline: 4px;
+  max-width: 62ch;
+  font: var(--callout);
+  color: var(--systemSecondary);
+}
+
+.privacy-body p {
+  margin: 0;
+}
+
+/* ── Spotify import ─────────────────────────────────────── */
+
+.import-field .import-limit {
+  flex: 0 0 auto;
+  padding-right: 10px;
+}
+
+/* ── Add-ons ────────────────────────────────────────────── */
+
+.addon-row {
+  gap: 10px;
+}
+
+.addon-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.addon-head .switch {
+  margin-top: 4px;
+}
+
+.addon-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.addon-name {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.addon-status {
+  font: var(--subhead-emphasized);
+  color: var(--systemRed);
+}
+
+.addon-status[data-status='ready'] {
+  color: var(--systemGreen);
+}
+
+.addon-status[data-status='unreachable'] {
+  color: var(--systemSecondary);
+}
+
+.addon-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 2px;
+  font: var(--footnote);
+  color: var(--systemSecondary);
+}
+
+.addon-base {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.addon-row[aria-disabled='true'] .addon-name {
+  color: var(--systemSecondary);
+}
+
+.addon-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-left: -4px;
+}
+
+.addon-tools .icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Risky action last, pushed to the far end. */
+.addon-remove {
+  margin-left: auto;
+  min-height: 40px;
+  padding: 8px 16px;
+  font: var(--callout-emphasized);
+}
+
+.addon-results {
+  margin-top: 16px;
+}
+
+/* ── Not found ──────────────────────────────────────────── */
+
+.not-found-page {
+  padding-top: calc(var(--page-top) + 48px);
+}
+
+.not-found-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+/* ── Phones ─────────────────────────────────────────────── */
+
+@media (max-width: 767px) {
+  .service-go,
+  .addon-remove {
+    min-height: 44px;
+  }
+
+  .service-list > li + li::before {
+    left: 70px;
+  }
+
+  .steps {
+    padding-inline: 16px;
+  }
+
+  /* Buttons that change the state sit on their own line under it. */
+  .service-actions {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .not-found-page {
+    padding-top: calc(var(--page-top) + 16px);
+  }
+
+  .not-found-actions > * {
+    flex: 1 1 auto;
+  }
+}
+
+/* Very narrow: the row's button moves under the text. */
+@media (max-width: 420px) {
+  .service-row {
+    flex-wrap: wrap;
+  }
+
+  .service-go {
+    margin-left: 58px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .service-row,
+  .service-go {
+    transition: none;
+  }
+}

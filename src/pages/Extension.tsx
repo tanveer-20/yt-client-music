@@ -1,95 +1,98 @@
-import { Download, Puzzle, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Puzzle, RefreshCw } from 'lucide-react';
 import { useExtension } from '@/bridge/useExtension';
-import { LoadingState } from '@/components/common/States';
+import { PrivacyNote, ServiceState } from '@/components/common/ServicePage';
 
 export default function ExtensionPage() {
   const { status, version, lastCheckedAt, recheck } = useExtension();
+  const checking = status === 'checking';
+  const present = status === 'present';
+  const checkedAt = lastCheckedAt ? `Checked at ${new Date(lastCheckedAt).toLocaleTimeString()}.` : null;
 
   return (
-    <div className="page max-w-[760px]">
-      <header className="mb-5">
+    <div className="page narrow-page connections-page">
+      <header>
         <h1 className="page-title">Companion extension</h1>
-        <p className="t-callout t-secondary mt-1">
-          A small MV3 extension adds the browser headers and CORS response headers YouTube expects,
-          enabling direct audio playback in Chromium and Firefox.
+        <p className="page-lede">
+          A small browser extension that lets Rem play audio straight from YouTube. It works in
+          Chromium browsers and Firefox, and is faster than playing without it.
         </p>
       </header>
 
-      <section className="surface p-5">
-        <div className="row gap-2 mb-3">
-          <Puzzle size={17} className="text-[var(--keyColor)]" />
-          <h2 className="t-title-3" style={{ fontWeight: 700 }}>Status</h2>
-        </div>
-        {status === 'checking' ? (
-          <LoadingState label="Checking for Rem Companion" />
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="t-body-em" style={{ color: status === 'present' ? 'var(--systemGreen)' : 'var(--systemOrange)' }}>
-                {status === 'present' ? 'Installed and detected' : 'Not detected'}
-              </div>
-              <div className="t-footnote t-secondary mt-1">
-                {version ? `Version ${version}` : 'Install or reload the extension to connect it.'}
-                {lastCheckedAt ? ` · checked ${new Date(lastCheckedAt).toLocaleTimeString()}` : ''}
-              </div>
-            </div>
+      <ServiceState
+        title="Extension status"
+        icon={<Puzzle size={20} />}
+        tone={checking ? 'busy' : present ? 'on' : 'off'}
+        label={checking ? 'Checking for Rem Companion' : present ? 'Installed and detected' : 'Not detected'}
+        detail={
+          checking ? undefined : (
+            <>
+              {version ? `Version ${version}.` : 'Install or reload the extension to connect it.'}
+              {checkedAt && ` ${checkedAt}`}
+            </>
+          )
+        }
+        action={
+          checking ? undefined : (
             <button type="button" className="secondary-btn" onClick={recheck}>
-              <RefreshCw size={14} /> Recheck
+              <RefreshCw size={16} /> Recheck
             </button>
-          </div>
-        )}
-      </section>
+          )
+        }
+      />
 
-      <section className="surface p-5 mt-4">
-        <div className="row gap-2 mb-3">
-          <Download size={17} />
-          <h2 className="t-title-3" style={{ fontWeight: 700 }}>Install</h2>
-        </div>
-        <ol className="t-callout t-secondary list-decimal pl-5 flex flex-col gap-2">
-          <li>
-            Chrome / Edge: open <code>chrome://extensions</code>, enable Developer mode, choose “Load
-            unpacked”, and select the <code>extension/</code> folder in this repository.
+      <section className="group">
+        <h2 className="group-title">Install</h2>
+        <ol className="surface steps" role="list">
+          <li className="step">
+            <span>
+              Edge, Brave and other Chromium browsers: open <code>chrome://extensions</code>, turn on
+              Developer mode, choose “Load unpacked” and select the <code>extension/</code> folder in
+              this repository.
+            </span>
           </li>
-          <li>
-            Firefox desktop: run <code>node extension/build-firefox.mjs</code>, then open{' '}
-            <code>about:debugging#/runtime/this-firefox</code>, choose “Load Temporary Add-on”, and
-            select <code>extension/dist/firefox/manifest.json</code>.
+          <li className="step">
+            <span>
+              Firefox on a computer: run <code>node extension/build-firefox.mjs</code>, open{' '}
+              <code>about:debugging#/runtime/this-firefox</code>, choose “Load Temporary Add-on” and
+              select <code>extension/dist/firefox/manifest.json</code>.
+            </span>
           </li>
-          <li>
-            Firefox Android: install the signed Firefox XPI via{' '}
-            <strong>Settings → About Firefox</strong> (tap the logo five times), then{' '}
-            <strong>Settings → Install extension from file</strong>. See{' '}
-            <code>extension/README.md</code> for the one-time signing steps.
+          <li className="step">
+            <span>
+              Firefox on Android: install the signed Firefox extension file (.xpi) from{' '}
+              <strong>Settings → About Firefox</strong> (tap the logo five times), then{' '}
+              <strong>Settings → Install extension from file</strong>. The one-time signing steps
+              are in <code>extension/README.md</code>.
+            </span>
           </li>
-          <li>
-            After updating the Chrome extension files, click <strong>Reload</strong> on{' '}
-            <code>chrome://extensions</code> so the new rules and permissions take effect.
+          <li className="step">
+            <span>
+              After you update the extension files, press <strong>Reload</strong> on{' '}
+              <code>chrome://extensions</code> so the new rules and permissions take effect.
+            </span>
           </li>
-          <li>Reload Rem, then press Recheck above.</li>
+          <li className="step">
+            <span>Reload Rem, then press Recheck above.</span>
+          </li>
         </ol>
-        <p className="t-footnote t-secondary mt-3">
-          Firefox needs the separate Firefox build (140+ desktop, 142+ Android). Chrome/Edge and
-          Firefox share the same bridge and header rules.
+        <p className="group-note">
+          Firefox needs its own build: version 140 or later on a computer, 142 or later on Android.
+          Both builds share the same bridge and header rules.
         </p>
       </section>
 
-      <section className="surface p-5 mt-4">
-        <div className="row gap-2 mb-2">
-          <ShieldCheck size={17} className="text-[var(--systemGreen)]" />
-          <h2 className="t-title-3" style={{ fontWeight: 700 }}>What it enables</h2>
-        </div>
-        <p className="t-callout t-secondary">
-          It rewrites Origin/Referer on YouTube requests, exposes CORS response headers, and lets
-          Rem ask YouTube for audio from your own IP. Audio bytes go straight from Google to this
-          tab; nothing is proxied through your PC or the cloud server.
+      <PrivacyNote title="What it changes">
+        <p>
+          It rewrites the Origin and Referer headers on YouTube requests, exposes CORS response
+          headers, and lets Rem ask YouTube for audio from your own IP address. Audio goes straight
+          from YouTube to this tab; nothing passes through your PC or the cloud server.
         </p>
-        <p className="t-footnote mt-3" style={{ color: 'var(--systemOrange)' }}>
-          The extension is optional. Without it, Rem tries the cloud resolver and then plays
-          through YouTube's own embedded player, so audio still comes from your IP. Direct
-          playback is faster and keeps crossfade available; the embedded player has no crossfade
+        <p>
+          The extension is optional. Without it, Rem tries the cloud resolver and then YouTube’s own
+          embedded player, so audio still comes from your IP address. That player has no crossfade
           and may pause when the screen locks.
         </p>
-      </section>
+      </PrivacyNote>
     </div>
   );
 }

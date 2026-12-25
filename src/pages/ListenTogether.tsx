@@ -1,11 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Copy, LogOut, Pause, Play, Radio, SkipBack, SkipForward, Users } from 'lucide-react';
+import { AlertCircle, Copy, ListMusic, LogIn, LogOut, Pause, Play, Radio, SkipBack, SkipForward, Users } from 'lucide-react';
 import { useParty } from '@/party/useParty';
 import { usePlayerStore } from '@/state/player';
 import { Artwork } from '@/components/common/Artwork';
-import { EmptyState, ErrorState } from '@/components/common/States';
+import { EmptyState } from '@/components/common/States';
+import { StageLight } from '@/components/music/Stage';
 import { formatTime } from '@/lib/format';
+
+/** One or two letters for a listener's avatar. */
+function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return '?';
+  const letters = words.length > 1 ? words[0][0] + words[words.length - 1][0] : words[0].slice(0, 2);
+  return letters.toUpperCase();
+}
 
 export default function ListenTogetherPage() {
   const [params] = useSearchParams();
@@ -65,156 +74,231 @@ export default function ListenTogetherPage() {
   const isHost = party.role === 'host';
   const hostName = party.members.find((member) => member.role === 'host')?.name || party.welcome?.room.hostName;
   const player = usePlayerStore.getState();
+  const canJoin = Boolean(code.trim()) && busy !== 'join';
+  const upNext = party.queue.slice(Math.max(0, party.queueIndex + 1), party.queueIndex + 6);
 
   return (
-    <div className="page max-w-[760px]">
-      <header className="mb-5">
+    <div className="page narrow-page">
+      <header>
         <h1 className="page-title">Listen together</h1>
-        <p className="t-callout t-secondary mt-1">
+        <p className="page-lede">
           Host a room, share the invite, and everyone hears the same music in sync.
         </p>
       </header>
 
       {party.status === 'idle' || party.status === 'closed' ? (
         <>
-          {party.closedReason && <ErrorState message={party.closedReason} />}
-          {formError && <ErrorState message={formError} />}
+          {party.closedReason && (
+            <p className="surface inline-alert" role="alert">
+              <AlertCircle size={18} /> {party.closedReason}
+            </p>
+          )}
+          {formError && (
+            <p className="surface inline-alert" role="alert">
+              <AlertCircle size={18} /> {formError}
+            </p>
+          )}
 
-          <section className="surface p-5">
-            <div className="row gap-2 mb-3">
-              <Radio size={17} className="text-[var(--keyColor)]" />
-              <h2 className="t-title-3" style={{ fontWeight: 700 }}>Start or join</h2>
-            </div>
-            <label className="block mb-3">
-              <span className="t-body-em">Your name</span>
-              <input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="Alex"
-                className="mt-2 w-full field"
-                aria-label="Your name"
-              />
-            </label>
+          <label className="party-name">
+            <span className="setting-label">Your name</span>
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Alex"
+              className="field"
+              autoComplete="nickname"
+              aria-label="Your name"
+            />
+            <span className="setting-help">Everyone in the party sees this name.</span>
+          </label>
 
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <button type="button" className="primary-btn" onClick={() => void host()} disabled={busy === 'host'}>
-                <Radio size={14} /> {busy === 'host' ? 'Creating…' : 'Host a room'}
+          <div className="party-choices">
+            <section className="surface party-choice" aria-labelledby="party-start-title">
+              <span className="party-choice-icon" aria-hidden="true">
+                <Radio size={22} />
+              </span>
+              <h2 id="party-start-title" className="party-choice-title">
+                Start a party
+              </h2>
+              <p className="party-choice-text">
+                Host a room on this device, then open the invite on another phone or computer.
+              </p>
+              <button
+                type="button"
+                className="primary-btn party-choice-action"
+                onClick={() => void host()}
+                disabled={busy === 'host'}
+              >
+                <Radio size={16} /> {busy === 'host' ? 'Creating…' : 'Host a room'}
               </button>
-            </div>
+            </section>
 
-            <div className="mt-5 border-t border-[var(--labelDivider)] pt-4">
-              <label className="block">
-                <span className="t-body-em">Room code</span>
-                <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                  <input
-                    value={code}
-                    onChange={(event) => setCode(event.target.value.toUpperCase())}
-                    placeholder="ABCDE6"
-                    className="grow field tracking-[0.2em]"
-                    aria-label="Room code"
-                  />
-                  <button
-                    type="button"
-                    className="secondary-btn"
-                    disabled={!code.trim() || busy === 'join'}
-                    onClick={() => void join(code.trim(), name.trim())}
-                  >
-                    {busy === 'join' ? 'Joining…' : 'Join'}
-                  </button>
-                </div>
-              </label>
-            </div>
-          </section>
-
-          <EmptyState
-            icon={<Users size={28} />}
-            title="Nothing playing together yet"
-            description="Host a room on this device, then open the invite on another phone or computer."
-          />
+            <form
+              className="surface party-choice"
+              aria-labelledby="party-join-title"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (canJoin) void join(code.trim(), name.trim());
+              }}
+            >
+              <span className="party-choice-icon" aria-hidden="true">
+                <LogIn size={22} />
+              </span>
+              <h2 id="party-join-title" className="party-choice-title">
+                Join with a code
+              </h2>
+              <p className="party-choice-text">Type the code from the host’s invite, then press Enter.</p>
+              <input
+                value={code}
+                onChange={(event) => setCode(event.target.value.toUpperCase())}
+                placeholder="ABCDE6"
+                className="field party-code-field"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                enterKeyHint="go"
+                aria-label="Room code"
+              />
+              <button type="submit" className="secondary-btn party-choice-action" disabled={!canJoin}>
+                {busy === 'join' ? 'Joining…' : 'Join'}
+              </button>
+            </form>
+          </div>
         </>
       ) : (
         <>
-          <section className="surface p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="t-caption t-secondary ">
-                  {party.welcome?.room.name || 'Rem room'}
-                </div>
-                <div className="t-title-1 mt-1 tracking-[0.18em]">
-                  {party.welcome?.room.code || code}
-                </div>
-                <div className="t-footnote t-secondary mt-1">
-                  Host: {hostName || 'Host'} · {party.members.length} listening
-                </div>
-              </div>
-              <div className="row gap-2">
-                <button type="button" className="secondary-btn" onClick={() => void copyInvite()}>
-                  <Copy size={14} /> {copied ? 'Copied' : 'Copy invite'}
-                </button>
-                <button type="button" className="secondary-btn" onClick={party.leave}>
-                  <LogOut size={14} /> Leave
-                </button>
-              </div>
+          <section className="surface party-head" aria-label="Party">
+            <div className="party-head-main">
+              <span className="party-room-name">{party.welcome?.room.name || 'Rem room'}</span>
+              <span className="party-code">{party.welcome?.room.code || code}</span>
+              <span className="party-facts">
+                <span>Hosted by {hostName || 'Host'}</span>
+                <span>{party.members.length} listening</span>
+              </span>
             </div>
-            <p className="t-footnote mt-3" style={{ color: party.status === 'connected' ? 'var(--systemGreen)' : 'var(--systemOrange)' }}>
-              {party.status === 'connected'
-                ? `Connected${party.latency ? ` · ${party.latency} ms` : ''}`
-                : party.status === 'connecting'
-                  ? 'Connecting…'
-                  : 'Reconnecting…'}
-              {party.role ? ` · ${party.role === 'host' ? 'Host' : 'Guest'}` : ''}
+            <div className="party-head-actions">
+              <button type="button" className="secondary-btn" onClick={() => void copyInvite()}>
+                <Copy size={16} /> {copied ? 'Copied' : 'Copy invite'}
+              </button>
+              <button type="button" className="secondary-btn" onClick={party.leave}>
+                <LogOut size={16} /> Leave
+              </button>
+            </div>
+            <p className="party-status" data-tone={party.status === 'connected' ? 'ok' : 'wait'}>
+              <span className="party-status-dot" aria-hidden="true" />
+              <span>
+                {party.status === 'connected'
+                  ? 'Connected'
+                  : party.status === 'connecting'
+                    ? 'Connecting…'
+                    : 'Reconnecting…'}
+              </span>
+              {party.status === 'connected' && party.latency ? (
+                <span className="tabular">{party.latency} ms</span>
+              ) : null}
+              {party.role ? <span>{party.role === 'host' ? 'You are the host' : 'You are a guest'}</span> : null}
             </p>
             {party.activity && (
-              <p className="t-footnote t-secondary mt-1" role="status">{party.activity}</p>
+              <p className="party-activity" role="status">
+                {party.activity}
+              </p>
             )}
           </section>
 
           {!isHost && playback?.playing && !party.listening && (
-            <button
-              type="button"
-              className="primary-btn mt-4 w-full justify-center py-3"
-              onClick={party.startListening}
-            >
+            <button type="button" className="primary-btn party-listen" onClick={party.startListening}>
               Tap to join audio
             </button>
           )}
 
+          <section className="party-section" aria-labelledby="party-members-title">
+            <div className="shelf-head">
+              <h2 id="party-members-title" className="shelf-title">
+                Members
+              </h2>
+            </div>
+            {party.members.length ? (
+              <ul className="party-members">
+                {party.members.map((member) => (
+                  <li
+                    key={member.id}
+                    className="party-member"
+                    style={{ '--member-colour': member.colour } as CSSProperties}
+                  >
+                    <span className="party-avatar" aria-hidden="true">
+                      {initials(member.name)}
+                    </span>
+                    <span className="party-member-name">{member.name}</span>
+                    <span className="party-member-role">{member.role === 'host' ? 'Host' : 'Guest'}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                icon={<Users size={28} />}
+                title="No members"
+                description="Share the invite link to add listeners."
+              />
+            )}
+          </section>
+
           {playback && (
-            <section className="surface p-5 mt-5">
-              <div className="flex items-center gap-4">
-                <div className="h-[68px] w-[68px] shrink-0 overflow-hidden rounded-lg bg-[var(--genericJoeColor)]">
-                  <Artwork src={playback.artwork} alt={playback.title} size={160} />
+            <section className="party-stage" aria-labelledby="party-song-title">
+              <StageLight src={playback.artwork} />
+              <div className="party-stage-inner">
+                <div className="party-stage-art">
+                  <Artwork src={playback.artwork} videoId={playback.trackId} alt={playback.title} size={320} />
                 </div>
-                <div className="min-w-0">
-                  <div className="t-title-2 truncate">{playback.title}</div>
-                  <div className="t-callout t-secondary truncate">{playback.artist}</div>
-                  <div className="t-caption t-tertiary mt-1 tabular">
-                    {formatTime(progress || playback.position)} · {formatTime(duration || playback.duration)}
-                  </div>
+                <div className="party-stage-meta">
+                  <span className="party-stage-label">
+                    {playback.playing ? 'Playing for everyone' : 'Paused for everyone'}
+                  </span>
+                  <h2 id="party-song-title" className="party-stage-title">
+                    {playback.title}
+                  </h2>
+                  <span className="party-stage-artist">{playback.artist}</span>
+                  <span className="party-stage-time">
+                    <span>{formatTime(progress || playback.position)}</span>
+                    <span>of</span>
+                    <span>{formatTime(duration || playback.duration)}</span>
+                  </span>
                 </div>
               </div>
+
               {isHost && party.request && (
-                <p className="t-callout mt-3" role="status">{party.request} asked you to resume the music.</p>
+                <p className="party-stage-note" role="status">
+                  {party.request} asked you to resume the music.
+                </p>
               )}
               {isHost && (
-                <div className="row justify-center gap-1 mt-4">
+                <div className="party-controls">
                   <button type="button" className="player-btn" onClick={() => player.previous()} aria-label="Previous">
-                    <SkipBack size={19} fill="currentColor" strokeWidth={0} />
+                    <SkipBack size={20} fill="currentColor" strokeWidth={0} />
                   </button>
-                  <button type="button" className="player-btn play" onClick={() => player.play()} aria-label="Play">
+                  <button
+                    type="button"
+                    className={playback.playing ? 'player-btn' : 'player-btn play'}
+                    onClick={() => player.play()}
+                    aria-label="Play"
+                  >
                     <Play size={20} fill="currentColor" strokeWidth={0} />
                   </button>
-                  <button type="button" className="player-btn play" onClick={() => player.pause()} aria-label="Pause">
+                  <button
+                    type="button"
+                    className={playback.playing ? 'player-btn play' : 'player-btn'}
+                    onClick={() => player.pause()}
+                    aria-label="Pause"
+                  >
                     <Pause size={20} fill="currentColor" strokeWidth={0} />
                   </button>
                   <button type="button" className="player-btn" onClick={() => player.next()} aria-label="Next">
-                    <SkipForward size={19} fill="currentColor" strokeWidth={0} />
+                    <SkipForward size={20} fill="currentColor" strokeWidth={0} />
                   </button>
                 </div>
               )}
               {!isHost && (
-                <div className="flex flex-wrap items-center justify-between gap-3 mt-3">
-                  <p className="t-callout t-secondary">
+                <div className="party-guest-line">
+                  <p className="party-stage-note">
                     {playback.playing ? 'Playback is controlled by the host.' : 'The host paused the music.'}
                   </p>
                   {!playback.playing && (
@@ -224,7 +308,7 @@ export default function ListenTogetherPage() {
                       onClick={party.askToPlay}
                       disabled={party.status !== 'connected'}
                     >
-                      <Play size={14} /> Ask to resume
+                      <Play size={16} /> Ask to resume
                     </button>
                   )}
                 </div>
@@ -232,55 +316,48 @@ export default function ListenTogetherPage() {
             </section>
           )}
 
-          <section className="mt-5">
+          <section className="party-section" aria-labelledby="party-queue-title">
             <div className="shelf-head">
-              <h2 className="shelf-title">Members</h2>
-            </div>
-            {party.members.length ? (
-              <div className="flex flex-wrap gap-2">
-                {party.members.map((member) => (
-                  <span
-                    key={member.id}
-                    className="rounded-full px-3 py-1.5 t-callout-em"
-                    style={{
-                      background: 'var(--segmentedControlBG)',
-                      color: member.role === 'host' ? 'var(--keyColor)' : 'var(--systemPrimary)',
-                    }}
-                  >
-                    {member.name}
-                    {member.role === 'host' ? ' · host' : ''}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <EmptyState title="No members" description="Share the invite link to add listeners." />
-            )}
-          </section>
-
-          <section className="mt-5">
-            <div className="shelf-head">
-              <h2 className="shelf-title">Up next</h2>
+              <h2 id="party-queue-title" className="shelf-title">
+                Up next
+              </h2>
             </div>
             {party.queue.length ? (
-              <div className="flex flex-col gap-2">
-                {party.queue.slice(Math.max(0, party.queueIndex + 1), party.queueIndex + 6).map((track) => (
-                  <div key={track.id} className="track-row" style={{ minHeight: 48 }}>
-                    <span className="track-art" style={{ width: 36, height: 36, flexBasis: 36 }}>
-                      <Artwork src={track.thumbnail} alt="" size={96} />
-                    </span>
-                    <span className="track-main">
-                      <span className="track-title">{track.title}</span>
-                      <span className="track-artist">{track.artist}</span>
-                    </span>
-                    <span className="track-duration">{formatTime(track.duration)}</span>
-                  </div>
-                ))}
-              </div>
+              upNext.length ? (
+                <ol className="tracklist party-queue">
+                  {upNext.map((track, offset) => (
+                    <li key={track.id} className="track-row">
+                      <span className="track-index">{offset + 1}</span>
+                      <span className="track-art">
+                        <Artwork src={track.thumbnail} videoId={track.id} alt="" size={96} />
+                      </span>
+                      <span className="track-main">
+                        <span className="track-title">{track.title}</span>
+                        <span className="track-artist">{track.artist}</span>
+                      </span>
+                      <span className="track-duration">{formatTime(track.duration)}</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="party-queue-end">This is the last song in the party queue.</p>
+              )
             ) : (
               <EmptyState
-                icon={<Link to="/" className="primary-btn" />}
+                icon={<ListMusic size={28} />}
                 title="The party queue is empty"
-                description="As host, play an album or playlist and the queue appears here."
+                description={
+                  isHost
+                    ? 'As host, play an album or playlist and the queue appears here.'
+                    : 'When the host plays an album or playlist, it appears here.'
+                }
+                action={
+                  isHost ? (
+                    <Link to="/" className="secondary-btn">
+                      Find music
+                    </Link>
+                  ) : undefined
+                }
               />
             )}
           </section>

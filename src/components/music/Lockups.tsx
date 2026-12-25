@@ -32,9 +32,11 @@ interface LockupProps {
   eager?: boolean;
   /** Opens this path instead of the item's own page or playing it. */
   to?: string;
+  /** Accessible name, when the title alone does not say what a click does. */
+  label?: string;
 }
 
-export function Lockup({ item, eager, to }: LockupProps) {
+export function Lockup({ item, eager, to, label }: LockupProps) {
   const navigate = useNavigate();
   const playTrack = usePlayerStore((s) => s.playTrack);
   const isPlayable = item.kind === 'track' || item.kind === 'video';
@@ -50,6 +52,7 @@ export function Lockup({ item, eager, to }: LockupProps) {
       type="button"
       className="lockup group"
       onClick={open}
+      aria-label={label}
       title={item.title}
     >
       <div className={`lockup-art ${item.round ? 'round' : ''}`}>

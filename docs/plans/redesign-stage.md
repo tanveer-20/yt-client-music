@@ -18,19 +18,27 @@ Branch: `redesign-stage`. `main` deploys to production, so do not merge or push 
 
 ### What is left
 
-- [ ] **Start here:** Replay, Account, Settings, nerd stats
-- [ ] Listen together, Connections, Add-ons, Extension, Spotify, Discord, Not found
-- [ ] Use the shared `SegmentedControl` (`src/components/common/`) in Settings and Replay; make a shared switch
-- [ ] Library: show playlists as a grid of covers instead of rows
-- [ ] Remaining middle dots between facts (search for `·` in `src/pages`)
-- [ ] Remove unused code: `HomeSkeleton`; old header classes in `DetailSkeleton` (`detail-head`, `detail-art`) need the stage shape
-- [ ] Check 1440, 900, 390 and 320px in light and dark, 200% zoom, keyboard order, reduced motion
-- [ ] Rewrite `DESIGN.md` for Stage; it still describes an older look
-- [ ] `npx vitest run`, `npx tsc --noEmit -p .`, `npm run build`
+- [x] Replay, Account, Settings, nerd stats
+- [x] Listen together, Connections, Add-ons, Extension, Spotify, Discord, Not found
+- [x] Use the shared `SegmentedControl` (`src/components/common/`) in Settings and Replay; make a shared switch
+- [x] Library: show playlists as a grid of covers instead of rows
+- [x] Remaining middle dots between facts (search for `·` in `src/pages`)
+- [x] Remove unused code: `HomeSkeleton`; old header classes in `DetailSkeleton` (`detail-head`, `detail-art`) need the stage shape
+- [ ] **Start here:** Check 1440, 900, 390 and 320px in light and dark, 200% zoom, keyboard order, reduced motion. Every page is built; none of the pages from Replay on has been looked at in a browser yet.
+- [x] Rewrite `DESIGN.md` for Stage; it still describes an older look
+- [x] `npx vitest run`, `npx tsc --noEmit -p .`, `npm run build`
 
 ### Checked so far
 
-Type check clean, 220 of 220 unit tests pass and the production build works, all after the Library page was finished. Screens looked at on desktop, tablet and phone from saved replies, not with live YouTube. Not checked: the browser regression tests, light theme on most pages, 320px, zoom, Android, Safari, Firefox.
+Type check clean, 220 of 220 unit tests pass and the production build works, after every page was rebuilt. Not yet looked at in a browser: Replay, Account, Settings, Listen together (the in-party view needs a party server), Connections, Add-ons, Extension, Spotify, Discord, Not found and the Library cover grid. Also not checked: the browser regression tests, 320px, zoom, Android, Safari, Firefox.
+
+### Decisions to confirm with the owner
+
+- Listen together's party queue uses song-row styling, not `TrackList`: `TrackList` rows play the song on your own device, which would fight the party's sync for guests.
+- Listen together renamed some words the regression tests may look for: "Start or join" is now "Start a party" and "Join with a code"; "Host: X" is now "Hosted by X".
+- Not found keeps the button words "Go home" so its accessible name does not change.
+- Spotify's matched songs now use `TrackList`, so the Spotify title and artist under each song are gone.
+- Account does not yet have library back up and restore; that would be new behaviour, not a visual change.
 
 ### Good to know
 

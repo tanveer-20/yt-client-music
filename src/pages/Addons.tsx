@@ -1,17 +1,11 @@
 import { useEffect, useState } from 'react';
-import {
-  ArrowDown,
-  ArrowUp,
-  Package,
-  Plus,
-  RefreshCw,
-  Search,
-  Trash2,
-} from 'lucide-react';
+import { ArrowDown, ArrowUp, Package, Play, Plus, RefreshCw, Search, Trash2, XCircle } from 'lucide-react';
 import { useAddonsStore } from '@/state/addons';
 import { usePlayerStore } from '@/state/player';
 import { TrackList } from '@/components/music/TrackList';
-import { EmptyState, ErrorState, LoadingState } from '@/components/common/States';
+import { EmptyState, LoadingState } from '@/components/common/States';
+import { Switch } from '@/components/common/Switch';
+import { InlineError, PrivacyNote, ServiceState } from '@/components/common/ServicePage';
 import type { Addon, AddonTrack } from '@/data/addons/api';
 import type { Track } from '@/types';
 
@@ -29,17 +23,16 @@ function addonToTrack(item: AddonTrack): Track {
   };
 }
 
+const STATUS_WORDS: Record<Addon['status'], string> = {
+  ready: 'Ready',
+  unreachable: 'Unreachable',
+  error: 'Error',
+};
+
 function StatusBadge({ addon }: { addon: Addon }) {
-  const label = addon.status === 'ready' ? 'Ready' : addon.status === 'unreachable' ? 'Unreachable' : 'Error';
-  const colour =
-    addon.status === 'ready'
-      ? 'var(--systemGreen)'
-      : addon.status === 'unreachable'
-        ? 'var(--systemOrange)'
-        : 'var(--systemRed)';
   return (
-    <span className="t-caption" style={{ color: colour }}>
-      {label}
+    <span className="addon-status" data-status={addon.status}>
+      {STATUS_WORDS[addon.status] ?? 'Error'}
     </span>
   );
 }
@@ -99,139 +92,147 @@ export default function AddonsPage() {
   };
 
   const tracks = results.map(addonToTrack);
+  const firstLoad = loading && !loaded;
+  const enabledCount = addons.filter((addon) => addon.enabled).length;
 
   return (
-    <div className="page max-w-[860px]">
-      <header className="mb-5">
+    <div className="page narrow-page connections-page">
+      <header>
         <h1 className="page-title">Add-ons</h1>
-        <p className="t-callout t-secondary mt-1">
-          Add HTTP music sources. Rem searches enabled addons and proxies their audio so seeking and
-          Range requests keep working.
+        <p className="page-lede">
+          Add music sources that work over the web. Rem searches the add-ons you turn on and plays
+          their audio through its server, so seeking keeps working.
         </p>
       </header>
 
-      {error && <ErrorState message={error} onRetry={() => void load(true)} />}
+      {error && <InlineError message={error} onRetry={() => void load(true)} />}
 
-      <section className="surface p-5 mb-5">
-        <div className="row gap-2 mb-3">
-          <Package size={17} className="text-[var(--keyColor)]" />
-          <h2 className="t-title-3" style={{ fontWeight: 700 }}>Add an add-on</h2>
-        </div>
-        <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-2">
-          <div className="flex flex-col gap-2 sm:flex-row">
+      <ServiceState
+        title="Add-ons"
+        icon={<Package size={20} />}
+        tone={firstLoad ? 'busy' : enabledCount > 0 ? 'on' : 'off'}
+        label={
+          firstLoad
+            ? 'Loading add-ons'
+            : addons.length === 0
+              ? 'No add-ons yet'
+              : `${addons.length} installed`
+        }
+        detail={
+          firstLoad
+            ? undefined
+            : addons.length === 0
+              ? 'Add one with its web address below.'
+              : `${enabledCount} turned on.`
+        }
+      >
+        <form onSubmit={(event) => void submit(event)} className="setting-row stacked">
+          <span className="setting-label">Add an add-on</span>
+          <div className="setting-field">
             <input
               value={url}
               onChange={(event) => setUrl(event.target.value)}
               placeholder="https://example.com/addon"
               spellCheck={false}
               inputMode="url"
-              className="grow field"
+              className="field"
               aria-label="Addon base URL"
             />
             <button type="submit" className="primary-btn" disabled={busy === 'add'}>
-              <Plus size={14} /> {busy === 'add' ? 'Adding…' : 'Add'}
+              <Plus size={16} /> {busy === 'add' ? 'Adding…' : 'Add'}
             </button>
           </div>
-          {formError && <p className="t-footnote" style={{ color: 'var(--systemRed)' }}>{formError}</p>}
-          <p className="t-footnote t-secondary">
-            Rem reads <code>{'{base}/manifest.json'}</code>, searches <code>{'{base}/search?q='}</code>,
-            and streams <code>{'{base}/stream/{id}'}</code>. Never add an addon you do not trust.
-          </p>
+          {formError && (
+            <span className="status-line" data-tone="fail" role="alert">
+              <XCircle size={16} /> {formError}
+            </span>
+          )}
+          <span className="setting-help">
+            Rem reads <code>{'{base}/manifest.json'}</code>, searches <code>{'{base}/search?q='}</code>{' '}
+            and streams <code>{'{base}/stream/{id}'}</code>.
+          </span>
         </form>
-      </section>
+      </ServiceState>
 
-      <section className="mb-5">
-        <div className="shelf-head">
-          <h2 className="shelf-title">Installed add-ons</h2>
-        </div>
-        {loading && !loaded ? (
-          <LoadingState label="Loading add-ons" />
-        ) : addons.length === 0 ? (
+      <section className="group">
+        <h2 className="group-title">Installed add-ons</h2>
+        {firstLoad ? null : addons.length === 0 ? (
           <EmptyState
             icon={<Package size={28} />}
             title="No add-ons yet"
-            description="Add a base URL above to start using third-party music sources."
+            description="Add a web address above to start using music sources from other people."
           />
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="surface group-list">
             {addons.map((addon, index) => (
               <article
                 key={addon.id}
-                className="surface p-4"
+                className="setting-row stacked addon-row"
                 aria-disabled={!addon.enabled}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="row gap-2">
-                      <h3 className="t-body-em truncate">{addon.manifest?.name || addon.base}</h3>
+                <div className="addon-head">
+                  <div className="setting-text">
+                    <span className="addon-title">
+                      <h3 className="setting-label addon-name">{addon.manifest?.name || addon.base}</h3>
                       <StatusBadge addon={addon} />
-                    </div>
-                    <p className="t-footnote t-secondary mt-1">
+                    </span>
+                    <span className="setting-help">
                       {addon.manifest?.description || 'No description provided.'}
-                    </p>
-                    <p className="t-caption t-tertiary mt-1 truncate">
-                      {addon.manifest?.version ? `v${addon.manifest.version} · ` : ''}
-                      {addon.manifest?.author ? `${addon.manifest.author} · ` : ''}
-                      {addon.base}
-                    </p>
+                    </span>
+                    <span className="addon-meta">
+                      {addon.manifest?.version && <span>Version {addon.manifest.version}</span>}
+                      {addon.manifest?.author && <span>{addon.manifest.author}</span>}
+                      <span className="addon-base">{addon.base}</span>
+                    </span>
                     {addon.error && (
-                      <p className="t-footnote mt-1" style={{ color: 'var(--systemRed)' }}>
-                        {addon.error}
-                      </p>
+                      <span className="status-line" data-tone="fail">
+                        <XCircle size={16} /> {addon.error}
+                      </span>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={addon.enabled}
-                    aria-label={addon.enabled ? `Disable ${addon.id}` : `Enable ${addon.id}`}
-                    onClick={() => void runAction(addon.id, () => toggle(addon.id, !addon.enabled))}
-                    className="relative h-6 w-11 shrink-0 rounded-full transition-colors"
-                    style={{ background: addon.enabled ? 'var(--keyColor)' : 'var(--systemGray4)' }}
-                  >
-                    <span
-                      className="absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform"
-                      style={{ left: 2, transform: addon.enabled ? 'translateX(20px)' : 'none' }}
-                    />
-                  </button>
+                  <Switch
+                    label={addon.enabled ? `Disable ${addon.id}` : `Enable ${addon.id}`}
+                    checked={addon.enabled}
+                    onChange={(next) => void runAction(addon.id, () => toggle(addon.id, next))}
+                  />
                 </div>
 
-                <div className="row gap-1 mt-3">
+                <div className="addon-tools">
                   <button
                     type="button"
-                    className="icon-btn"
+                    className="icon-btn lg"
                     disabled={index === 0 || busy === addon.id}
                     aria-label={`Move ${addon.id} up`}
                     onClick={() => void runAction(addon.id, () => move(addon.id, -1))}
                   >
-                    <ArrowUp size={15} />
+                    <ArrowUp size={18} />
                   </button>
                   <button
                     type="button"
-                    className="icon-btn"
+                    className="icon-btn lg"
                     disabled={index === addons.length - 1 || busy === addon.id}
                     aria-label={`Move ${addon.id} down`}
                     onClick={() => void runAction(addon.id, () => move(addon.id, 1))}
                   >
-                    <ArrowDown size={15} />
+                    <ArrowDown size={18} />
                   </button>
                   <button
                     type="button"
-                    className="icon-btn"
+                    className="icon-btn lg"
                     disabled={busy === addon.id}
                     aria-label={`Refresh ${addon.id}`}
                     onClick={() => void runAction(addon.id, () => refresh(addon.id))}
                   >
-                    <RefreshCw size={15} />
+                    <RefreshCw size={18} />
                   </button>
                   <button
                     type="button"
-                    className="icon-btn"
+                    className="secondary-btn danger-btn addon-remove"
                     disabled={busy === addon.id}
                     aria-label={`Remove ${addon.id}`}
                     onClick={() => void runAction(addon.id, () => remove(addon.id))}
                   >
-                    <Trash2 size={15} />
+                    <Trash2 size={16} /> Remove
                   </button>
                 </div>
               </article>
@@ -240,17 +241,28 @@ export default function AddonsPage() {
         )}
       </section>
 
-      <section>
-        <div className="shelf-head">
-          <h2 className="shelf-title">Search add-ons</h2>
-          {query && (
-            <button type="button" className="secondary-btn" onClick={clearSearch}>
-              Clear
-            </button>
-          )}
+      <section className="group">
+        <div className="group-head">
+          <h2 className="group-title">Search add-ons</h2>
+          <div className="group-head-actions">
+            {tracks.length > 0 && (
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={() => playQueue(tracks, 0, `Addon search: ${query}`)}
+              >
+                <Play size={16} fill="currentColor" strokeWidth={0} /> Play all
+              </button>
+            )}
+            {query && (
+              <button type="button" className="secondary-btn" onClick={clearSearch}>
+                Clear
+              </button>
+            )}
+          </div>
         </div>
         <form
-          className="flex flex-col gap-2 sm:flex-row"
+          className="surface group-list"
           onSubmit={(event) => {
             event.preventDefault();
             const value = (event.currentTarget.elements.namedItem('addonQuery') as HTMLInputElement)
@@ -258,42 +270,43 @@ export default function AddonsPage() {
             if (value.trim()) void search(value.trim());
           }}
         >
-          <input
-            name="addonQuery"
-            defaultValue={query}
-            placeholder="Search add-on music"
-            className="grow field"
-            aria-label="Search add-ons"
-          />
-          <button type="submit" className="primary-btn" disabled={searchLoading}>
-            <Search size={14} /> {searchLoading ? 'Searching…' : 'Search'}
-          </button>
+          <div className="setting-row">
+            <div className="setting-field grow">
+              <input
+                name="addonQuery"
+                defaultValue={query}
+                placeholder="Search add-on music"
+                className="field"
+                aria-label="Search add-ons"
+              />
+              <button type="submit" className="secondary-btn" disabled={searchLoading}>
+                <Search size={16} /> {searchLoading ? 'Searching…' : 'Search'}
+              </button>
+            </div>
+          </div>
         </form>
 
-        {searchError && <ErrorState message={searchError} onRetry={() => void search(query)} />}
+        {searchError && <InlineError message={searchError} onRetry={() => void search(query)} />}
         {!searchError && searchLoading && <LoadingState label="Searching add-ons" />}
         {!searchError && !searchLoading && query && results.length === 0 && (
-          <EmptyState title="No add-on results" description="No enabled add-on returned matches." />
+          <EmptyState
+            title="No add-on results"
+            description="No add-on that is turned on found a match. Try other words, or turn on more add-ons."
+          />
         )}
         {tracks.length > 0 && (
-          <div className="mt-4">
-            <TrackList
-              tracks={tracks}
-              label={`Addon search: ${query}`}
-              showAlbum
-            />
+          <div className="addon-results">
+            <TrackList tracks={tracks} label={`Addon search: ${query}`} showAlbum />
           </div>
         )}
-        {tracks.length > 0 && (
-          <button
-            type="button"
-            className="secondary-btn mt-3"
-            onClick={() => playQueue(tracks, 0, `Addon search: ${query}`)}
-          >
-            Play all
-          </button>
-        )}
       </section>
+
+      <PrivacyNote>
+        <p>
+          An add-on sees what you search for and which songs you play from it. Add only add-ons you
+          trust.
+        </p>
+      </PrivacyNote>
     </div>
   );
 }

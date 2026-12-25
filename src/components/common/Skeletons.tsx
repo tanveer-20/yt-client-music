@@ -17,38 +17,37 @@ export function ShelfSkeleton({ cards = 6 }: { cards?: number }) {
   );
 }
 
-export function HomeSkeleton() {
-  return (
-    <div className="page" aria-hidden="true">
-      <div className="skeleton mb-8" style={{ width: 240, height: 38 }} />
-      <ShelfSkeleton />
-      <ShelfSkeleton />
-      <ShelfSkeleton />
-    </div>
-  );
-}
-
+/** Album, artist and playlist pages while they load: the stage, then song rows. */
 export function DetailSkeleton() {
   return (
     <div className="page" aria-hidden="true">
-      <div className="detail-head">
-        <div className="skeleton detail-art" />
-        <div className="flex flex-col gap-3 grow">
-          <div className="skeleton" style={{ width: 70, height: 12 }} />
-          <div className="skeleton" style={{ width: '60%', height: 40 }} />
-          <div className="skeleton" style={{ width: 210, height: 16 }} />
-          <div className="skeleton" style={{ width: 160, height: 34, borderRadius: 999 }} />
+      <div className="stage stage-skeleton">
+        <div className="stage-inner">
+          <div className="stage-art skeleton" />
+          <div className="stage-meta">
+            <div className="skeleton skeleton-stage-title" />
+            <div className="skeleton skeleton-stage-sub" />
+            <div className="stage-facts">
+              <div className="skeleton skeleton-stage-fact" />
+              <div className="skeleton skeleton-stage-fact" />
+              <div className="skeleton skeleton-stage-fact" />
+            </div>
+            <div className="stage-actions">
+              <div className="skeleton skeleton-stage-button" />
+              <div className="skeleton skeleton-stage-button" />
+            </div>
+          </div>
         </div>
       </div>
-      <div className="mt-6 flex flex-col gap-3">
+      <div className="skeleton-rows">
         {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="flex items-center gap-4">
-            <div className="skeleton" style={{ width: 40, height: 40 }} />
-            <div className="flex flex-col gap-2 grow">
-              <div className="skeleton" style={{ width: `${55 - (i % 3) * 8}%`, height: 12 }} />
-              <div className="skeleton" style={{ width: `${32 - (i % 2) * 6}%`, height: 10 }} />
+          <div key={i} className="skeleton-row">
+            <div className="skeleton skeleton-row-art" />
+            <div className="skeleton-row-main">
+              <div className="skeleton skeleton-row-title" style={{ width: `${55 - (i % 3) * 8}%` }} />
+              <div className="skeleton skeleton-row-sub" style={{ width: `${32 - (i % 2) * 6}%` }} />
             </div>
-            <div className="skeleton" style={{ width: 34, height: 10 }} />
+            <div className="skeleton skeleton-row-time" />
           </div>
         ))}
       </div>

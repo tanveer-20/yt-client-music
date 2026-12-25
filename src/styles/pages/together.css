@@ -1,0 +1,409 @@
+/* ── Listen together ───────────────────────────────────────
+ * Before joining: your name, then two clear choices side by side. In a party:
+ * the code in large type, who is here, the shared song on a small stage, then
+ * the party queue. Host-only controls are left out for guests, not greyed.
+ */
+
+/* ── Before joining ── */
+
+.party-name {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 360px;
+  margin-top: 28px;
+}
+
+.party-name .field {
+  width: 100%;
+}
+
+.party-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.party-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 24px;
+}
+
+.party-choice-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 4px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--keyColor) 12%, transparent);
+  color: var(--keyColor);
+}
+
+.party-choice-title {
+  margin: 0;
+  font: var(--large-title-emphasized);
+  font-stretch: 108%;
+  letter-spacing: -0.015em;
+}
+
+.party-choice-text {
+  margin: 0;
+  font: var(--callout);
+  color: var(--systemSecondary);
+  text-wrap: pretty;
+}
+
+/* The buttons line up at the foot of both choices. */
+.party-choice-action {
+  align-self: stretch;
+  margin-top: auto;
+}
+
+.party-code-field {
+  width: 100%;
+  min-height: 60px;
+  font: 650 26px / 32px var(--font-family);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.18em;
+  text-align: center;
+}
+
+.party-code-field::placeholder {
+  color: var(--systemTertiary);
+}
+
+/* ── In a party ── */
+
+.party-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px 24px;
+  margin-top: 28px;
+  padding: 24px;
+}
+
+.party-head-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.party-room-name {
+  font: var(--callout-emphasized);
+  color: var(--systemSecondary);
+  overflow-wrap: anywhere;
+}
+
+.party-code {
+  font: 780 clamp(40px, 7cqw, 64px) / 1 var(--font-family);
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+  overflow-wrap: anywhere;
+}
+
+.party-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin-top: 4px;
+  font: var(--callout);
+  color: var(--systemSecondary);
+}
+
+.party-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.party-status {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 0;
+  font: var(--callout);
+  color: var(--systemSecondary);
+}
+
+.party-status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--systemGray);
+}
+
+.party-status[data-tone='ok'] .party-status-dot {
+  background: var(--systemGreen);
+}
+
+.party-status[data-tone='ok'] > span:nth-child(2) {
+  font: var(--callout-emphasized);
+  color: var(--systemPrimary);
+}
+
+.party-activity {
+  grid-column: 1 / -1;
+  margin: -6px 0 0;
+  font: var(--callout);
+  color: var(--systemSecondary);
+}
+
+.party-listen {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 16px;
+}
+
+.party-section {
+  margin-top: 36px;
+}
+
+/* Who is here: avatars with names. */
+.party-members {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 16px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.party-member {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+}
+
+.party-avatar {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--member-colour, var(--keyColor)) 26%, var(--opaqueShelfBG));
+  box-shadow: inset 0 0 0 2px var(--member-colour, var(--keyColor));
+  font: var(--title-2-emphasized);
+  color: var(--systemPrimary);
+}
+
+.party-member-name {
+  max-width: 100%;
+  font: var(--callout-emphasized);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.party-member-role {
+  font: var(--footnote);
+  color: var(--systemSecondary);
+}
+
+/* The shared song, lit by its cover like the page stages. Everything on it
+   is white. */
+.party-stage {
+  --systemPrimary: #ffffff;
+  --systemSecondary: #ffffffd1;
+  --systemTertiary: #ffffffb8;
+  --systemQuaternary: #ffffff3d;
+  --systemQuinary: #ffffff29;
+  --tracklistHoverColor: #ffffff1f;
+  --keyColor: #ffffff;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: 36px;
+  padding: 28px;
+  border-radius: var(--radius-panel);
+  background: var(--nowPlayingBackdropBG);
+  color: #fff;
+  color-scheme: dark;
+}
+
+.party-stage-inner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+}
+
+.party-stage-art {
+  width: clamp(112px, 22cqw, 176px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-artwork-large);
+  background: #ffffff1f;
+  box-shadow: 0 18px 44px #00000066;
+}
+
+.party-stage-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.party-stage-label {
+  font: var(--callout-emphasized);
+  color: var(--systemSecondary);
+}
+
+.party-stage-title {
+  margin: 0;
+  font: 700 clamp(24px, 3.4cqw, 38px) / 1.1 var(--font-family);
+  font-stretch: 108%;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.party-stage-artist {
+  font: 500 17px / 23px var(--font-family);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.party-stage-time {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+  font: var(--callout);
+  font-variant-numeric: tabular-nums;
+  color: var(--systemSecondary);
+}
+
+.party-stage-note {
+  margin: 0;
+  font: var(--callout);
+  color: var(--systemSecondary);
+}
+
+.party-stage > .party-stage-note {
+  margin-top: 18px;
+}
+
+.party-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.party-controls .player-btn {
+  width: 48px;
+  height: 48px;
+}
+
+.party-controls .player-btn.play {
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  background: #fff;
+  color: var(--nowPlayingBackdropBG);
+}
+
+.party-controls .player-btn.play:hover {
+  background: #ffffffe0;
+}
+
+.party-guest-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+/* The party queue is read-only: rows are not buttons, so they do not light
+   up under the pointer. */
+.party-queue {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.party-queue .track-row:hover {
+  background: transparent;
+}
+
+.party-queue-end {
+  margin: 0;
+  padding: 8px 4px;
+  font: var(--body);
+  color: var(--systemSecondary);
+}
+
+@media (max-width: 767px) {
+  .party-name {
+    max-width: none;
+  }
+
+  .party-choices {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .party-choice {
+    padding: 20px;
+  }
+
+  .party-head {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px;
+  }
+
+  .party-head-actions {
+    justify-content: flex-start;
+  }
+
+  .party-head-actions .secondary-btn {
+    flex: 1 1 auto;
+  }
+
+  .party-stage {
+    padding: 20px;
+    border-radius: var(--radius-group);
+  }
+
+  .party-stage-inner {
+    gap: 16px;
+  }
+
+  .party-stage-artist {
+    font: var(--body-emphasized);
+  }
+}
+
+/* The smallest phones: the cover sits above the song so the title has room. */
+@media (max-width: 400px) {
+  .party-stage-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .party-stage-art {
+    width: 128px;
+  }
+}

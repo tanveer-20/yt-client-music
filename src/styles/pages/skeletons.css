@@ -1,0 +1,121 @@
+/* ── Skeletons ─────────────────────────────────────────────
+ * Loading shapes that match the page they stand in for. The detail skeleton
+ * reuses the stage's own frame (.stage, .stage-inner, .stage-art), so the
+ * cover, title and rows land where the real page will put them.
+ * This file loads before the shared .skeleton rule in global.css, so
+ * selectors here are one step more specific than the ones they change.
+ */
+
+/* On the stage everything is white, the placeholders too. */
+.stage-skeleton {
+  --skeleton-fill: #ffffff1f;
+  --skeleton-shimmer: #ffffff1a;
+}
+
+.stage-skeleton .stage-art {
+  border-radius: var(--radius-artwork-large);
+}
+
+.stage-skeleton .skeleton-stage-title {
+  width: 60%;
+  height: clamp(40px, 6.4cqw, 88px);
+  border-radius: var(--radius-artwork-small);
+}
+
+.stage-skeleton .skeleton-stage-sub {
+  width: 30%;
+  min-width: 140px;
+  height: 20px;
+  margin-top: 14px;
+  border-radius: var(--radius-pill);
+}
+
+.stage-skeleton .stage-facts {
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.stage-skeleton .skeleton-stage-fact {
+  width: 64px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+}
+
+.stage-skeleton .skeleton-stage-fact:nth-child(3) {
+  width: 84px;
+}
+
+.stage-skeleton .skeleton-stage-button {
+  width: 104px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+}
+
+.stage-skeleton .skeleton-stage-button + .skeleton-stage-button {
+  width: 118px;
+}
+
+/* Song rows, the size of .track-row. */
+.skeleton-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 8px 12px;
+}
+
+.skeleton-row .skeleton-row-art {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-artwork-small);
+}
+
+.skeleton-row-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.skeleton-row .skeleton-row-title {
+  height: 13px;
+  border-radius: var(--radius-pill);
+}
+
+.skeleton-row .skeleton-row-sub {
+  height: 11px;
+  border-radius: var(--radius-pill);
+}
+
+.skeleton-row .skeleton-row-time {
+  flex: 0 0 34px;
+  height: 11px;
+  border-radius: var(--radius-pill);
+}
+
+@media (max-width: 767px) {
+  .stage-skeleton .stage-art {
+    border-radius: var(--radius-artwork-medium);
+  }
+
+  .stage-skeleton .skeleton-stage-title {
+    width: 80%;
+    height: 44px;
+  }
+
+  .stage-skeleton .skeleton-stage-sub {
+    height: 17px;
+    margin-top: 10px;
+  }
+
+  .stage-skeleton .skeleton-stage-button {
+    width: 96px;
+  }
+}

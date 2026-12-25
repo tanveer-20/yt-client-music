@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Cloud, ListPlus, Loader2, RefreshCw, XCircle } from 'lucide-react';
+import { Cloud, ListPlus, Loader2, Play } from 'lucide-react';
 import { connectSpotify, disconnectSpotify, getSpotifyStatus, importSpotifyPlaylist } from '@/data/integrations/api';
 import { useIntegrationsStore } from '@/state/integrations';
 import { usePlayerStore } from '@/state/player';
-import { Artwork } from '@/components/common/Artwork';
-import { EmptyState, ErrorState, LoadingState } from '@/components/common/States';
-import { formatLongTime } from '@/lib/format';
+import { TrackList } from '@/components/music/TrackList';
+import { EmptyState } from '@/components/common/States';
+import { InlineError, PrivacyNote, ServiceState } from '@/components/common/ServicePage';
 
 export default function SpotifyPage() {
   const store = useIntegrationsStore();
@@ -72,41 +72,66 @@ export default function SpotifyPage() {
 
   const result = store.lastImport;
   const matched = result?.matches.filter((match) => match.matched) ?? [];
+  const matchedTracks = matched.map((match) => match.matched!);
+  const checking = busy === 'status';
+  const expires = store.spotifyTokenExpiresAt
+    ? `Access lasts until ${new Date(store.spotifyTokenExpiresAt).toLocaleTimeString()}.`
+    : undefined;
 
   return (
-    <div className="page max-w-[860px]">
-      <header className="mb-5">
+    <div className="page narrow-page connections-page">
+      <header>
         <h1 className="page-title">Spotify import</h1>
-        <p className="t-callout t-secondary mt-1">
-          Paste your browser’s <code>sp_dc</code> cookie on this page. It is sent only to the local Rem
-          server and is never logged, returned or stored.
+        <p className="page-lede">
+          Bring your Spotify playlists into Rem. Connect with your browser’s <code>sp_dc</code>{' '}
+          cookie, then paste a playlist link; every song is matched to YouTube Music.
         </p>
       </header>
 
-      {error && <ErrorState message={error} onRetry={() => void refresh()} />}
+      {error && <InlineError message={error} onRetry={() => void refresh()} />}
 
-      <section className="surface p-5">
-        <div className="row gap-2 mb-3">
-          <Cloud size={17} className="text-[var(--keyColor)]" />
-          <h2 className="t-title-3" style={{ fontWeight: 700 }}>Connection</h2>
-        </div>
-        {busy === 'status' ? (
-          <LoadingState label="Checking Spotify" />
-        ) : store.spotifyConnected ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="row gap-2 t-callout">
-              <CheckCircle2 size={16} className="text-[var(--systemGreen)]" />
-              Connected
-              {store.spotifyAnonymous ? ' (anonymous)' : ''}
-              {store.spotifyTokenExpiresAt ? ` · expires ${new Date(store.spotifyTokenExpiresAt).toLocaleTimeString()}` : ''}
-            </div>
-            <button type="button" className="secondary-btn" onClick={() => void disconnect()} disabled={busy === 'disconnect'}>
+      <ServiceState
+        title="Spotify connection"
+        icon={<Cloud size={20} />}
+        tone={checking ? 'busy' : store.spotifyConnected ? 'on' : 'off'}
+        label={
+          checking
+            ? 'Checking Spotify'
+            : store.spotifyConnected
+              ? store.spotifyAnonymous
+                ? 'Connected without an account'
+                : 'Connected'
+              : 'Not connected'
+        }
+        detail={
+          checking
+            ? undefined
+            : store.spotifyConnected
+              ? expires
+              : 'Paste your sp_dc cookie below, then press Connect.'
+        }
+        action={
+          !checking && store.spotifyConnected ? (
+            <button
+              type="button"
+              className="secondary-btn danger-btn"
+              onClick={() => void disconnect()}
+              disabled={busy === 'disconnect'}
+            >
               Disconnect
             </button>
-          </div>
-        ) : (
-          <form onSubmit={(event) => { event.preventDefault(); void connect(); }} className="flex flex-col gap-3">
-            <div className="relative">
+          ) : undefined
+        }
+      >
+        {!checking && !store.spotifyConnected && (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void connect();
+            }}
+            className="setting-row stacked"
+          >
+            <div className="reveal-field">
               <input
                 type={showCookie ? 'text' : 'password'}
                 value={cookie}
@@ -114,98 +139,86 @@ export default function SpotifyPage() {
                 placeholder="sp_dc cookie value"
                 autoComplete="off"
                 spellCheck={false}
-                className="w-full field pr-16"
+                className="field"
                 aria-label="Spotify sp_dc cookie"
               />
-              <button type="button" className="absolute right-2 top-1.5 t-footnote t-secondary" onClick={() => setShowCookie(!showCookie)}>
+              <button type="button" className="reveal-btn" onClick={() => setShowCookie(!showCookie)}>
                 {showCookie ? 'Hide' : 'Show'}
               </button>
             </div>
-            <button type="submit" className="primary-btn self-start" disabled={!cookie.trim() || busy === 'connect'}>
-              {busy === 'connect' ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />} Connect
-            </button>
+            <div>
+              <button type="submit" className="primary-btn" disabled={!cookie.trim() || busy === 'connect'}>
+                {busy === 'connect' && <Loader2 size={16} className="motion-safe:animate-spin" />} Connect
+              </button>
+            </div>
           </form>
         )}
-      </section>
+      </ServiceState>
 
       {store.spotifyConnected && (
-        <section className="surface p-5 mt-4">
-          <h2 className="t-title-3 mb-3" style={{ fontWeight: 700 }}>Import playlist</h2>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <input
-              value={playlistUrl}
-              onChange={(event) => setPlaylistUrl(event.target.value)}
-              placeholder="https://open.spotify.com/playlist/…"
-              className="grow field"
-              aria-label="Spotify playlist link"
-            />
-            <select
-              value={limit}
-              onChange={(event) => setLimit(Number(event.target.value))}
-              className="field"
-              aria-label="Import limit"
-            >
-              {[25, 50, 100, 200].map((value) => (
-                <option key={value} value={value}>{value} tracks</option>
-              ))}
-            </select>
-            <button type="button" className="primary-btn" onClick={() => void runImport()} disabled={!playlistUrl.trim() || busy === 'import'}>
-              {busy === 'import' ? <Loader2 size={14} className="animate-spin" /> : <ListPlus size={14} />} Import
-            </button>
+        <section className="group">
+          <h2 className="group-title">Import a playlist</h2>
+          <div className="surface group-list">
+            <div className="setting-row stacked">
+              <div className="setting-field import-field">
+                <input
+                  value={playlistUrl}
+                  onChange={(event) => setPlaylistUrl(event.target.value)}
+                  placeholder="https://open.spotify.com/playlist/…"
+                  className="field"
+                  aria-label="Spotify playlist link"
+                />
+                <select
+                  value={limit}
+                  onChange={(event) => setLimit(Number(event.target.value))}
+                  className="field import-limit"
+                  aria-label="Import limit"
+                >
+                  {[25, 50, 100, 200].map((value) => (
+                    <option key={value} value={value}>{value} tracks</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="primary-btn"
+                  onClick={() => void runImport()}
+                  disabled={!playlistUrl.trim() || busy === 'import'}
+                >
+                  {busy === 'import' ? (
+                    <Loader2 size={16} className="motion-safe:animate-spin" />
+                  ) : (
+                    <ListPlus size={16} />
+                  )}{' '}
+                  Import
+                </button>
+              </div>
+              <span className="setting-help">
+                Large playlists take longer because every song is matched to YouTube Music.
+              </span>
+            </div>
           </div>
-          <p className="t-footnote t-secondary mt-2">
-            Large playlists take longer because every track is matched to YouTube Music.
-          </p>
         </section>
       )}
 
       {result && (
-        <section className="mt-6">
-          <div className="shelf-head">
-            <h2 className="shelf-title">{result.playlist.name}</h2>
-            <button
-              type="button"
-              className="secondary-btn"
-              onClick={() =>
-                playQueue(
-                  matched.map((match) => match.matched!),
-                  0,
-                  result.playlist.name
-                )
-              }
-            >
-              Play matched
-            </button>
+        <section className="group">
+          <div className="group-head">
+            <h2 className="group-title">{result.playlist.name}</h2>
+            {matchedTracks.length > 0 && (
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={() => playQueue(matchedTracks, 0, result.playlist.name)}
+              >
+                <Play size={16} fill="currentColor" strokeWidth={0} /> Play matched
+              </button>
+            )}
           </div>
-          <div className="row gap-3 t-callout t-secondary mb-3">
-            <RefreshCw size={13} /> {result.matchedCount}/{result.totalCount} matched ({Math.round(result.matchRate * 100)}%)
-          </div>
+          <p className="group-lede">
+            {result.matchedCount} of {result.totalCount} songs matched ({Math.round(result.matchRate * 100)}%)
+          </p>
           {matched.length ? (
-            <div className="tracklist">
-              {matched.map((match, index) => {
-                const track = match.matched!;
-                return (
-                  <div key={`${match.source.title}:${index}`} className="track-row" role="button" tabIndex={0} style={{ minHeight: 52 }}
-                    onClick={() => playQueue(matched.map((item) => item.matched!), index, result.playlist.name)}
-                    onKeyDown={(event) => {
-                      if (event.key !== 'Enter' && event.key !== ' ') return;
-                      event.preventDefault();
-                      playQueue(matched.map((item) => item.matched!), index, result.playlist.name);
-                    }}
-                  >
-                    <span className="track-index">{index + 1}</span>
-                    <span className="track-art">
-                      <Artwork src={track.thumbnail} alt="" size={96} />
-                    </span>
-                    <span className="track-main">
-                      <span className="track-title">{track.title}</span>
-                      <span className="track-artist">{match.source.title} · {match.source.artist}</span>
-                    </span>
-                    <span className="track-duration">{formatLongTime(track.duration)}</span>
-                  </div>
-                );
-              })}
-            </div>
+            <TrackList tracks={matchedTracks} label={result.playlist.name} />
           ) : (
             <EmptyState title="No matches" description="Try a smaller limit or check the playlist link." />
           )}
@@ -219,6 +232,13 @@ export default function SpotifyPage() {
           description="Connect Spotify, then paste a playlist link to import it."
         />
       )}
+
+      <PrivacyNote>
+        <p>
+          Your <code>sp_dc</code> cookie is sent only to your local Rem server. It is never logged, sent back
+          or stored.
+        </p>
+      </PrivacyNote>
     </div>
   );
 }

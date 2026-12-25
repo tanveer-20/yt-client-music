@@ -1,0 +1,109 @@
+/* ── Library ───────────────────────────────────────────────
+ * Your playlists as a grid of covers. The grid wraps instead of scrolling
+ * sideways: two columns on a phone, more as the window widens.
+ * This file loads before the shared rules in global.css, so selectors here
+ * are one step more specific than the shared ones they change.
+ */
+
+.playlist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 26px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.playlist-cell {
+  position: relative;
+  min-width: 0;
+}
+
+/* The cover's own play mark would only open the page here; the real Play
+   button below takes its place. */
+.playlist-cell .lockup-play {
+  display: none;
+}
+
+/* A square laid over the cover, so its buttons sit in the cover's corner
+   while staying siblings of the cover's button. */
+.playlist-cell-actions {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px;
+  pointer-events: none;
+}
+
+.playlist-cell-actions .icon-btn {
+  width: 40px;
+  height: 40px;
+  pointer-events: auto;
+  box-shadow: 0 8px 18px -8px #000000b3;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.22s var(--ease-out-soft),
+    transform var(--duration-panel) var(--ease-out-panel),
+    background var(--global-transition);
+}
+
+.playlist-cell:hover .playlist-cell-actions .icon-btn,
+.playlist-cell:focus-within .playlist-cell-actions .icon-btn {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.playlist-cell-actions .playlist-cell-play,
+.playlist-cell-actions .playlist-cell-play:hover {
+  background: var(--keyColor);
+  color: var(--onKeyColor);
+}
+
+/* Dark and white on any cover, light or dark. */
+.playlist-cell-actions .playlist-cell-delete {
+  background: #000000a6;
+  color: #ffffff;
+}
+
+.playlist-cell-actions .playlist-cell-delete:hover {
+  background: #000000d9;
+  color: #ffffff;
+}
+
+/* Touch screens have no hover, so the buttons stay in view. */
+@media (hover: none) {
+  .playlist-cell-actions .icon-btn {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .playlist-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 14px;
+  }
+
+  .playlist-cell-actions {
+    padding: 8px;
+  }
+
+  .playlist-cell-actions .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playlist-cell-actions .icon-btn {
+    transform: none;
+    transition: none;
+  }
+}
