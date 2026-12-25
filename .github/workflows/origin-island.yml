@@ -52,7 +52,8 @@ jobs:
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim
           working-directory: android
-          script: ./gradlew connectedDebugAndroidTest --no-daemon -PremApplicationId=$ISLAND_APP_ID -Pandroid.testInstrumentationRunnerArguments.package=com.ytmusic.app ; code=$? ; adb logcat -d -s RemShellTest:I RemMedia:W RemStream:W > ../shell.log ; exit $code
+          # Only :app has tests; without the prefix every Capacitor module runs this task too.
+          script: ./gradlew :app:connectedDebugAndroidTest --no-daemon -PremApplicationId=$ISLAND_APP_ID -Pandroid.testInstrumentationRunnerArguments.package=com.ytmusic.app > ../gradle.log 2>&1 ; code=$? ; cat ../gradle.log ; adb logcat -d -s RemShellTest:I RemMedia:W RemStream:W > ../shell.log ; exit $code
       - name: Report
         if: always()
         run: |
@@ -66,6 +67,10 @@ jobs:
                   bad = case.find('failure')
                   rows.append(f"{'FAIL' if bad is not None else 'ok'} {case.get('name')} {'' if bad is None else (bad.text or '')[:900]}")
           note('Tests', '\n'.join(rows) or 'no results')
+          try:
+              build = open('gradle.log', errors='replace').read()
+              if '* What went wrong' in build: note('Gradle', build[build.index('* What went wrong'):][:4000])
+          except OSError as error: note('Gradle', str(error))
           try: note('Log', open('shell.log', errors='replace').read()[-30000:] or 'empty')
           except OSError as error: note('Log', str(error))
           PY
@@ -87,8 +92,10 @@ jobs:
           distribution: temurin
           java-version: 21
       # The same key for every build, so an update installs over the last one.
+      # GitHub drops a cache that no build has used for 7 days.
       - name: Restore debug signing key
-        uses: actions/cache@v4
+        id: key
+        uses: actions/cache/restore@v4
         with:
           path: ~/.android/debug.keystore
           key: rem-android-debug-keystore
@@ -100,11 +107,22 @@ jobs:
           cd android
           rm -f gradle/gradle-daemon-jvm.properties
           chmod +x gradlew
+          # The runner sets XDG_CONFIG_HOME, which would send the key to ~/.config/.android.
+          export ANDROID_USER_HOME="$HOME/.android"
+          mkdir -p "$ANDROID_USER_HOME"
           ./gradlew testDebugUnitTest assembleDebug --no-daemon --stacktrace -PremApplicationId="$ISLAND_APP_ID"
+          test -s "$ANDROID_USER_HOME/debug.keystore"
           version=$(grep -m1 'versionName' app/build.gradle | sed -E 's/.*"(.*)".*/\1/')
           mkdir -p ../out
           cp app/build/outputs/apk/debug/app-debug.apk "../out/Rem-island-${version}-${GITHUB_SHA::7}.apk"
           echo "VERSION=${version}" >> "$GITHUB_ENV"
+      # Before anything is published, so no released APK has a lost key.
+      - name: Save debug signing key
+        if: steps.key.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: rem-android-debug-keystore
       - uses: actions/upload-artifact@v4
         with:
           name: rem-island-apk

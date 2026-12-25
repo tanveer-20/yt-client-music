@@ -222,6 +222,9 @@ public class RemMediaService extends Service {
             session = null;
         }
         artLoader.shutdownNow();
+        // An update still queued when shutdown() ran has posted the card again.
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (nm != null) nm.cancel(NOTIFICATION_ID);
         super.onDestroy();
     }
 

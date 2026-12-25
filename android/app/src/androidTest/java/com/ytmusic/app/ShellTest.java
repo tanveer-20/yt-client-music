@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
+import android.app.NotificationManager;
 import android.os.ParcelFileDescriptor;
 import android.util.Log;
 import android.webkit.WebView;
@@ -40,6 +41,9 @@ public class ShellTest {
     @Before
     public void open() throws Exception {
         shell("pm grant " + device.getTargetContext().getPackageName() + " android.permission.POST_NOTIFICATIONS");
+        // Another test may have turned the screen off.
+        shell("input keyevent KEYCODE_WAKEUP");
+        shell("wm dismiss-keyguard");
         serveLargeFile();
         scenario = ActivityScenario.launch(MainActivity.class);
         scenario.onActivity(activity -> webView = activity.getBridge().getWebView());
@@ -65,6 +69,19 @@ public class ShellTest {
         js("Capacitor.nativePromise('RemMedia','update',{title:'T',artist:'A',playing:false,duration:100});1");
         Thread.sleep(2000);
         assertEquals("\"hidden\"", js("document.visibilityState"));
+    }
+
+    @Test
+    public void clearingLeavesNoNotification() throws Exception {
+        NotificationManager notifications = device.getTargetContext().getSystemService(NotificationManager.class);
+        js("window.__rem=(method,options)=>Capacitor.nativePromise('RemMedia',method,options);"
+                + "__rem('update',{title:'T',artist:'A',playing:true,duration:100});1");
+        for (int i = 0; i < 20 && notifications.getActiveNotifications().length == 0; i++) Thread.sleep(500);
+        assertEquals(1, notifications.getActiveNotifications().length);
+
+        js("__rem('update',{title:'U',artist:'A',playing:true,duration:100});__rem('clear',{});1");
+        Thread.sleep(3000);
+        assertEquals(0, notifications.getActiveNotifications().length);
     }
 
     /** The stream check asks for a whole song and stops at the headers. */
