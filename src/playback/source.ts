@@ -64,6 +64,23 @@ export function probeDirectPlayback(force = false): Promise<boolean> {
   return Promise.resolve(true);
 }
 
+/**
+ * The URL a deck should load for [url].
+ *
+ * In the Android app the stream is fetched through Capacitor's native HTTP
+ * proxy on the app's own origin, so it goes out on the same network stack
+ * (and the same address) that resolved it, with no WebView Referer or
+ * Origin. googlevideo binds a URL to the address that asked for it and
+ * refused the WebView's own requests.
+ */
+export function playableSrc(url: string): string {
+  if (!Capacitor.isNativePlatform() || !/^https?:\/\//i.test(url)) return url;
+  if (typeof window === 'undefined') return url;
+  const origin = window.location.origin;
+  if (url.startsWith(`${origin}/`)) return url;
+  return `${origin}/_capacitor_http_interceptor_?u=${encodeURIComponent(url)}`;
+}
+
 /** A still-valid cached URL, or null. */
 export function cachedDirectUrl(videoId: string): string | null {
   const hit = cache.get(videoId);

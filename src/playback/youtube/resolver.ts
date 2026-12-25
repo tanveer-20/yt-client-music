@@ -8,6 +8,7 @@
  */
 
 import type { Types } from 'youtubei.js/web';
+import { Capacitor } from '@capacitor/core';
 import { getInnertube } from './session';
 
 export interface DirectStream {
@@ -38,9 +39,37 @@ function expiryOf(url: string): number {
   return Date.now() + FALLBACK_TTL_MS;
 }
 
+/** Ask for the first bytes of [url] the way the player will fetch it. */
+async function probeStream(url: string, client: string): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      headers: { Range: 'bytes=0-1' },
+      signal: AbortSignal.timeout(8_000),
+    });
+  } catch (error) {
+    throw new Error(`${client} stream unreachable: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (response.status !== 200 && response.status !== 206) {
+    let host = 'googlevideo';
+    try {
+      host = new URL(url).hostname;
+    } catch {
+      /* keep the generic name */
+    }
+    throw new Error(`${client} stream refused by ${host} (HTTP ${response.status})`);
+  }
+  try {
+    await response.body?.cancel();
+  } catch {
+    /* already consumed */
+  }
+}
+
 export async function resolveDirectStream(videoId: string): Promise<DirectStream> {
   const yt = await getInnertube();
   let lastError: unknown = null;
+  const failures: string[] = [];
 
   for (const client of CLIENTS) {
     try {
@@ -70,6 +99,10 @@ export async function resolveDirectStream(videoId: string): Promise<DirectStream
         throw new Error(`no deciphered URL (itag ${format.itag})`);
       }
 
+      // In the app, check that googlevideo actually serves the URL to this
+      // device before handing it to the player, and try the next client if not.
+      if (Capacitor.isNativePlatform()) await probeStream(url, client);
+
       const mime = format.mime_type || 'audio/webm; codecs="opus"';
       const name = mime.includes('mp4') ? 'm4a' : mime.includes('webm') ? 'webm' : 'audio';
 
@@ -82,10 +115,12 @@ export async function resolveDirectStream(videoId: string): Promise<DirectStream
       };
     } catch (error) {
       lastError = error;
+      failures.push(`${client}: ${error instanceof Error ? error.message : String(error)}`);
       console.warn(`[playback] ${client} could not resolve ${videoId}:`, error);
     }
   }
 
+  if (failures.length > 1) throw new Error(failures.join('; '));
   throw lastError instanceof Error
     ? lastError
     : new Error('No YouTube client could resolve this track');

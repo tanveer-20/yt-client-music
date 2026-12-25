@@ -12,6 +12,7 @@
 
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { App } from '@capacitor/app';
+import { getApiBase } from '@/config';
 import { artwork, videoThumbnail } from '@/lib/artwork';
 import { router } from '@/routes';
 import { usePlayerStore } from '@/state/player';
@@ -150,9 +151,23 @@ function bindBackGesture(): void {
   });
 }
 
+/**
+ * The hosted Rem server sleeps when idle, and the first request after that
+ * waits for it to wake. Knock as the app opens and whenever it comes back to
+ * the front, so the server is awake by the time you search.
+ */
+function wakeServer(): void {
+  const knock = () => {
+    void fetch(`${getApiBase()}/health`, { headers: { Accept: 'application/json' } }).catch(() => {});
+  };
+  knock();
+  void App.addListener('resume', knock);
+}
+
 export function initAndroidShell(): void {
   if (Capacitor.getPlatform() !== 'android') return;
   document.documentElement.dataset.native = 'android';
+  wakeServer();
   bindNowPlaying();
   bindBackGesture();
 }

@@ -11,6 +11,7 @@ import {
   invalidateDirectUrl,
   prefetchDirectUrl,
   probeDirectPlayback,
+  playableSrc,
   resolvePlaybackUrl,
 } from './source';
 import { YouTubeEmbed } from './embed';
@@ -296,7 +297,7 @@ export class PlaybackEngine {
     if (isNative()) setReferrerPolicy('no-referrer');
     if (!directUsesCors()) el.removeAttribute('crossorigin');
     else el.crossOrigin = 'anonymous';
-    el.src = src;
+    el.src = playableSrc(src);
     el.load();
 
     // A pause during resolution must win over the pending autoplay.
@@ -313,7 +314,7 @@ export class PlaybackEngine {
       .catch((err: unknown) => {
         if (token !== this.loadToken) return;
         console.warn('Playback was blocked or failed:', err);
-        nativeNotice(`The player refused to start: ${errorText(err)}`);
+        nativeNotice(`The player refused to start: ${errorText(err)} (${streamHost(src)})`);
         usePlayerStore.getState().setState('paused');
       });
   }
@@ -567,7 +568,7 @@ export class PlaybackEngine {
     }
     if (!directUsesCors()) idle.removeAttribute('crossorigin');
     else idle.crossOrigin = 'anonymous';
-    idle.src = nextSrc;
+    idle.src = playableSrc(nextSrc);
     idle.load();
     idle.playbackRate = state.playbackRate;
     this.setLevel(to, 0);
@@ -705,7 +706,7 @@ export class PlaybackEngine {
     const attempts = this.retries.get(track.id) || 0;
     const mediaError = this.deck(id).error;
     nativeNotice(
-      `The stream failed to load (code ${mediaError?.code ?? '?'}${mediaError?.message ? `: ${mediaError.message}` : ''})`
+      `The stream failed to load (code ${mediaError?.code ?? '?'}${mediaError?.message ? `: ${mediaError.message}` : ''}, ${streamHost(this.deck(id).currentSrc)})`
     );
     invalidateDirectUrl(track.id);
     if (attempts >= 2) {
@@ -872,4 +873,16 @@ function errorText(error: unknown): string {
 function nativeNotice(text: string): void {
   if (!isNative()) return;
   useUIStore.getState().showNotice(text);
+}
+
+/** Where a stream URL points, for on-screen diagnostics (no query string). */
+function streamHost(url: string): string {
+  try {
+    const parsed = new URL(url);
+    const inner = parsed.searchParams.get('u');
+    if (inner) return `via app proxy to ${new URL(inner).hostname}`;
+    return parsed.hostname || 'no source';
+  } catch {
+    return url ? 'unreadable source' : 'no source';
+  }
 }
