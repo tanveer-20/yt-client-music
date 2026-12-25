@@ -13,6 +13,8 @@ public class RemMediaPlugin extends Plugin {
     @Override
     public void load() {
         RemMediaService.setListener((action, positionMs) -> {
+            // A hidden page would pause the YouTube player again as it starts.
+            if ("play".equals(action) || "next".equals(action) || "previous".equals(action)) keepPageVisible(true);
             JSObject ret = new JSObject();
             ret.put("action", action);
             if (positionMs >= 0) ret.put("position", positionMs / 1000.0);

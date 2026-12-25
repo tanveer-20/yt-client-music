@@ -13,10 +13,12 @@ public class LiveProbe {
         + " embed=" + js("!!document.querySelector('#rem-embed-player iframe')") + " yt=" + js("window.__yt||''") + " failure=" + js("localStorage.getItem('rem-stream-failure')")); }
     @Test public void live() throws Exception {
         ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class); s.onActivity(a -> w = a.getBridge().getWebView()); Thread.sleep(12000);
+        d.runOnMainSync(() -> w.loadUrl("https://localhost/search?q=Titanium"));
+        String hit = "document.querySelector('.track-row button.track-hit[aria-label^=Play]')";
+        for (int i=0;i<60 && !"true".equals(js("location.pathname=='/search'&&!!"+hit));i++) Thread.sleep(1000);
         js("window.addEventListener('message',e=>{try{const m=JSON.parse(e.data);if(m.info&&m.info.currentTime!=null)window.__yt=m.info.currentTime+' state '+m.info.playerState}catch{}});1");
-        js("history.pushState({},'','/search?q=Titanium');dispatchEvent(new PopStateEvent('popstate'));1");
-        for (int i=0;i<60 && !"true".equals(js("!!document.querySelector('button.track-hit')"));i++) Thread.sleep(1000);
-        log("before"); js("document.querySelector('button.track-hit').click();1");
+        log("before " + js("location.href+' rows '+document.querySelectorAll('.track-row').length+' '+("+hit+"||{ariaLabel:'none'}).ariaLabel"));
+        js(hit + ".click();1");
         for (int i=0;i<8;i++) { Thread.sleep(5000); log("t" + (i+1)*5); }
         sh("input keyevent KEYCODE_HOME"); for (int i=0;i<4;i++) { Thread.sleep(5000); log("home" + (i+1)*5); }
         sh("input keyevent KEYCODE_SLEEP"); for (int i=0;i<3;i++) { Thread.sleep(5000); log("off" + (i+1)*5); }
