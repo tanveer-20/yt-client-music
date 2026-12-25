@@ -1,0 +1,64 @@
+name: Android APK
+
+on:
+  push:
+    branches: [android-apk]
+  workflow_dispatch:
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Keep the same debug signing key between runs, so a new APK installs
+      # over the previous one instead of asking to uninstall it first.
+      - name: Restore debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: rem-android-debug-keystore
+
+      - name: Build web app
+        run: |
+          npm ci
+          npm run build
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          # Android Studio pins a JetBrains daemon JDK; the runner's JDK 21 is fine.
+          rm -f gradle/gradle-daemon-jvm.properties
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Name the APK
+        run: |
+          version=$(grep -m1 'versionName' android/app/build.gradle | sed -E 's/.*"(.*)".*/\1/')
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/Rem-${version}-${GITHUB_SHA::7}.apk"
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rem-android-apk
+          path: out/*.apk
+          retention-days: 30
