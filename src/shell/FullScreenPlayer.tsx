@@ -10,6 +10,7 @@ import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useSwipe } from '@/hooks/useSwipe';
 import { videoThumbnail } from '@/lib/artwork';
 import { formatTime } from '@/lib/format';
+import { springTo, stopSpring, VelocityTracker } from '@/lib/spring';
 import { StageLight, titleLength } from '@/components/music/Stage';
 import { Artwork } from '@/components/common/Artwork';
 import { VolumeControl } from './VolumeControl';
@@ -43,35 +44,113 @@ export function FullScreenPlayer() {
   const scrubber = useScrubber(progress, seek);
 
   // Drag down anywhere (but the side panels, sliders and links) to shrink
-  // the player; the sheet follows the finger and snaps back if let go early.
+  // the player. The sheet tracks the finger 1:1, then either springs back
+  // with the finger's speed or carries that speed off the bottom.
+  const sheetY = useRef(0);
+  const sheetSpeed = useRef(new VelocityTracker());
   const dragTo = (dy: number) => {
     const el = rootRef.current;
     if (!el) return;
-    el.style.transition = dy === 0 ? '' : 'none';
-    el.style.transform = dy > 0 ? `translateY(${dy}px)` : '';
+    if (sheetY.current === 0) {
+      stopSpring(el);
+      sheetSpeed.current.reset();
+    }
+    const y = Math.max(0, dy);
+    sheetY.current = y;
+    sheetSpeed.current.add(0, y);
+    el.style.transition = 'none';
+    el.style.transform = y > 0 ? `translateY(${y}px)` : '';
+  };
+  const settleSheet = () => {
+    const el = rootRef.current;
+    const from = sheetY.current;
+    const speed = sheetSpeed.current.velocity().y;
+    sheetY.current = 0;
+    if (!el || from === 0) return;
+    void springTo(el, 'transform', (y) => `translateY(${y}px)`, from, 0, speed);
+  };
+  const dismissSheet = () => {
+    const el = rootRef.current;
+    const from = sheetY.current;
+    const speed = Math.max(sheetSpeed.current.velocity().y, 1400);
+    sheetY.current = 0;
+    if (el) {
+      stopSpring(el);
+      const travel = Math.max(window.innerHeight - from, 1);
+      const duration = Math.min(280, Math.max(150, (travel / speed) * 1000 * 1.6));
+      el.style.transition = 'none';
+      el.style.transform = `translateY(${window.innerHeight}px)`;
+      el.animate(
+        [{ transform: `translateY(${from}px)` }, { transform: `translateY(${window.innerHeight}px)` }],
+        { duration, easing: 'cubic-bezier(0.25, 0.6, 0.5, 1)' }
+      );
+    }
+    close();
   };
   const [sheetRef] = useSwipe<HTMLDivElement>(
     {
       onMove: (dx, dy) => {
         if (dy > 0 && dy > Math.abs(dx)) dragTo(dy);
       },
-      onDown: () => {
-        rootRef.current?.style.setProperty('transition', '');
-        close();
-      },
-      onCancel: () => dragTo(0),
-      onLeft: () => dragTo(0),
-      onRight: () => dragTo(0),
-      onUp: () => dragTo(0),
+      onDown: dismissSheet,
+      onCancel: settleSheet,
+      onLeft: settleSheet,
+      onRight: settleSheet,
+      onUp: settleSheet,
     },
     { distance: 110, ignore: 'input, .side-panel, .lyrics-scroll, a, .fs-art' }
   );
 
-  // Swipe the cover sideways for the next or previous song.
+  // Swipe the cover sideways for the next or previous song. It follows the
+  // finger, flies out in the swipe's direction and the next cover springs in.
+  const artX = useRef(0);
+  const artSpeed = useRef(new VelocityTracker());
   const nudgeArt = (dx: number) => {
     if (!art) return;
-    art.style.transition = dx === 0 ? '' : 'none';
-    art.style.translate = dx === 0 ? '' : `${dx * 0.4}px 0`;
+    if (artX.current === 0) {
+      stopSpring(art);
+      artSpeed.current.reset();
+    }
+    artX.current = dx;
+    artSpeed.current.add(dx, 0);
+    art.style.transition = 'none';
+    art.style.translate = dx === 0 ? '' : `${dx}px 0`;
+  };
+  const settleArt = () => {
+    const from = artX.current;
+    const speed = artSpeed.current.velocity().x;
+    artX.current = 0;
+    if (!art || from === 0) return;
+    void springTo(art, 'translate', (x) => `${x}px 0`, from, 0, speed);
+  };
+  const flingArt = (direction: -1 | 1, change: () => void) => {
+    const from = artX.current;
+    const speed = artSpeed.current.velocity().x;
+    artX.current = 0;
+    if (!art) {
+      change();
+      return;
+    }
+    stopSpring(art);
+    const width = art.offsetWidth + 48;
+    const out = art.animate(
+      [
+        { translate: `${from}px 0`, opacity: 1 },
+        { translate: `${direction * width}px 0`, opacity: 0 },
+      ],
+      { duration: 150, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
+    );
+    void out.finished
+      .catch(() => undefined)
+      .then(() => {
+        change();
+        out.cancel();
+        const entry = Math.abs(speed) > 0 ? Math.min(Math.abs(speed), 3000) * direction : 0;
+        void springTo(art, 'translate', (x) => `${x}px 0`, -direction * width * 0.5, 0, entry, {
+          stiffness: 320,
+          damping: 30,
+        });
+      });
   };
   const [artRef, art] = useSwipe<HTMLDivElement>(
     {
@@ -80,21 +159,30 @@ export function FullScreenPlayer() {
         else if (dy > 0) dragTo(dy);
       },
       onLeft: () => {
-        nudgeArt(0);
-        next();
+        settleSheet();
+        flingArt(-1, next);
       },
       onRight: () => {
-        nudgeArt(0);
-        previous();
+        settleSheet();
+        // Early in a song, previous restarts it, so the cover stays put.
+        if (usePlayerStore.getState().progress > 4) {
+          settleArt();
+          previous();
+        } else {
+          flingArt(1, previous);
+        }
       },
       onDown: () => {
-        rootRef.current?.style.setProperty('transition', '');
-        close();
+        settleArt();
+        dismissSheet();
       },
-      onUp: () => dragTo(0),
+      onUp: () => {
+        settleArt();
+        settleSheet();
+      },
       onCancel: () => {
-        nudgeArt(0);
-        dragTo(0);
+        settleArt();
+        settleSheet();
       },
     },
     { distance: 60 }
