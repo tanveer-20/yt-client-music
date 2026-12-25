@@ -16,6 +16,19 @@ export function TabBar() {
   const isCurrent = (to: string) =>
     to === '/integrations' ? connections : location.pathname.startsWith(to);
   const moreActive = MORE_LINKS.some((link) => isCurrent(link.to));
+  // The one tab the highlight sits under. An open More menu takes it, so two
+  // tabs never look selected at once.
+  const shown = moreOpen
+    ? 3
+    : location.pathname === '/'
+      ? 0
+      : location.pathname.startsWith('/search')
+        ? 1
+        : location.pathname.startsWith('/library')
+          ? 2
+          : moreActive
+            ? 3
+            : -1;
 
   useEffect(() => {
     setMoreOpen(false);
@@ -59,17 +72,24 @@ export function TabBar() {
         </div>
       )}
       <nav className="tab-bar glass" aria-label="Primary">
-        <NavLink to="/" end className="tab-item">
+        <span
+          className="tab-indicator"
+          aria-hidden="true"
+          data-hidden={shown < 0 ? 'true' : undefined}
+          style={{ ['--tab' as string]: Math.max(shown, 0) }}
+        />
+        <NavLink to="/" end className="tab-item" data-shown={shown === 0 || undefined}>
           <Home size={21} />
           <span>Home</span>
         </NavLink>
-        <NavLink to="/search" className="tab-item">
+        <NavLink to="/search" className="tab-item" data-shown={shown === 1 || undefined}>
           <Search size={21} />
           <span>Search</span>
         </NavLink>
         <Link
           to="/library"
           className="tab-item"
+          data-shown={shown === 2 || undefined}
           aria-current={location.pathname === '/library' ? 'page' : undefined}
         >
           <Library size={21} />
@@ -78,6 +98,7 @@ export function TabBar() {
         <button
           type="button"
           className="tab-item"
+          data-shown={shown === 3 || undefined}
           aria-expanded={moreOpen}
           aria-current={moreActive && !moreOpen ? 'page' : undefined}
           onClick={() => setMoreOpen((open) => !open)}

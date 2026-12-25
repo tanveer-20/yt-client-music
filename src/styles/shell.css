@@ -226,10 +226,42 @@
       color var(--global-transition);
   }
 
-  .tab-item[aria-current='page'],
-  .tab-item[aria-expanded='true'] {
+  /* One filled pill slides under the selected tab; the label above it
+     changes colour with it. */
+  .tab-indicator {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    width: calc((100% - 12px) / 4);
+    height: 52px;
+    border-radius: var(--radius-pill);
     background: var(--systemPrimary);
+    transform: translateX(calc(var(--tab, 0) * 100%));
+    transition:
+      transform 0.42s var(--ease-out-panel),
+      opacity 0.2s var(--ease-out-soft);
+    pointer-events: none;
+  }
+
+  .tab-indicator[data-hidden='true'] {
+    opacity: 0;
+  }
+
+  .tab-item {
+    position: relative;
+    z-index: 1;
+  }
+
+  .tab-item[data-shown='true'] {
     color: var(--pageBG);
+  }
+
+  .tab-item:active > svg {
+    transform: scale(0.9);
+  }
+
+  .tab-item > svg {
+    transition: transform 0.18s var(--ease-out-soft);
   }
 
   .more-scrim {
@@ -254,8 +286,30 @@
   }
 }
 
+/* Pages ease in when you move between them, never on first load. */
+.route-view[data-enter='true'] {
+  animation: route-in 0.34s var(--ease-out-panel);
+}
+
+@keyframes route-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .you-menu {
+    animation: none;
+  }
+
+  .tab-indicator,
+  .tab-item,
+  .tab-item > svg {
+    transition: none;
+  }
+
+  .route-view[data-enter='true'] {
     animation: none;
   }
 }

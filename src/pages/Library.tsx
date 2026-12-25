@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Clock3, Heart, ListMusic, Play, Plus, Shuffle } from 'lucide-react';
 import { useLocalPlaylists } from '@/library/store';
@@ -130,6 +130,11 @@ export default function LibraryPage() {
   const liked = useLibraryStore((s) => s.liked);
   const recent = useLibraryStore((s) => s.recent);
 
+  // Lists ease in when you switch tabs, not when the page first opens.
+  const firstTab = useRef(tab);
+  const switched = useRef(false);
+  if (tab !== firstTab.current) switched.current = true;
+
   const totalSeconds = [...liked, ...recent].reduce((sum, track) => sum + (track.duration || 0), 0);
 
   const tabs: Array<{ id: Tab; label: string }> = [
@@ -160,7 +165,7 @@ export default function LibraryPage() {
         />
       </header>
 
-      <div className="flex flex-col gap-10">
+      <div key={tab} className={`flex flex-col gap-10${switched.current ? ' swap-in' : ''}`}>
         {(tab === 'all' || tab === 'playlists') && (
           <PlaylistSection allPath={tab === 'all' ? '/library?tab=playlists' : undefined} />
         )}

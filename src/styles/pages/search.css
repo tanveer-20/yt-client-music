@@ -103,24 +103,85 @@
 }
 
 .genre-tile {
+  --g1: #3a3a42;
+  --g2: #1c1c20;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
   align-items: flex-end;
   width: 100%;
-  height: 84px;
+  height: 96px;
   padding: 14px 16px;
   border: none;
+  border-radius: var(--radius-group);
+  background: linear-gradient(135deg, var(--g1), var(--g2));
+  color: #ffffff;
   font: var(--title-2-emphasized);
+  font-stretch: 106%;
   text-align: left;
-  transition: background var(--global-transition);
+  transition:
+    transform 0.18s var(--ease-out-soft),
+    filter var(--global-transition);
 }
 
 .genre-tile:hover {
-  background: var(--elevatedBG);
+  filter: brightness(1.08);
 }
 
-:root:not([data-theme='dark']) :is(.genre-tile, .top-result):hover {
-  background: var(--systemGray6);
+.genre-tile:active {
+  transform: scale(0.97);
 }
+
+/* A soft light in the top corner, like the stage. */
+.genre-tile::before {
+  content: '';
+  position: absolute;
+  inset: -40% -20% auto auto;
+  z-index: -1;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #ffffff38, transparent);
+}
+
+.genre-name {
+  position: relative;
+  text-shadow: 0 1px 8px #00000040;
+}
+
+/* The drawing leans out of the corner, partly cut off. */
+.genre-art {
+  position: absolute;
+  right: -6px;
+  bottom: -10px;
+  z-index: -1;
+  width: 74px;
+  height: 74px;
+  color: #ffffff;
+  opacity: 0.32;
+  transform: rotate(-14deg);
+  transition: transform 0.42s var(--ease-out-panel);
+}
+
+.genre-tile:hover .genre-art {
+  transform: rotate(-6deg) scale(1.06);
+}
+
+/* The name sits where the two colours meet, so white type stays above
+   5.5:1 on every genre. */
+.genre-tile[data-genre='pop'] { --g1: #e0408a; --g2: #7a1f63; }
+.genre-tile[data-genre='hiphop'] { --g1: #d9701e; --g2: #6b2a12; }
+.genre-tile[data-genre='rock'] { --g1: #c2272d; --g2: #4a1016; }
+.genre-tile[data-genre='rnb'] { --g1: #9b3fd1; --g2: #3f1a6b; }
+.genre-tile[data-genre='electronic'] { --g1: #1f8fd6; --g2: #17306e; }
+.genre-tile[data-genre='jazz'] { --g1: #b5802a; --g2: #4d3010; }
+.genre-tile[data-genre='classical'] { --g1: #6f7d8f; --g2: #262c38; }
+.genre-tile[data-genre='indie'] { --g1: #1d9a83; --g2: #0f3f3b; }
+.genre-tile[data-genre='latin'] { --g1: #e0542f; --g2: #7a1d2e; }
+.genre-tile[data-genre='kpop'] { --g1: #5b5ce0; --g2: #a0308f; }
+.genre-tile[data-genre='country'] { --g1: #9a7a2c; --g2: #3e4a1c; }
+.genre-tile[data-genre='metal'] { --g1: #4a4a52; --g2: #101012; }
 
 @media (max-width: 767px) {
   .search-bar {
@@ -139,5 +200,12 @@
   .top-result-title {
     font-size: 21px;
     line-height: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .genre-tile,
+  .genre-art {
+    transition: none;
   }
 }

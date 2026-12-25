@@ -35,6 +35,12 @@ export function AppShell() {
     scrollRef.current?.scrollTo({ top: 0 });
   }, [location.pathname, location.search]);
 
+  // The first page shows at once; pages you move to after it ease in.
+  const firstPath = useRef(location.pathname);
+  const movedOn = useRef(false);
+  if (location.pathname !== firstPath.current) movedOn.current = true;
+  const navigated = movedOn.current;
+
   return (
     <div className="app-shell">
       <CoverAccent />
@@ -42,7 +48,9 @@ export function AppShell() {
 
       <main ref={scrollRef} className="page-scroll scroll-area" id="main-scroll">
         <ErrorBoundary>
-          <Outlet />
+          <div key={location.pathname} className="route-view" data-enter={navigated ? 'true' : undefined}>
+            <Outlet />
+          </div>
         </ErrorBoundary>
       </main>
 

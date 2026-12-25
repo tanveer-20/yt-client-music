@@ -707,6 +707,7 @@ input[type='range'].slider::-moz-range-thumb {
   .track-actions {
     transition: none;
   }
+  .swap-in,
   .player-dock,
   .player-track-art,
   .more-sheet,
@@ -721,6 +722,7 @@ input[type='range'].slider::-moz-range-thumb {
     animation: none !important;
   }
   .segment,
+  .segment-pill,
   .switch,
   .switch-thumb,
   .artwork-frame > img {
@@ -953,6 +955,42 @@ input[type='range'].slider::-moz-range-thumb {
 .segments .segment[aria-pressed='true'] {
   background: var(--segmentedControlSelectedBG);
   color: var(--systemPrimary);
+}
+
+/* Once measured, one pill slides under the chosen option instead. */
+.segments {
+  position: relative;
+  isolation: isolate;
+}
+
+.segments[data-sliding] .segment[aria-pressed='true'] {
+  background: transparent;
+  box-shadow: none;
+}
+
+.segments .segment {
+  position: relative;
+  z-index: 1;
+}
+
+.segment-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  z-index: 0;
+  border-radius: var(--radius-pill);
+  background: var(--segmentedControlSelectedBG);
+  box-shadow: 0 1px 2px #0000001f;
+  transition:
+    transform 0.42s var(--ease-out-panel),
+    width 0.42s var(--ease-out-panel);
+  pointer-events: none;
+}
+
+/* Content that a segmented control swaps eases in. */
+.swap-in {
+  animation: route-in 0.3s var(--ease-out-panel);
 }
 
 @media (max-width: 767px) {
