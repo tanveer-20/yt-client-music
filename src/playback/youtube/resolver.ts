@@ -3,7 +3,8 @@
  *
  * VISIONOS leads because it returns plain deciphered URLs and is not a
  * PO-token client, so it needs no BotGuard work (the same client BitChord
- * plays through). It is also the only one whose URLs serve a whole song:
+ * plays through). It is also the only one whose URLs serve a whole song, and
+ * even then only on a session YouTube accepts (see session.ts):
  * without a PO token the others answer 403 past the first 1 MiB, so they only
  * help with very short tracks. The web clients are deliberately omitted until
  * PO-token minting is wired up.
@@ -82,19 +83,28 @@ export async function resolveDirectStream(videoId: string): Promise<DirectStream
   let lastError: unknown = null;
   const failures: string[] = [];
 
-  // Only the first client serves whole songs, so give it a second chance with
-  // a fresh session before settling for the others.
-  const attempts = [CLIENTS[0], ...CLIENTS];
+  // Only the first client serves whole songs, and only on a session YouTube
+  // accepts, so give it fresh sessions before settling for the others.
+  const attempts = [CLIENTS[0], CLIENTS[0], ...CLIENTS];
+  let sessionRefused = false;
   for (const [index, client] of attempts.entries()) {
     try {
-      if (index === 1) {
+      if (index > 0 && client === CLIENTS[0]) {
+        if (!sessionRefused) continue;
         const fresh = await replaceInnertube(yt);
         if (!fresh) continue;
         yt = fresh;
       }
+      sessionRefused = true;
       // getBasicInfo is player-only. getInfo would also fetch /next, which is
       // unnecessary for playback and slower.
       const info = await yt.getBasicInfo(videoId, { client });
+      // The song itself is unavailable; another session would not change that.
+      const status = info.playability_status?.status;
+      if (status === 'UNPLAYABLE' || status === 'ERROR') {
+        sessionRefused = false;
+        throw new Error(info.playability_status?.reason || status);
+      }
       const audio = (info.streaming_data?.adaptive_formats ?? []).filter(
         (format) => format.has_audio && !format.has_video
       );

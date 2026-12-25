@@ -67,7 +67,7 @@ it('one unplayable song must not take a working session away', async () => {
   expect(r).toContain('c=VISIONOS&s=0');
 });
 it('server URL in the app that refuses the whole song', async () => {
-  for (const n of [0, 1]) yt.refused.add(`${n}:VISIONOS`);
+  for (const n of [0, 1, 2]) yt.refused.add(`${n}:VISIONOS`);
   server = () => new Response(JSON.stringify({ url: 'https://rr1.googlevideo.com/videoplayback?c=IOS&s=server' }), { status: 200 });
   const s = await src();
   const r = await settle(s.resolvePlaybackUrl(t('current')));
