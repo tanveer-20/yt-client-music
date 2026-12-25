@@ -3,13 +3,15 @@
  *
  * VISIONOS leads because it returns plain deciphered URLs and is not a
  * PO-token client, so it needs no BotGuard work (the same client BitChord
- * plays through). The Android/TV clients follow as fallbacks; the web clients
- * are deliberately omitted until PO-token minting is wired up.
+ * plays through). It is also the only one whose URLs serve a whole song:
+ * without a PO token the others answer 403 past the first 1 MiB, so they only
+ * help with very short tracks. The web clients are deliberately omitted until
+ * PO-token minting is wired up.
  */
 
-import type { Types } from 'youtubei.js/web';
+import type { Innertube, Types } from 'youtubei.js/web';
 import { Capacitor } from '@capacitor/core';
-import { getInnertube } from './session';
+import { getInnertube, replaceInnertube } from './session';
 
 export interface DirectStream {
   url: string;
@@ -39,16 +41,30 @@ function expiryOf(url: string): number {
   return Date.now() + FALLBACK_TTL_MS;
 }
 
-/** Ask for the first bytes of [url] the way the player will fetch it. */
+/**
+ * Ask for [url] exactly as the player will: open-ended from the start. A few
+ * bytes are not enough of a test, because googlevideo serves the first 1 MiB
+ * of a URL it refuses to serve whole. Only the headers are waited for.
+ */
 async function probeStream(url: string, client: string): Promise<void> {
   let response: Response;
+  const request = new AbortController();
+  const timer = setTimeout(() => request.abort(), 8_000);
   try {
     response = await fetch(url, {
-      headers: { Range: 'bytes=0-1' },
-      signal: AbortSignal.timeout(8_000),
+      headers: { Range: 'bytes=0-' },
+      signal: request.signal,
     });
   } catch (error) {
     throw new Error(`${client} stream unreachable: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    clearTimeout(timer);
+  }
+  // The song itself is not wanted here; stop the download on every path.
+  try {
+    await response.body?.cancel();
+  } catch {
+    /* already consumed */
   }
   if (response.status !== 200 && response.status !== 206) {
     let host = 'googlevideo';
@@ -59,20 +75,23 @@ async function probeStream(url: string, client: string): Promise<void> {
     }
     throw new Error(`${client} stream refused by ${host} (HTTP ${response.status})`);
   }
-  try {
-    await response.body?.cancel();
-  } catch {
-    /* already consumed */
-  }
 }
 
 export async function resolveDirectStream(videoId: string): Promise<DirectStream> {
-  const yt = await getInnertube();
+  let yt: Innertube = await getInnertube();
   let lastError: unknown = null;
   const failures: string[] = [];
 
-  for (const client of CLIENTS) {
+  // Only the first client serves whole songs, so give it a second chance with
+  // a fresh session before settling for the others.
+  const attempts = [CLIENTS[0], ...CLIENTS];
+  for (const [index, client] of attempts.entries()) {
     try {
+      if (index === 1) {
+        const fresh = replaceInnertube();
+        if (!fresh) continue;
+        yt = await fresh;
+      }
       // getBasicInfo is player-only. getInfo would also fetch /next, which is
       // unnecessary for playback and slower.
       const info = await yt.getBasicInfo(videoId, { client });

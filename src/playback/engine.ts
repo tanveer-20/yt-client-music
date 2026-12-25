@@ -314,6 +314,9 @@ export class PlaybackEngine {
       .catch((err: unknown) => {
         if (token !== this.loadToken) return;
         console.warn('Playback was blocked or failed:', err);
+        // A stream that cannot load also fires `error`, and onError recovers
+        // from it. Pausing here as well would stop that recovery.
+        if (err instanceof DOMException && err.name === 'NotSupportedError') return;
         nativeNotice(`The player refused to start: ${errorText(err)} (${streamHost(el.currentSrc || el.src)})`);
         usePlayerStore.getState().setState('paused');
       });
@@ -721,6 +724,13 @@ export class PlaybackEngine {
       void this.load(track);
       return;
     }
+    if (isNative() && !track.streamUrl) {
+      // Two different URLs failed. YouTube's own player gets its audio another
+      // way, so let it play the song instead of skipping it.
+      this.retries.delete(track.id);
+      void this.startEmbed(track, ++this.loadToken);
+      return;
+    }
     this.failedInARow += 1;
     if (this.failedInARow >= 3) {
       // Several songs in a row would not load: stop rather than race
@@ -880,7 +890,10 @@ function streamHost(url: string): string {
   try {
     const parsed = new URL(url);
     const inner = parsed.searchParams.get('u');
-    if (inner) return `via the app's stream route to ${new URL(inner).hostname}`;
+    if (inner) {
+      const target = new URL(inner);
+      return `via the app's stream route to ${target.hostname}, ${target.searchParams.get('c') ?? 'unknown client'}`;
+    }
     return parsed.hostname || 'no source';
   } catch {
     return url ? 'unreadable source' : 'no source';

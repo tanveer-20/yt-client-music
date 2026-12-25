@@ -20,6 +20,10 @@ const YOUTUBE_HOSTS = new Set(['music.youtube.com', 'www.youtube.com', 'youtube.
 const SAFELISTED = new Set(['accept', 'accept-language', 'content-language']);
 
 let instance: Promise<Innertube> | null = null;
+let replacedAt = 0;
+
+/** A session YouTube keeps refusing is replaced at most this often. */
+const REPLACE_EVERY_MS = 60_000;
 
 async function simpleRequestFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const request = input instanceof Request ? input : null;
@@ -61,7 +65,22 @@ export function getInnertube(): Promise<Innertube> {
   return instance;
 }
 
-async function create(): Promise<Innertube> {
+/**
+ * A new session with a new visitor id, for when YouTube refuses the current
+ * one. The saved session is skipped, or the refused id would come straight
+ * back. Null when the session was replaced moments ago.
+ */
+export function replaceInnertube(): Promise<Innertube> | null {
+  if (Date.now() - replacedAt < REPLACE_EVERY_MS) return null;
+  replacedAt = Date.now();
+  instance = create(false).catch((error) => {
+    instance = null;
+    throw error;
+  });
+  return instance;
+}
+
+async function create(useSavedSession = true): Promise<Innertube> {
   const { Innertube, Platform, UniversalCache } = await import('youtubei.js/web');
 
   // Runs the player's signature and n-parameter functions, which YouTube.js
@@ -80,6 +99,7 @@ async function create(): Promise<Innertube> {
     cache: new UniversalCache(true),
     fetch: simpleRequestFetch,
     retrieve_player: true,
+    enable_session_cache: useSavedSession,
     lang: 'en',
     location: 'US',
   });
