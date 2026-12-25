@@ -66,11 +66,15 @@ async function searchYouTubeMusicSongs(query) {
       const title = r.flexColumns?.[0]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.[0]?.text || 'Unknown Title';
       const runs = r.flexColumns?.[1]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs || [];
 
+      // The line reads "Artist & Artist • Album • 3:45"; artists link to a channel.
+      const artists = runs.filter((x) =>
+        x.navigationEndpoint?.browseEndpoint?.browseId?.startsWith('UC')
+      );
+      const separator = runs.findIndex((x) => x.text === ' • ');
       const artist =
-        runs
-          .map((x) => x.text)
-          .filter((t) => t && t !== ' • ' && !t.includes(':') && t !== 'Song' && t !== 'Album' && t !== 'Video')
-          .join(', ') || 'Unknown Artist';
+        artists.map((x) => x.text).join(', ') ||
+        runs.slice(0, separator < 0 ? 1 : separator).map((x) => x.text).join('') ||
+        'Unknown Artist';
 
       const durationRun = runs.find((x) => /^\d+:\d+$/.test(x.text));
       const thumbs = r.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails;
@@ -212,7 +216,7 @@ export default async function handler(req, res) {
     for (const track of ytmSongs) {
       if (track.id && !seenIds.has(track.id)) {
         seenIds.add(track.id);
-        merged.push(track);
+        merged.push({ ...track, source: 'music' });
         if (merged.length >= limit) break;
       }
     }
@@ -221,7 +225,7 @@ export default async function handler(req, res) {
     for (const track of webVideos) {
       if (track.id && !seenIds.has(track.id)) {
         seenIds.add(track.id);
-        merged.push(track);
+        merged.push({ ...track, source: 'web' });
         if (merged.length >= limit) break;
       }
     }

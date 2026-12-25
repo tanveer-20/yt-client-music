@@ -31,6 +31,14 @@ export function getApiBase(): string {
   return '/api';
 }
 
+/**
+ * The hosted web functions, for when the cloud API is asleep. Null when the
+ * app uses another server: queries must not leave a server the user chose.
+ */
+export function getBackupApiBase(): string | null {
+  return getApiBase() === CLOUD_API ? `${WEB_ORIGIN}/api` : null;
+}
+
 export function streamUrl(videoId: string): string {
   return `${getApiBase()}/stream/${encodeURIComponent(videoId)}`;
 }
