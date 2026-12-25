@@ -12,13 +12,15 @@ describe('playableSrc in the Android app', () => {
     const src = playableSrc(url);
     const parsed = new URL(src);
     expect(parsed.origin).toBe(window.location.origin);
-    expect(parsed.pathname).toBe('/_capacitor_http_interceptor_');
+    expect(parsed.pathname).toBe('/_rem_stream_');
     expect(parsed.searchParams.get('u')).toBe(url);
   });
 
-  it('leaves app-local and non-http sources alone', () => {
+  it('leaves other hosts, app-local and non-http sources alone', () => {
     const local = `${window.location.origin}/assets/a.mp3`;
     expect(playableSrc(local)).toBe(local);
     expect(playableSrc('blob:abc')).toBe('blob:abc');
+    expect(playableSrc('https://addon.example.com/a.mp3')).toBe('https://addon.example.com/a.mp3');
+    expect(playableSrc('https://googlevideo.com.evil.net/x')).toBe('https://googlevideo.com.evil.net/x');
   });
 });

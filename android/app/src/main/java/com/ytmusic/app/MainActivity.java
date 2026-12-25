@@ -25,6 +25,10 @@ public class MainActivity extends BridgeActivity {
                 requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
             }
         }
+        if (getBridge() != null) {
+            RemWebViewClient client = new RemWebViewClient(getBridge());
+            getBridge().setWebViewClient(client);
+        }
         WebView webView = getBridge() != null ? getBridge().getWebView() : null;
         if (webView != null) {
             WebSettings settings = webView.getSettings();

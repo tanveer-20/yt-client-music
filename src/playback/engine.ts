@@ -314,7 +314,7 @@ export class PlaybackEngine {
       .catch((err: unknown) => {
         if (token !== this.loadToken) return;
         console.warn('Playback was blocked or failed:', err);
-        nativeNotice(`The player refused to start: ${errorText(err)} (${streamHost(src)})`);
+        nativeNotice(`The player refused to start: ${errorText(err)} (${streamHost(el.currentSrc || el.src)})`);
         usePlayerStore.getState().setState('paused');
       });
   }
@@ -880,7 +880,7 @@ function streamHost(url: string): string {
   try {
     const parsed = new URL(url);
     const inner = parsed.searchParams.get('u');
-    if (inner) return `via app proxy to ${new URL(inner).hostname}`;
+    if (inner) return `via the app's stream route to ${new URL(inner).hostname}`;
     return parsed.hostname || 'no source';
   } catch {
     return url ? 'unreadable source' : 'no source';

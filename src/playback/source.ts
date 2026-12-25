@@ -67,18 +67,25 @@ export function probeDirectPlayback(force = false): Promise<boolean> {
 /**
  * The URL a deck should load for [url].
  *
- * In the Android app the stream is fetched through Capacitor's native HTTP
- * proxy on the app's own origin, so it goes out on the same network stack
- * (and the same address) that resolved it, with no WebView Referer or
- * Origin. googlevideo binds a URL to the address that asked for it and
- * refused the WebView's own requests.
+ * In the Android app, googlevideo streams go through Rem's own native route
+ * on the app origin (RemWebViewClient + StreamFetch). It fetches on the same
+ * network stack that resolved the URL, sends none of the WebView's
+ * Referer/Origin headers, and gets byte ranges right: Capacitor's generic
+ * proxy forwarded the Range and WebView then skipped it again, which broke
+ * any read past the start of the file.
  */
 export function playableSrc(url: string): string {
-  if (!Capacitor.isNativePlatform() || !/^https?:\/\//i.test(url)) return url;
-  if (typeof window === 'undefined') return url;
-  const origin = window.location.origin;
-  if (url.startsWith(`${origin}/`)) return url;
-  return `${origin}/_capacitor_http_interceptor_?u=${encodeURIComponent(url)}`;
+  if (!Capacitor.isNativePlatform() || typeof window === 'undefined') return url;
+  let host = '';
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:') return url;
+    host = parsed.hostname.toLowerCase();
+  } catch {
+    return url;
+  }
+  if (host !== 'googlevideo.com' && !host.endsWith('.googlevideo.com')) return url;
+  return `${window.location.origin}/_rem_stream_?u=${encodeURIComponent(url)}`;
 }
 
 /** A still-valid cached URL, or null. */

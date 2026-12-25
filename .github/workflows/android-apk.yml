@@ -51,7 +51,7 @@ jobs:
           # Android Studio pins a JetBrains daemon JDK; the runner's JDK 21 is fine.
           rm -f gradle/gradle-daemon-jvm.properties
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon --stacktrace
 
       - name: Name the APK
         run: |
