@@ -4,6 +4,7 @@ import { useSettingsStore } from '@/state/settings';
 import { fetchSuggestions } from '@/data/music/api';
 import { createMediaMetadata } from './mediaSession';
 import { isNative, setReferrerPolicy } from '@/lib/platform';
+import { recordStreamFailure } from './diagnostics';
 import {
   cachedDirectUrl,
   directMode,
@@ -287,7 +288,7 @@ export class PlaybackEngine {
         '[playback] Direct stream unavailable; using the YouTube player:',
         error instanceof Error ? error.message : error
       );
-      nativeNotice(`Couldn't get the song's stream: ${errorText(error)}`);
+      if (isNative()) recordStreamFailure(track.title, error instanceof Error ? error.message : String(error));
       await this.startEmbed(track, token);
       return;
     }
@@ -385,6 +386,7 @@ export class PlaybackEngine {
       this.embed?.destroy();
       this.embed = null;
       usePlayerStore.getState().setState('paused');
+      nativeNotice(`Couldn't play ${track.title}: ${errorText(error)}`);
     }
   }
 
@@ -724,13 +726,13 @@ export class PlaybackEngine {
 
     const attempts = this.retries.get(track.id) || 0;
     const mediaError = this.deck(id).error;
-    nativeNotice(
-      `The stream failed to load (code ${mediaError?.code ?? '?'}${mediaError?.message ? `: ${mediaError.message}` : ''}, ${streamHost(this.deck(id).currentSrc)})`
-    );
+    const reason = `The stream failed to load (code ${mediaError?.code ?? '?'}${mediaError?.message ? `: ${mediaError.message}` : ''}, ${streamHost(this.deck(id).currentSrc)})`;
+    if (isNative()) recordStreamFailure(track.title, reason);
     invalidateDirectUrl(track.id);
     if (attempts >= 2) {
       this.retries.delete(track.id);
       state.setState('paused');
+      nativeNotice(reason);
       return;
     }
     this.retries.set(track.id, attempts + 1);

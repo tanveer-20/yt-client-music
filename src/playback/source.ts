@@ -174,6 +174,10 @@ async function resolveServerStream(videoId: string): Promise<CachedStream> {
 /** In-page resolution loads YouTube's player script first; never hang on it. */
 const IN_PAGE_TIMEOUT_MS = 20_000;
 
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 function pendingKey(source: DirectMode, videoId: string): string {
   return `${source}:${videoId}`;
 }
@@ -189,18 +193,20 @@ async function directStream(
   const existing = pending.get(key);
   if (existing) return existing;
 
-  const request = (source === 'server'
-    ? resolveServerStream(videoId)
-    : withTimeout(resolveDirectStream(videoId), IN_PAGE_TIMEOUT_MS, 'In-app resolution timed out')
-  )
-    .then((stream) => {
+  // A stream found after the timeout is still cached, for the next play.
+  const found = (source === 'server' ? resolveServerStream(videoId) : resolveDirectStream(videoId)).then(
+    (stream) => {
       const entry: CachedStream = { url: stream.url, expiresAt: stream.expiresAt };
       cache.set(videoId, entry);
       return entry;
-    })
-    .finally(() => {
-      pending.delete(key);
-    });
+    }
+  );
+  const request = (source === 'server'
+    ? found
+    : withTimeout(found, IN_PAGE_TIMEOUT_MS, 'In-app resolution timed out')
+  ).finally(() => {
+    pending.delete(key);
+  });
 
   pending.set(key, request);
   return request;
@@ -228,9 +234,7 @@ export async function resolvePlaybackUrl(track: Track): Promise<string> {
         return (await directStream(track.id, 'server')).url;
       } catch (serverError) {
         throw new Error(
-          `No direct stream available: ${
-            serverError instanceof Error ? serverError.message : String(serverError)
-          }`
+          `No direct stream available: ${messageOf(error)}; server: ${messageOf(serverError)}`
         );
       }
     }

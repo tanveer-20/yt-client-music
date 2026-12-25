@@ -4,11 +4,14 @@ android {
     namespace = "com.ytmusic.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.ytmusic.app"
+        // OriginOS shows only the music apps on a list of its own on the Origin
+        // Island. A build for your own phone can take a listed app's id:
+        //   ./gradlew assembleDebug -PremApplicationId=com.apple.android.music
+        applicationId project.findProperty('remApplicationId') ?: "com.ytmusic.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 15
-        versionName "1.14"
+        versionCode 16
+        versionName "1.15"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

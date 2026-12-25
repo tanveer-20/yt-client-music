@@ -85,7 +85,7 @@ export async function resolveDirectStream(videoId: string): Promise<DirectStream
 
   // Only the first client serves whole songs, and only on a session YouTube
   // accepts, so give it fresh sessions before settling for the others.
-  const attempts = [CLIENTS[0], CLIENTS[0], ...CLIENTS];
+  const attempts = [CLIENTS[0], CLIENTS[0], CLIENTS[0], ...CLIENTS];
   let sessionRefused = false;
   for (const [index, client] of attempts.entries()) {
     try {

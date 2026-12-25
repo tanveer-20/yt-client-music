@@ -7,6 +7,8 @@ import { NerdStats } from '@/shell/NerdStats';
 import { usePlayerStore } from '@/state/player';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Switch } from '@/components/common/Switch';
+import { isNative } from '@/lib/platform';
+import { lastStreamFailure } from '@/playback/diagnostics';
 
 function Group({ title, children, note }: { title: string; children: React.ReactNode; note?: string }) {
   return (
@@ -121,6 +123,7 @@ const SHORTCUTS: Array<[string, string[]]> = [
 const RATES = [0.75, 1, 1.25, 1.5];
 
 export default function SettingsPage() {
+  const [streamFailure] = useState(lastStreamFailure);
   const settings = useSettingsStore();
   const automix = useAutomixStore();
   const playbackRate = usePlayerStore((s) => s.playbackRate);
@@ -254,6 +257,14 @@ export default function SettingsPage() {
         title="Advanced"
         note="Rem is a YouTube Music client. With the companion extension it streams straight from YouTube; without it, it uses YouTube's own player. Version 2.0.0."
       >
+        {isNative() && streamFailure && (
+          <Row
+            label="Last song that needed YouTube's player"
+            help={`${streamFailure.title}, ${new Date(streamFailure.at).toLocaleString()}. ${streamFailure.reason}`}
+          >
+            {null}
+          </Row>
+        )}
         <label className="setting-row stacked">
           <span className="setting-text">
             <span className="setting-label">Your own server</span>

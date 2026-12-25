@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -24,10 +25,12 @@ import android.support.v4.media.MediaMetadataCompat;
 import android.support.v4.media.session.MediaSessionCompat;
 import android.support.v4.media.session.PlaybackStateCompat;
 import android.util.Log;
+import android.view.KeyEvent;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.IntentCompat;
 import androidx.media.app.NotificationCompat.MediaStyle;
 
 import java.io.InputStream;
@@ -123,6 +126,14 @@ public class RemMediaService extends Service {
         }
     }
 
+    static void handleMediaButton(Intent intent) {
+        RemMediaService service = instance;
+        if (service != null && service.session != null) {
+            KeyEvent key = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent.class);
+            if (key != null) service.session.getController().dispatchMediaButtonEvent(key);
+        }
+    }
+
     static void stop(Context context) {
         RemMediaService service = instance;
         if (service != null) service.shutdown();
@@ -135,7 +146,12 @@ public class RemMediaService extends Service {
         createChannel();
         state = pending;
 
-        session = new MediaSessionCompat(this, "Rem");
+        ComponentName buttons = new ComponentName(this, MediaButtonReceiver.class);
+        PendingIntent buttonIntent = PendingIntent.getBroadcast(this, 0,
+                new Intent(Intent.ACTION_MEDIA_BUTTON).setComponent(buttons),
+                // The system adds the key that was pressed.
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? PendingIntent.FLAG_MUTABLE : 0);
+        session = new MediaSessionCompat(this, "Rem", buttons, buttonIntent);
         session.setSessionActivity(contentIntent());
         session.setCallback(new MediaSessionCompat.Callback() {
             @Override public void onPlay() { emit("play", -1); }

@@ -37,14 +37,24 @@ public class RemMediaPlugin extends Plugin {
         np.rate = rate != null ? rate.floatValue() : 1f;
         np.hasNext = Boolean.TRUE.equals(call.getBoolean("hasNext", true));
         np.hasPrevious = Boolean.TRUE.equals(call.getBoolean("hasPrevious", true));
+        keepPageVisible(np.playing || np.loading);
         RemMediaService.publish(getContext(), np);
         call.resolve();
     }
 
     @PluginMethod
     public void clear(PluginCall call) {
+        keepPageVisible(false);
         RemMediaService.stop(getContext());
         call.resolve();
+    }
+
+    private void keepPageVisible(boolean playing) {
+        getActivity().runOnUiThread(() -> {
+            if (getBridge().getWebView() instanceof RemWebView) {
+                ((RemWebView) getBridge().getWebView()).setPlaying(playing);
+            }
+        });
     }
 
     @Override

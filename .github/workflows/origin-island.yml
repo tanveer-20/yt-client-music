@@ -1,0 +1,122 @@
+name: Origin Island test build
+
+# A copy of Rem for one person's own vivo or iQOO phone. It takes the app id of
+# a music app OriginOS shows on the Origin Island, so it is never the build to
+# share: that one comes from the android-apk branch.
+on:
+  push:
+    branches: [origin-island]
+  workflow_dispatch:
+
+concurrency:
+  group: origin-island-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  ISLAND_APP_ID: com.apple.android.music
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build web app
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+          rm -f android/gradle/gradle-daemon-jvm.properties
+          chmod +x android/gradlew
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the app on Android 16
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim
+          working-directory: android
+          script: ./gradlew connectedDebugAndroidTest --no-daemon -PremApplicationId=$ISLAND_APP_ID -Pandroid.testInstrumentationRunnerArguments.package=com.ytmusic.app ; code=$? ; adb logcat -d -s RemShellTest:I RemMedia:W RemStream:W > ../shell.log ; exit $code
+      - name: Report
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, re, xml.etree.ElementTree as ET
+          def note(title, text):
+              print(f"::notice title={title}::" + text.replace('%', '%25').replace('\r', '').replace('\n', '%0A'))
+          rows = []
+          for path in glob.glob('android/app/build/outputs/androidTest-results/**/*.xml', recursive=True):
+              for case in ET.parse(path).getroot().iter('testcase'):
+                  bad = case.find('failure')
+                  rows.append(f"{'FAIL' if bad is not None else 'ok'} {case.get('name')} {'' if bad is None else (bad.text or '')[:900]}")
+          note('Tests', '\n'.join(rows) or 'no results')
+          try: note('Log', open('shell.log', errors='replace').read()[-30000:] or 'empty')
+          except OSError as error: note('Log', str(error))
+          PY
+
+  # Nothing is published unless the app passed on the emulator.
+  apk:
+    needs: emulator
+    if: ${{ !contains(github.event.head_commit.message, '[test only]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      # The same key for every build, so an update installs over the last one.
+      - name: Restore debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: rem-android-debug-keystore
+      - name: Build
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+          cd android
+          rm -f gradle/gradle-daemon-jvm.properties
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon --stacktrace -PremApplicationId="$ISLAND_APP_ID"
+          version=$(grep -m1 'versionName' app/build.gradle | sed -E 's/.*"(.*)".*/\1/')
+          mkdir -p ../out
+          cp app/build/outputs/apk/debug/app-debug.apk "../out/Rem-island-${version}-${GITHUB_SHA::7}.apk"
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rem-island-apk
+          path: out/*.apk
+          retention-days: 30
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          short=${GITHUB_SHA::7}
+          gh release create "island-v${VERSION}-${short}" out/*.apk \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Rem ${VERSION} Origin Island test (${short})" \
+            --notes "A personal test build of Rem for the developer's own iQOO phone. This is Rem, not Apple Music, and it has no connection with Apple or vivo. It uses the app id ${ISLAND_APP_ID} so that OriginOS shows it on the Origin Island, and it cannot be installed next to the app that owns that id. Everyone else should use the android-v releases."

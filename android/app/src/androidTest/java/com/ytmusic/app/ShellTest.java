@@ -1,0 +1,150 @@
+package com.ytmusic.app;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Instrumentation;
+import android.os.ParcelFileDescriptor;
+import android.util.Log;
+import android.webkit.WebView;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+/** Rem's Android shell on a real WebView: what stays running once the app is minimised. */
+@RunWith(AndroidJUnit4.class)
+public class ShellTest {
+    private static final String TAG = "RemShellTest";
+    private final Instrumentation device = InstrumentationRegistry.getInstrumentation();
+    private ActivityScenario<MainActivity> scenario;
+    private WebView webView;
+    private ServerSocket server;
+
+    @Before
+    public void open() throws Exception {
+        shell("pm grant " + device.getTargetContext().getPackageName() + " android.permission.POST_NOTIFICATIONS");
+        serveLargeFile();
+        scenario = ActivityScenario.launch(MainActivity.class);
+        scenario.onActivity(activity -> webView = activity.getBridge().getWebView());
+        waitFor("document.readyState==='complete' && !!document.querySelector('nav')", 60);
+    }
+
+    @After
+    public void close() throws Exception {
+        server.close();
+        scenario.close();
+    }
+
+    @Test
+    public void pageStaysVisibleOnlyWhilePlaying() throws Exception {
+        js("Capacitor.nativePromise('RemMedia','update',{title:'T',artist:'A',playing:true,duration:100});1");
+        Thread.sleep(1500);
+        shell("input keyevent KEYCODE_HOME");
+        Thread.sleep(3000);
+        assertEquals("\"visible\"", js("document.visibilityState"));
+        String session = shell("dumpsys media_session");
+        assertTrue(session, session.contains("MediaButtonReceiver"));
+
+        js("Capacitor.nativePromise('RemMedia','update',{title:'T',artist:'A',playing:false,duration:100});1");
+        Thread.sleep(2000);
+        assertEquals("\"hidden\"", js("document.visibilityState"));
+    }
+
+    /** The stream check asks for a whole song and stops at the headers. */
+    @Test
+    public void openEndedCheckEndsAtTheHeaders() throws Exception {
+        js("window.__checks=[];(async()=>{for(let i=0;i<12;i++){const t=performance.now();try{"
+                + "const r=await fetch('http://127.0.0.1:" + server.getLocalPort() + "/song',{headers:{Range:'bytes=0-'},signal:new AbortController().signal});"
+                + "await r.body.cancel();__checks.push(r.status+':'+Math.round(performance.now()-t))}catch(e){__checks.push('ERR '+e.message)}}__checks.done=1})();1");
+        waitFor("!!window.__checks.done", 60);
+        String checks = js("__checks.join(' ')");
+        Log.i(TAG, "RESULT checks " + checks);
+        for (String check : checks.replace("\"", "").split(" ")) {
+            assertTrue(checks, check.startsWith("206:") && Integer.parseInt(check.substring(4)) < 3000);
+        }
+    }
+
+    // ── Helpers ──────────────────────────────────────────────
+
+    private String js(String script) throws Exception {
+        AtomicReference<String> value = new AtomicReference<>();
+        CountDownLatch done = new CountDownLatch(1);
+        device.runOnMainSync(() -> webView.evaluateJavascript(script, v -> {
+            value.set(v);
+            done.countDown();
+        }));
+        assertTrue("No answer to: " + script, done.await(20, TimeUnit.SECONDS));
+        return value.get();
+    }
+
+    private void waitFor(String condition, int seconds) throws Exception {
+        for (int i = 0; i < seconds * 2; i++) {
+            if ("true".equals(js(condition))) return;
+            Thread.sleep(500);
+        }
+        throw new AssertionError("Never true: " + condition);
+    }
+
+    private String shell(String command) throws Exception {
+        StringBuilder out = new StringBuilder();
+        try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(
+                device.getUiAutomation().executeShellCommand(command));
+             BufferedReader reader = new BufferedReader(new InputStreamReader(in))) {
+            for (String line; (line = reader.readLine()) != null; ) out.append(line).append('\n');
+        }
+        return out.toString();
+    }
+
+    /** Four megabytes, sent slowly, as googlevideo paces a song. */
+    private void serveLargeFile() throws Exception {
+        server = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
+        Thread accept = new Thread(() -> {
+            while (!server.isClosed()) {
+                try {
+                    Socket socket = server.accept();
+                    new Thread(() -> answer(socket)).start();
+                } catch (Exception e) {
+                    return;
+                }
+            }
+        });
+        accept.setDaemon(true);
+        accept.start();
+    }
+
+    private static void answer(Socket socket) {
+        try (Socket s = socket) {
+            BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream()));
+            for (String line; (line = in.readLine()) != null && !line.isEmpty(); ) { /* headers */ }
+            OutputStream out = s.getOutputStream();
+            int size = 4 << 20;
+            out.write(("HTTP/1.1 206 Partial Content\r\nContent-Type: audio/webm\r\nContent-Length: " + size
+                    + "\r\nContent-Range: bytes 0-" + (size - 1) + "/" + size + "\r\nConnection: close\r\n\r\n").getBytes());
+            byte[] chunk = new byte[16 << 10];
+            for (int sent = 0; sent < size; sent += chunk.length) {
+                out.write(chunk);
+                out.flush();
+                Thread.sleep(50);
+            }
+        } catch (Exception ignored) {
+            // The reader stopped early, which is the point.
+        }
+    }
+}
