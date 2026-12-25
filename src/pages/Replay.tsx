@@ -272,7 +272,7 @@ export default function ReplayPage() {
             <Trash2 size={14} /> Clear
           </button>
         </div>
-        {backupMessage && <p className="t-footnote t-secondary mt-3">{backupMessage}</p>}
+        {backupMessage && <p role="status" className="t-footnote t-secondary mt-3">{backupMessage}</p>}
         <input
           ref={fileRef}
           type="file"

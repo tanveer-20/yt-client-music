@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import { uniquePlays } from './days';
 import type { PlayRecord, ReplayCounter, ReplayDay } from './types';
 
 interface ReplayDB extends DBSchema {
@@ -48,35 +49,21 @@ export async function readCounters(): Promise<ReplayCounter[]> {
 
 export async function readDays(): Promise<ReplayDay[]> {
   const db = await replayDb();
-  return db.getAll('days');
+  return (await db.getAll('days')).map(withBuckets);
 }
 
-export async function readPlays(limit = 100): Promise<PlayRecord[]> {
+/** Backups used to be imported unchecked, so a stored day may lack a list. */
+export function withBuckets(day: ReplayDay): ReplayDay {
+  return { ...day, tracks: day.tracks || {}, artists: day.artists || {}, albums: day.albums || {} };
+}
+
+export async function readPlays(limit = Infinity): Promise<PlayRecord[]> {
   const db = await replayDb();
   const all = await db.getAll('plays');
-  return all
+  return uniquePlays(all)
     .filter((play) => play.counted !== false)
     .sort((a, b) => b.startedAt - a.startedAt)
     .slice(0, limit);
-}
-
-export async function addPlays(records: PlayRecord[]): Promise<void> {
-  const db = await replayDb();
-  const tx = db.transaction('plays', 'readwrite');
-  for (const record of records) {
-    void tx.store.add(record);
-  }
-  await tx.done;
-}
-
-export async function upsertCounter(counter: ReplayCounter): Promise<void> {
-  const db = await replayDb();
-  void db.put('counters', counter, counter.key);
-}
-
-export async function upsertDay(day: ReplayDay): Promise<void> {
-  const db = await replayDb();
-  void db.put('days', day, day.date);
 }
 
 export async function clearAll(): Promise<void> {

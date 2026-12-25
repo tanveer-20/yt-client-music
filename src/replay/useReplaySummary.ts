@@ -39,7 +39,8 @@ export function useReplaySummary(initial: ReplayRange = 'week') {
   }, []);
 
   const readBackup = useCallback(async (file: File) => {
-    const payload = JSON.parse(await file.text()) as unknown;
+    // A file that is not JSON is turned away like any other wrong file.
+    const payload = await file.text().then((text) => JSON.parse(text) as unknown).catch(() => null);
     const result = await importBackup(payload);
     await load();
     return result;

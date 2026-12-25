@@ -23,6 +23,11 @@ export interface PlayRecord {
    * phone exports may omit the flag; those plays are treated as counted.
    */
   counted?: boolean;
+  /**
+   * Local calendar date (`YYYY-MM-DD`) of the day bucket holding this play.
+   * Older plays omit it; they are in the bucket of the day they started.
+   */
+  day?: string;
 }
 
 /** All-time aggregate for a track, artist or album. */

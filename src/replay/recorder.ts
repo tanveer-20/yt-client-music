@@ -1,165 +1,158 @@
-import { key, newCounter, newDay, readDays, readPlays, readCounters, upsertCounter, upsertDay, clearAll } from './db';
-import type { PlayRecord, ReplayBackup, ReplayDay, ReplayRange, ReplaySummary, ReplayTopItem, ReplayTrackMeta } from './types';
+import { key, newCounter, newDay, readDays, readPlays, readCounters, replayDb, withBuckets, clearAll } from './db';
+import { addToDay, dayOf, localDate, playId } from './days';
+import { ListenTracker, type Listen, type PlayerReading } from './listen';
+import { mergeReplay, parseBackup } from './merge';
+import type { PlayRecord, ReplayBackup, ReplayDay, ReplayRange, ReplaySummary, ReplayTopItem } from './types';
 
 const COUNT_THRESHOLD_SECONDS = 30;
-const COMPLETE_RATIO = 0.9;
-const MAX_TICK_SECONDS = 30;
+const SAVE_EVERY_SECONDS = 10;
+const UNSAVED_KEY = 'rem-replay-unsaved';
 
-interface Session {
-  trackId: string;
-  startedAt: number;
-  lastProgress: number;
-  played: number;
-  counted: boolean;
-  completed: boolean;
+const tracker = new ListenTracker(saveListen);
+/** What was last sent to the database for each listen, and its key there. */
+const saved = new WeakMap<Listen, { seconds: number; key?: number }>();
+/** Writes run one after another, so a listen has its key before its next save. */
+let saving: Promise<void> = saveLeftovers();
+
+// ── Recording ──────────────────────────────────────────────
+
+/** Take in what the player says now. Saves every few seconds and on a pause. */
+export function recordReading(reading: PlayerReading): void {
+  tracker.read(reading);
+  const { listen } = tracker;
+  if (!listen) return;
+  const unsaved = listen.seconds - (saved.get(listen)?.seconds ?? 0);
+  if (unsaved >= SAVE_EVERY_SECONDS || (!reading.playing && unsaved > 0.05)) saveListen(listen);
 }
 
-let session: Session | null = null;
-
-function localDate(input: number | Date = new Date()): string {
-  const date = new Date(input);
-  const month = `${date.getMonth() + 1}`.padStart(2, '0');
-  const day = `${date.getDate()}`.padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
+/** Save the listen in progress up to this moment, even if nothing was reported. */
+export function saveProgress(at: number): void {
+  tracker.settle(at);
+  if (tracker.listen) saveListen(tracker.listen);
 }
 
-export function resetSession(): void {
-  session = null;
-}
-
-export async function recordTick(track: ReplayTrackMeta, progressSeconds: number): Promise<void> {
-  if (!track?.id || !Number.isFinite(progressSeconds) || progressSeconds < 0) return;
-
-  if (!session || session.trackId !== track.id) {
-    session = {
-      trackId: track.id,
-      startedAt: Date.now(),
-      lastProgress: progressSeconds,
-      played: 0,
-      counted: false,
-      completed: false,
-    };
-  }
-
-  const delta = progressSeconds - session.lastProgress;
-  if (delta < 0) {
-    session.lastProgress = progressSeconds;
-    return;
-  }
-  if (delta > MAX_TICK_SECONDS) {
-    // A large jump is a seek, not listening time.
-    session.lastProgress = progressSeconds;
-    return;
-  }
-
-  session.lastProgress = progressSeconds;
-  session.played += delta;
-  const duration = track.duration || 0;
-  const threshold = duration > 0 ? Math.min(COUNT_THRESHOLD_SECONDS, duration * 0.5) : COUNT_THRESHOLD_SECONDS;
-
-  if (!session.counted && session.played >= threshold) {
-    session.counted = true;
-    await countPlay(track, session.played, session.completed || progressSeconds >= duration * COMPLETE_RATIO);
-  } else if (session.counted && !session.completed && duration > 0 && progressSeconds / duration >= COMPLETE_RATIO) {
-    session.completed = true;
-    await markCompleted(track, progressSeconds);
+/**
+ * The page is going away and a database write may not finish, so leave the
+ * listen where the next visit picks it up. It holds the listen's total, not
+ * what is missing, so nothing is counted twice if the write did finish.
+ */
+export function leaveProgress(at: number): void {
+  tracker.settle(at);
+  const play = tracker.listen && toPlay(tracker.listen);
+  if (!play) return;
+  try {
+    localStorage.setItem(UNSAVED_KEY, JSON.stringify([...readLeftovers(), play]));
+  } catch {
+    /* storage unavailable */
   }
 }
 
-async function loadDay(date: string): Promise<ReplayDay> {
-  const days = await readDays();
-  return days.find((day) => day.date === date) || newDay(date);
-}
-
-async function saveDay(day: ReplayDay): Promise<void> {
-  await upsertDay(day);
-}
-
-async function bumpCounter(
-  kind: 'track' | 'artist' | 'album',
-  id: string,
-  name: string,
-  artist: string | undefined,
-  artwork: string | undefined,
-  duration: number | undefined,
-  seconds: number
-): Promise<void> {
-  if (!id || !name) return;
-  const counters = await readCounters();
-  const counter = counters.find((item) => item.key === key(kind, id))
-    || newCounter(kind, id, name, artist, artwork, duration);
-  counter.plays += 1;
-  counter.seconds += Math.max(0, seconds);
-  counter.lastPlayedAt = Date.now();
-  if (artwork) counter.artwork = artwork;
-  if (artist && kind === 'album') counter.artist = artist;
-  await upsertCounter(counter);
-}
-
-async function countPlay(track: ReplayTrackMeta, seconds: number, completed: boolean): Promise<void> {
-  const date = localDate();
-  const day = await loadDay(date);
-  const safeSeconds = Math.max(0, seconds);
-
-  day.plays += 1;
-  day.seconds += safeSeconds;
-  for (const [bucket, id, name, artist, artwork, duration] of [
-    [day.tracks, track.id, track.title, track.artist, track.thumbnail, track.duration],
-    [day.artists, track.artist, track.artist, undefined, track.thumbnail, undefined],
-    [day.albums, track.album || `unknown:${track.artist}`, track.album || 'Unknown album', track.artist, track.thumbnail, undefined],
-  ] as const) {
-    const entry = bucket[id] || {
-      title: name,
-      artist,
-      artwork,
-      duration,
-      plays: 0,
-      seconds: 0,
-    };
-    entry.plays += 1;
-    entry.seconds += safeSeconds;
-    bucket[id] = entry;
+function readLeftovers(): PlayRecord[] {
+  try {
+    return parseBackup({ format: 'rem-replay', plays: JSON.parse(localStorage.getItem(UNSAVED_KEY) || '[]') }).plays;
+  } catch {
+    return [];
   }
+}
 
-  await saveDay(day);
-  await bumpCounter('track', track.id, track.title, track.artist, track.thumbnail, track.duration, safeSeconds);
-  await bumpCounter('artist', track.artist, track.artist, undefined, track.thumbnail, undefined, safeSeconds);
-  if (track.album) {
-    await bumpCounter('album', track.album, track.album, track.artist, track.thumbnail, undefined, safeSeconds);
+async function saveLeftovers(): Promise<void> {
+  const plays = readLeftovers();
+  if (!plays.length) return;
+  try {
+    for (const play of plays) await writePlay(play);
+    localStorage.removeItem(UNSAVED_KEY);
+  } catch {
+    /* Kept for the next visit. */
   }
+}
 
-  const play: PlayRecord = {
+/** The listen as a stored play, once enough was heard for it to count. */
+function toPlay({ track, duration, startedAt, seconds, completed }: Listen): PlayRecord | null {
+  const length = track.duration || duration || 0;
+  const threshold = length > 0 ? Math.min(COUNT_THRESHOLD_SECONDS, length * 0.5) : COUNT_THRESHOLD_SECONDS;
+  if (seconds < threshold) return null;
+  return {
     trackId: track.id,
     title: track.title,
     artist: track.artist,
     album: track.album,
     artwork: track.thumbnail,
-    duration: track.duration || 0,
-    playedSeconds: safeSeconds,
-    startedAt: session?.startedAt || Date.now(),
+    duration: length,
+    playedSeconds: seconds,
+    startedAt,
     completed,
     counted: true,
+    day: localDate(startedAt),
   };
-  await appendPlay(play);
 }
 
-async function appendPlay(play: PlayRecord): Promise<void> {
-  const { replayDb } = await import('./db');
+function saveListen(listen: Listen): void {
+  const play = toPlay(listen);
+  if (!play) return;
+  const state = saved.get(listen) ?? { seconds: 0 };
+  if (state.seconds === listen.seconds) return;
+  state.seconds = listen.seconds;
+  saved.set(listen, state);
+  saving = saving
+    .then(async () => {
+      state.key = await writePlay(play, state.key);
+    })
+    // Each save writes the listen's total, so the next one makes up for this.
+    .catch(() => {});
+}
+
+/**
+ * Store a play, or bring a stored one up to date, and move the day and all-time
+ * totals by the difference. Without a key the play is looked up by its start.
+ */
+async function writePlay(play: PlayRecord, playKey?: number): Promise<number> {
   const db = await replayDb();
-  void db.add('plays', play);
+  const tx = db.transaction(['plays', 'counters', 'days'], 'readwrite');
+  const plays = tx.objectStore('plays');
+  const days = tx.objectStore('days');
+  const counters = tx.objectStore('counters');
+
+  let known: PlayRecord | undefined;
+  if (playKey !== undefined) {
+    known = await plays.get(playKey);
+  } else {
+    const [all, keys] = await Promise.all([plays.getAll(), plays.getAllKeys()]);
+    const index = all.findIndex((other) => playId(other) === playId(play));
+    if (index >= 0) [known, playKey] = [all[index], keys[index]];
+    // A longer copy means this one was left behind before the last save.
+    if (known && known.playedSeconds >= play.playedSeconds) return keys[index];
+  }
+
+  const plus = known ? 0 : 1;
+  const seconds = play.playedSeconds - (known?.playedSeconds ?? 0);
+  const savedKey = await plays.put(play, playKey);
+
+  const date = dayOf(play);
+  const day = withBuckets((await days.get(date)) ?? newDay(date));
+  addToDay(day, play, plus, seconds);
+  await days.put(day, date);
+
+  for (const [kind, id, artist, duration] of [
+    ['track', play.trackId, play.artist, play.duration],
+    ['artist', play.artist, undefined, undefined],
+    ['album', play.album, play.artist, undefined],
+  ] as const) {
+    const name = kind === 'track' ? play.title : id;
+    if (!id || !name) continue;
+    const counter =
+      (await counters.get(key(kind, id))) ?? newCounter(kind, id, name, artist, play.artwork, duration);
+    counter.plays += plus;
+    counter.seconds += seconds;
+    counter.lastPlayedAt = Math.max(counter.lastPlayedAt, play.startedAt + play.playedSeconds * 1000);
+    if (play.artwork) counter.artwork = play.artwork;
+    if (artist && kind === 'album') counter.artist = artist;
+    await counters.put(counter, counter.key);
+  }
+  await tx.done;
+  return savedKey;
 }
 
-async function markCompleted(track: ReplayTrackMeta, progressSeconds: number): Promise<void> {
-  const date = localDate();
-  const day = await loadDay(date);
-  const entry = day.tracks[track.id];
-  const extra = Math.max(0, progressSeconds - (session?.lastProgress ?? 0));
-  if (entry) {
-    entry.seconds += extra;
-    day.seconds += extra;
-    await saveDay(day);
-  }
-}
+// ── Reading ────────────────────────────────────────────────
 
 function rangeStart(range: ReplayRange, now = Date.now()): number | null {
   const date = new Date(now);
@@ -197,6 +190,7 @@ function topItems(
 }
 
 export async function getReplaySummary(range: ReplayRange): Promise<ReplaySummary> {
+  await saving;
   const [days, counters] = await Promise.all([readDays(), readCounters()]);
   const from = rangeStart(range);
   const now = Date.now();
@@ -232,35 +226,50 @@ export async function getReplaySummary(range: ReplayRange): Promise<ReplaySummar
 }
 
 export async function getRecentPlays(limit = 50): Promise<PlayRecord[]> {
+  await saving;
   return readPlays(limit);
 }
 
 export async function exportBackup(): Promise<ReplayBackup> {
-  const [plays, counters, days] = await Promise.all([readPlays(10_000), readCounters(), readDays()]);
+  await saving;
+  const [plays, counters, days] = await Promise.all([readPlays(), readCounters(), readDays()]);
   return { format: 'rem-replay', version: 1, exportedAt: new Date().toISOString(), plays, counters, days };
 }
 
+/** Add a backup to this device's history. Changes nothing unless all of it is usable. */
 export async function importBackup(input: unknown): Promise<{ plays: number; counters: number; days: number }> {
-  const backup = input as ReplayBackup | null;
-  if (!backup || backup.format !== 'rem-replay' || !Array.isArray(backup.plays)) {
-    throw new Error('That file is not a valid Rem replay backup.');
-  }
-  const { replayDb } = await import('./db');
+  const backup = parseBackup(input);
+  await saving;
   const db = await replayDb();
-  const plays = backup.plays.filter((play) => play && play.trackId).slice(0, 10_000);
-  const counters = Array.isArray(backup.counters) ? backup.counters : [];
-  const days = Array.isArray(backup.days) ? backup.days : [];
-
   const tx = db.transaction(['plays', 'counters', 'days'], 'readwrite');
-  for (const play of plays) void tx.objectStore('plays').add(play);
-  for (const counter of counters) if (counter?.key) void tx.objectStore('counters').put(counter, counter.key);
-  for (const day of days) if (day?.date) void tx.objectStore('days').put(day, day.date);
-  await tx.done;
+  const plays = tx.objectStore('plays');
+  const [stored, keys, counters, days] = await Promise.all([
+    plays.getAll(),
+    plays.getAllKeys(),
+    tx.objectStore('counters').getAll(),
+    tx.objectStore('days').getAll(),
+  ]);
 
-  return { plays: plays.length, counters: counters.length, days: days.length };
+  const merged = mergeReplay({ plays: stored, counters, days: days.map(withBuckets) }, backup);
+  const unchanged = new Set(stored);
+  const keyOf = new Map(stored.map((play, index) => [playId(play), keys[index]]));
+  await Promise.all([
+    ...merged.plays.filter((play) => !unchanged.has(play)).map((play) => plays.put(play, keyOf.get(playId(play)))),
+    ...merged.counters.map((counter) => tx.objectStore('counters').put(counter, counter.key)),
+    ...merged.days.map((day) => tx.objectStore('days').put(day, day.date)),
+    tx.done,
+  ]);
+
+  return { plays: backup.plays.length, counters: backup.counters.length, days: backup.days.length };
 }
 
 export async function clearReplay(): Promise<void> {
-  resetSession();
+  tracker.reset();
+  await saving;
+  try {
+    localStorage.removeItem(UNSAVED_KEY);
+  } catch {
+    /* storage unavailable */
+  }
   await clearAll();
 }
