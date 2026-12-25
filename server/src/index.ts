@@ -77,6 +77,11 @@ app.use((_req, res) => {
 
 // Global error handler
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  // This error carries the raw body, which can hold a Discord token. Do not log it.
+  if ('type' in err && err.type === 'entity.parse.failed') {
+    res.status(400).json({ error: 'Invalid JSON.' });
+    return;
+  }
   console.error('Unhandled error:', err);
   res.status(500).json({
     error: 'Internal server error',

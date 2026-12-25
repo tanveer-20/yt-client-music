@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Loader2, MessageCircle, Pause, Play, XCircle } from 'lucide-react';
-import { connectDiscord, disconnectDiscord, getDiscordStatus, setDiscordActivity } from '@/data/integrations/api';
+import { connectDiscord, disconnectDiscord, setDiscordActivity } from '@/data/integrations/api';
+import { currentDiscordActivity, refreshDiscordStatus } from '@/data/integrations/discordPresence';
 import { useIntegrationsStore } from '@/state/integrations';
-import { usePlayerStore } from '@/state/player';
 import { ErrorState } from '@/components/common/States';
 
 export default function DiscordPage() {
@@ -12,9 +12,11 @@ export default function DiscordPage() {
   const [busy, setBusy] = useState<'connect' | 'disconnect' | 'share' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const ownerKey = () => useIntegrationsStore.getState().discordOwnerKey;
+
   const refresh = async () => {
     try {
-      store.setDiscordStatus(await getDiscordStatus());
+      await refreshDiscordStatus();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not check Discord status.');
     }
@@ -31,7 +33,8 @@ export default function DiscordPage() {
     setBusy('connect');
     setError(null);
     try {
-      store.setDiscordStatus(await connectDiscord({ token: token.trim() }));
+      const { ownerKey: newKey, ...status } = await connectDiscord(ownerKey(), { token: token.trim() });
+      store.setDiscordConnection(status, newKey);
       setToken('');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Discord connection failed.');
@@ -42,9 +45,12 @@ export default function DiscordPage() {
 
   const disconnect = async () => {
     setBusy('disconnect');
+    setError(null);
     try {
-      store.setDiscordStatus(await disconnectDiscord());
+      await disconnectDiscord(ownerKey());
       store.clearDiscord();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not disconnect Discord.');
     } finally {
       setBusy(null);
     }
@@ -53,23 +59,15 @@ export default function DiscordPage() {
   const shareNowPlaying = async () => {
     setBusy('share');
     setError(null);
-    const track = usePlayerStore.getState().currentTrack;
-    if (!track) {
+    const activity = currentDiscordActivity();
+    if (!activity) {
       setError('Play a song first.');
       setBusy(null);
       return;
     }
     try {
-      store.setDiscordStatus(
-        await setDiscordActivity({
-          title: track.title,
-          artist: track.artist,
-          album: track.album,
-          artwork: track.thumbnail,
-          startedAt: Date.now(),
-          paused: usePlayerStore.getState().state !== 'playing',
-        })
-      );
+      const key = ownerKey();
+      store.setDiscordStatus(await setDiscordActivity(key, activity), key);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not update Discord presence.');
     } finally {

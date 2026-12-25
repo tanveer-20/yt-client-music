@@ -12,8 +12,7 @@ import { useLibraryStore } from '@/state/library';
 import { MeshBackdrop } from './MeshBackdrop';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useReplayRecorder } from '@/replay/useReplayRecorder';
-import { setDiscordActivity } from '@/data/integrations/api';
-import { useIntegrationsStore } from '@/state/integrations';
+import { startDiscordPresence } from '@/data/integrations/discordPresence';
 import { usePlayerStore } from '@/state/player';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 
@@ -31,22 +30,7 @@ export function AppShell() {
   }, [current?.id, current?.thumbnail, fillArtwork]);
   useReplayRecorder();
 
-  useEffect(() => {
-    if (!useIntegrationsStore.getState().discordShareNowPlaying) return;
-    return usePlayerStore.subscribe((state, previous) => {
-      if (state.currentTrack?.id === previous.currentTrack?.id && state.state === previous.state) return;
-      const track = state.currentTrack;
-      if (!track) return;
-      void setDiscordActivity({
-        title: track.title,
-        artist: track.artist,
-        album: track.album,
-        artwork: track.thumbnail,
-        startedAt: Date.now(),
-        paused: state.state !== 'playing',
-      }).catch(() => {});
-    });
-  }, []);
+  useEffect(() => startDiscordPresence(), []);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });

@@ -4,11 +4,15 @@
  * Rem holds a single user-token gateway connection per server process. The
  * token is kept in memory only and is never logged or returned by the API.
  *
+ * Connecting returns a random owner key. Only its holder can see the account
+ * and activity, publish, or disconnect; everyone else gets an empty status.
+ *
  * Note: user-token presence is an unofficial integration. Discord can reject
  * or invalidate it at any time (close code 4004), which this service surfaces
  * as a readable error without retrying.
  */
 
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import WebSocket, { type RawData } from 'ws';
 
 const GATEWAY_URL = 'wss://gateway.discord.gg/?v=10&encoding=json';
@@ -27,6 +31,8 @@ export interface DiscordActivityInput {
 }
 
 export interface DiscordStatus {
+  /** Whether the caller made this connection. All other fields are empty if not. */
+  owned: boolean;
   connected: boolean;
   connecting: boolean;
   username: string | null;
@@ -38,6 +44,17 @@ export interface DiscordStatus {
   reconnectAttempt: number;
 }
 
+/** The caller does not hold the owner key of the current connection. */
+export class DiscordAccessError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = 'DiscordAccessError';
+    this.status = status;
+  }
+}
+
 interface GatewayPayload {
   op: number;
   d?: unknown;
@@ -46,7 +63,9 @@ interface GatewayPayload {
 }
 
 let socket: WebSocket | null = null;
+/** Set for as long as a connection is open or being re-established. */
 let token: string | null = null;
+let ownerKey: string | null = null;
 let applicationId: string | null = null;
 let identity: { username: string; userId: string } | null = null;
 let activity: DiscordActivityInput | null = null;
@@ -66,7 +85,7 @@ let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let sequence: number | null = null;
 let awaitingAck = false;
 
-let pendingResolve: ((status: DiscordStatus) => void) | null = null;
+let pendingResolve: (() => void) | null = null;
 let pendingReject: ((error: Error) => void) | null = null;
 
 // ─── Helpers ─────────────────────────────────────────────────
@@ -90,8 +109,33 @@ function rawToString(data: RawData): string {
   return Buffer.from(data as unknown as Uint8Array).toString('utf8');
 }
 
-export function getStatus(): DiscordStatus {
+function sameSecret(a: string, b: string): boolean {
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
+function isOwner(key: string | undefined): boolean {
+  return Boolean(key && ownerKey && sameSecret(key, ownerKey));
+}
+
+export function getStatus(key: string | undefined): DiscordStatus {
+  if (!isOwner(key)) {
+    return {
+      owned: false,
+      connected: false,
+      connecting: false,
+      username: null,
+      userId: null,
+      applicationId: null,
+      activity: null,
+      error: null,
+      since: null,
+      reconnectAttempt: 0,
+    };
+  }
   return {
+    owned: true,
     connected: ready,
     connecting,
     username: identity?.username ?? null,
@@ -106,16 +150,7 @@ export function getStatus(): DiscordStatus {
 
 // ─── Presence payloads ───────────────────────────────────────
 
-function buildActivity(): Record<string, unknown> {
-  if (!activity) {
-    return {
-      name: 'Rem',
-      type: 2,
-      details: 'Listening to Rem',
-      state: 'Nothing playing yet',
-    };
-  }
-
+function buildActivity(activity: DiscordActivityInput): Record<string, unknown> {
   const assets: Record<string, string> = {};
   if (activity.artwork) {
     // Discord usually ignores external image URLs unless the application is
@@ -139,7 +174,7 @@ function buildActivity(): Record<string, unknown> {
 function presencePayload(): Record<string, unknown> {
   return {
     since: 0,
-    activities: [buildActivity()],
+    activities: activity ? [buildActivity(activity)] : [],
     status: 'online',
     afk: false,
   };
@@ -186,11 +221,11 @@ function rejectPending(error: Error): void {
   reject?.(error);
 }
 
-function resolvePending(status: DiscordStatus): void {
+function resolvePending(): void {
   const resolve = pendingResolve;
   pendingResolve = null;
   pendingReject = null;
-  resolve?.(status);
+  resolve?.();
 }
 
 // ─── Gateway lifecycle ───────────────────────────────────────
@@ -248,7 +283,7 @@ function handleReady(data: unknown): void {
 
   // Requirement: once READY, announce presence explicitly.
   sendPresence();
-  resolvePending(getStatus());
+  resolvePending();
 }
 
 function handleMessage(ws: WebSocket, data: RawData): void {
@@ -415,9 +450,13 @@ function handleClose(ws: WebSocket, code: number, reason: string): void {
 
   const message = closeMessage(code, reason);
 
-  if (FATAL_CLOSE_CODES.has(code)) {
+  // A first-time connect fails visibly: nobody holds its owner key yet, so a
+  // connection that came up later could not be stopped by anyone.
+  if (FATAL_CLOSE_CODES.has(code) || pendingReject) {
     fatal = true;
     token = null;
+    identity = null;
+    activity = null;
     lastError = message;
     rejectPending(new Error(message));
     return;
@@ -426,14 +465,20 @@ function handleClose(ws: WebSocket, code: number, reason: string): void {
   if (manualClose) return;
 
   lastError = message;
-  if (!ready) rejectPending(new Error(message));
   scheduleReconnect();
 }
 
 // ─── Public API ──────────────────────────────────────────────
 
-/** Connect (or replace) the single gateway connection. */
-export function connect(tokenValue: string, clientIdValue?: string): Promise<DiscordStatus> {
+/**
+ * Open the single gateway connection. An existing one can only be replaced by
+ * its owner, or by someone with the same Discord token (an owner who lost the key).
+ */
+export async function connect(
+  tokenValue: string,
+  clientIdValue?: string,
+  key?: string
+): Promise<DiscordStatus & { ownerKey: string }> {
   const cleanToken = tokenValue.trim();
   if (!cleanToken) {
     return Promise.reject(new Error('Paste a Discord user token.'));
@@ -450,22 +495,35 @@ export function connect(tokenValue: string, clientIdValue?: string): Promise<Dis
     return Promise.reject(new Error('The application/client ID must be numeric.'));
   }
 
+  if (token && !isOwner(key) && !sameSecret(cleanToken, token)) {
+    throw new DiscordAccessError(
+      409,
+      'Discord is already connected from another browser. Disconnect it there first.'
+    );
+  }
+
   rejectPending(new Error('A new Discord connection replaced this one.'));
   resetConnection();
 
+  const newKey = randomBytes(24).toString('base64url');
+  ownerKey = newKey;
   token = cleanToken;
   applicationId = cleanClientId || null;
   activity = null;
   connecting = true;
 
-  return new Promise<DiscordStatus>((resolve, reject) => {
+  await new Promise<void>((resolve, reject) => {
     pendingResolve = resolve;
     pendingReject = reject;
     openSocket();
   });
+  return { ...getStatus(newKey), ownerKey: newKey };
 }
 
-export function disconnect(): DiscordStatus {
+export function disconnect(key: string | undefined): DiscordStatus {
+  // With no connection left there is nothing to protect, so a stale key is fine.
+  if (token && !isOwner(key)) throw notOwner();
+
   manualClose = true;
   clearHeartbeat();
   clearHandshake();
@@ -487,6 +545,7 @@ export function disconnect(): DiscordStatus {
   }
 
   token = null;
+  ownerKey = null;
   applicationId = null;
   identity = null;
   activity = null;
@@ -501,14 +560,24 @@ export function disconnect(): DiscordStatus {
   reconnectAttempts = 0;
 
   rejectPending(new Error('Discord was disconnected.'));
-  return getStatus();
+  return getStatus(undefined);
+}
+
+function notOwner(): DiscordAccessError {
+  return new DiscordAccessError(403, 'Discord was not connected from this browser.');
+}
+
+function assertLiveOwner(key: string | undefined): void {
+  if (!isOwner(key)) throw notOwner();
+  if (!token) throw new Error('Discord is not connected.');
 }
 
 /**
- * Update rich presence. The activity is remembered while reconnecting and is
- * sent again after READY. Throws when no gateway connection is established.
+ * Update rich presence. While the gateway is reconnecting the activity is kept
+ * and sent after READY. Without a connection nothing is stored.
  */
-export function setActivity(input: DiscordActivityInput): DiscordStatus {
+export function setActivity(input: DiscordActivityInput, key: string | undefined): DiscordStatus {
+  assertLiveOwner(key);
   if (!input || typeof input.title !== 'string' || !input.title.trim()) {
     throw new Error('Activity title is required.');
   }
@@ -533,12 +602,16 @@ export function setActivity(input: DiscordActivityInput): DiscordStatus {
     paused: input.paused === true,
   };
 
-  if (!ready) {
-    throw new Error('Discord is not connected.');
-  }
+  if (ready) sendPresence();
+  return getStatus(key);
+}
 
-  sendPresence();
-  return getStatus();
+/** Remove what is shown on Discord and forget it. */
+export function clearActivity(key: string | undefined): DiscordStatus {
+  assertLiveOwner(key);
+  activity = null;
+  if (ready) sendPresence();
+  return getStatus(key);
 }
 
 function resetConnection(): void {

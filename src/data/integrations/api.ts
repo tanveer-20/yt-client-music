@@ -56,6 +56,8 @@ export interface DiscordActivity {
 }
 
 export interface DiscordStatus {
+  /** False when another browser, or nobody, made the connection. */
+  owned: boolean;
   connected: boolean;
   connecting: boolean;
   username: string | null;
@@ -78,6 +80,8 @@ export interface ImportSpotifyInput {
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'DELETE';
   body?: unknown;
+  /** Sent as a bearer token. */
+  key?: string | null;
   signal?: AbortSignal;
   timeoutMs?: number;
   timeoutMessage?: string;
@@ -115,6 +119,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       headers: {
         Accept: 'application/json',
         ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(options.key ? { Authorization: `Bearer ${options.key}` } : {}),
       },
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
@@ -187,29 +192,37 @@ export function importSpotifyPlaylist(input: ImportSpotifyInput): Promise<Spotif
 
 // ─── Discord ─────────────────────────────────────────────────
 
-export function getDiscordStatus(signal?: AbortSignal): Promise<DiscordStatus> {
-  return request<DiscordStatus>('/discord/status', { signal, timeoutMs: 8_000 });
+// The owner key comes from connecting and proves this browser made the connection.
+
+export function getDiscordStatus(key: string | null, signal?: AbortSignal): Promise<DiscordStatus> {
+  return request<DiscordStatus>('/discord/status', { key, signal, timeoutMs: 8_000 });
 }
 
-export function connectDiscord(input: {
-  token: string;
-  clientId?: string;
-}): Promise<DiscordStatus> {
-  return request<DiscordStatus>('/discord/connect', {
+export function connectDiscord(
+  key: string | null,
+  input: { token: string; clientId?: string }
+): Promise<DiscordStatus & { ownerKey: string }> {
+  return request<DiscordStatus & { ownerKey: string }>('/discord/connect', {
     method: 'POST',
+    key,
     body: input,
     timeoutMs: 30_000,
     timeoutMessage: 'Discord did not finish connecting in time.',
   });
 }
 
-export function setDiscordActivity(activity: DiscordActivity): Promise<DiscordStatus> {
+export function setDiscordActivity(key: string | null, activity: DiscordActivity): Promise<DiscordStatus> {
   return request<DiscordStatus>('/discord/activity', {
     method: 'POST',
+    key,
     body: activity,
   });
 }
 
-export function disconnectDiscord(): Promise<DiscordStatus> {
-  return request<DiscordStatus>('/discord/disconnect', { method: 'POST' });
+export function clearDiscordActivity(key: string | null): Promise<DiscordStatus> {
+  return request<DiscordStatus>('/discord/activity', { method: 'DELETE', key });
+}
+
+export function disconnectDiscord(key: string | null): Promise<DiscordStatus> {
+  return request<DiscordStatus>('/discord/disconnect', { method: 'POST', key });
 }
