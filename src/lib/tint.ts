@@ -12,7 +12,7 @@ interface TintResult {
  * grey). Pixels are grouped into hue buckets weighted by how colourful they
  * are; the heaviest bucket wins. A cover with no real colour (black and
  * white photography) gets a neutral grey. The result is lifted to a
- * lightness that reads as light against the dark room.
+ * lightness that reads as light against a dark ground.
  */
 export function dominantColor(data: ArrayLike<number>): TintResult | null {
   const BUCKETS = 24;
@@ -126,8 +126,8 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
 
 /**
  * The app's accent, derived from a cover colour, as CSS custom properties
- * for both themes: a light, vivid tone that glows on the walnut room and a
- * deep one that reads on paper. Grey covers give a silver accent.
+ * for both themes: a light, vivid tone for the dark theme and a deep one
+ * for the light theme. Grey covers give a silver accent.
  */
 export function accentVars(hex: string): Record<string, string> {
   const r = parseInt(hex.slice(1, 3), 16);
@@ -153,7 +153,7 @@ export function accentVars(hex: string): Record<string, string> {
   };
 }
 
-/** Extract the colour a cover is known by, for the room's lamp. */
+/** Extract the colour a cover is known by. */
 export function useArtworkTint(url: string | undefined): TintResult {
   const [result, setResult] = useState<TintResult>({ color: null, isDark: true });
 

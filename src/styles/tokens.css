@@ -1,55 +1,59 @@
 /*
- * Rem design tokens: the Listening Bar.
- * A dim, warm room where the record you play is displayed face-out and lights
- * the space. Walnut-black ground, cream type, brass as the single accent (now
- * playing, primary action, focus). Hairlines instead of shadows.
- * Variable names are kept stable so components never need to change; only the
- * world behind them does. The stored theme (or the OS preference for
- * "system") sets data-theme on <html> before first paint.
+ * Rem design tokens: Stage.
+ * The song you are playing leads the page. Its cover fills the stage at the
+ * top of Home, album, artist and playlist pages and gives the app its accent;
+ * everything around it stays neutral. Navigation and playback float above the
+ * content as glass capsules, and glass is used for nothing else.
+ * Surfaces stack by brightness: pageBG, then opaqueShelfBG, then elevatedBG.
+ * The stored theme (or the OS preference for "system") sets data-theme on
+ * <html> before first paint.
  */
 
 :root {
   /* Type */
-  --font-family: 'Schibsted Grotesk Variable', system-ui, -apple-system, 'Segoe UI', Roboto,
-    'Helvetica Neue', Arial, sans-serif;
+  --font-family: 'Google Sans Flex Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-  --header-emphasized: 750 38px / 42px var(--font-family);
+  --header-emphasized: 700 40px / 44px var(--font-family);
   --large-title: 450 28px / 34px var(--font-family);
-  --large-title-emphasized: 750 28px / 34px var(--font-family);
-  --title-1-emphasized: 700 21px / 26px var(--font-family);
-  --title-2: 450 17px / 22px var(--font-family);
-  --title-2-emphasized: 700 17px / 22px var(--font-family);
+  --large-title-emphasized: 700 28px / 34px var(--font-family);
+  --title-1-emphasized: 650 22px / 28px var(--font-family);
+  --title-2: 450 17px / 24px var(--font-family);
+  --title-2-emphasized: 650 18px / 24px var(--font-family);
   --title-3: 450 15px / 20px var(--font-family);
-  --title-3-emphasized: 620 15px / 20px var(--font-family);
-  --body: 420 14px / 19px var(--font-family);
-  --body-emphasized: 600 14px / 19px var(--font-family);
-  --body-tall: 450 14px / 20px var(--font-family);
-  --headline: 700 14px / 19px var(--font-family);
-  --body-reduced: 420 15px / 22px var(--font-family);
-  --callout: 420 13px / 17px var(--font-family);
-  --callout-medium: 520 13px / 17px var(--font-family);
-  --callout-emphasized: 620 13px / 17px var(--font-family);
-  --subhead-emphasized: 650 12px / 15px var(--font-family);
-  --caption-2: 520 11px / 14px var(--font-family);
-  --footnote: 420 12px / 16px var(--font-family);
+  --title-3-emphasized: 600 15px / 20px var(--font-family);
+  --body: 450 15px / 21px var(--font-family);
+  --body-emphasized: 600 15px / 20px var(--font-family);
+  --body-tall: 550 15px / 21px var(--font-family);
+  --headline: 650 15px / 20px var(--font-family);
+  --body-reduced: 450 15px / 22px var(--font-family);
+  --callout: 450 14px / 19px var(--font-family);
+  --callout-medium: 550 14px / 19px var(--font-family);
+  --callout-emphasized: 600 14px / 19px var(--font-family);
+  --subhead-emphasized: 600 13px / 17px var(--font-family);
+  --caption-2: 550 12px / 16px var(--font-family);
+  --footnote: 450 13px / 18px var(--font-family);
 
   /* Layout */
-  --web-navigation-width: 232px;
-  --body-gutter: 28px;
-  --player-pill-height: 72px;
-  --player-bottom-offset: 0px;
-  --side-panel-width: 340px;
-  --mobile-top-bar-height: 52px;
+  --top-nav-height: 52px;
+  --top-nav-offset: 16px;
+  --page-top: 104px;
+  --page-max: 1360px;
+  --body-gutter: 40px;
+  --player-pill-height: 68px;
+  --player-bottom-offset: 20px;
+  --side-panel-width: 392px;
   --mini-player-height: 60px;
-  --tab-bar-height: 58px;
+  --tab-bar-height: 64px;
 
-  /* Radii: covers stay nearly square, like sleeves on a shelf */
-  --radius-artwork-small: 3px;
-  --radius-artwork-medium: 4px;
-  --radius-artwork-large: 6px;
-  --radius-nav-item: 6px;
-  --radius-track-row: 6px;
-  --radius-control: 8px;
+  /* Radii grow with the size of the thing they round */
+  --radius-artwork-small: 10px;
+  --radius-artwork-medium: 16px;
+  --radius-artwork-large: 20px;
+  --radius-track-row: 14px;
+  --radius-control: 12px;
+  --radius-group: 22px;
+  --radius-panel: 28px;
+  --radius-stage: 36px;
   --radius-pill: 1000px;
 
   /* Motion: one exponential ease-out family, never a bounce */
@@ -57,7 +61,7 @@
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-panel: 0.42s;
   --duration-quick: 0.18s;
-  --duration-lamp: 1.6s;
+  --duration-accent: 1.2s;
   --global-transition: 0.18s cubic-bezier(0.22, 1, 0.36, 1);
   --duration-arrow: 0.25s;
 
@@ -69,214 +73,189 @@
   --z-contextual-menus: 9951;
   --z-modal: 10001;
 
-  /* Colour: daylight in the bar (light theme) */
+  /* Colour: light theme */
   color-scheme: light;
 
-  --pageBG: #f4eee3;
-  --pageBG-rgb: 244, 238, 227;
-  --roomBG: #ebe3d5;
+  --pageBG: #f4f4f6;
+  --pageBG-rgb: 244, 244, 246;
+  --roomBG: #ececef;
 
-  --systemPrimary: #1f1811;
-  --systemSecondary: #1f1811ad;
-  --systemTertiary: #1f181185;
-  --systemQuaternary: #1f18111f;
-  --systemQuinary: #1f18110f;
+  --systemPrimary: #17171a;
+  --systemSecondary: #17171ab8;
+  --systemTertiary: #17171a9e;
+  --systemQuaternary: #17171a1f;
+  --systemQuinary: #17171a0f;
 
-  --systemPrimary-onDark: #f4ebdd;
-  --systemSecondary-onDark: #f4ebddab;
-  --systemTertiary-onDark: #f4ebdd8a;
+  --systemPrimary-onDark: #f4f4f6;
+  --systemSecondary-onDark: #f4f4f6ab;
+  --systemTertiary-onDark: #f4f4f68a;
 
-  --keyColor: var(--art-key-light, #8a5c1c);
-  --keyColor-rgb: var(--art-key-light-rgb, 138, 92, 28);
-  --keyColor-rollover: var(--art-key-light-rollover, #74491a);
-  --keyColor-pressed: var(--art-key-light-pressed, #5f3c14);
+  --keyColor: var(--art-key-light, #b3261e);
+  --keyColor-rgb: var(--art-key-light-rgb, 179, 38, 30);
+  --keyColor-rollover: var(--art-key-light-rollover, #97201a);
+  --keyColor-pressed: var(--art-key-light-pressed, #7d1a15);
   --keyColorBG: var(--keyColor);
-  --onKeyColor: #fff8ec;
-  --selectionColor: #b98a44;
+  --onKeyColor: #ffffff;
+  --selectionColor: #8a8a94;
 
-  --systemRed: #b4382a;
-  --systemGreen: #4d7a3a;
-  --systemBlue: #3c6488;
-  --systemGray: #8c8274;
-  --systemGray2: #a89e90;
-  --systemGray3: #c4baab;
-  --systemGray4: #d3cabc;
-  --systemGray5: #e2d9cb;
-  --systemGray6: #ece4d7;
+  --systemRed: #c0271b;
+  --systemGreen: #1f7a3d;
+  --systemBlue: #1b62b5;
+  --systemGray: #85858d;
+  --systemGray2: #a3a3ab;
+  --systemGray3: #bfbfc6;
+  --systemGray4: #d0d0d6;
+  --systemGray5: #e0e0e5;
+  --systemGray6: #ebebef;
 
-  --labelDivider: #1f181121;
-  --vibrantDivider: #1f181133;
+  --labelDivider: #17171a14;
+  --vibrantDivider: #17171a33;
 
-  --glassMaterialBackground: #f4eee3eb;
-  --glassMaterialShadowColor: #1f18111f;
-  --glassMaterialInnerStroke: #1f1811;
+  --glassMaterialBackground: #ffffffc7;
+  --glassMaterialShadowColor: #17171a1f;
+  --glassMaterialInnerStroke: #17171a;
   --glassMaterialInnerStrokeAlpha: 0.08;
-  --glassMaterialBackdropFilter: blur(18px) saturate(140%);
+  --glassMaterialBackdropFilter: blur(30px) saturate(170%);
 
-  --systemStandardThinMaterial: #f4eee3b3;
-  --systemStandardThickMaterial: #f4eee3e0;
-  --systemHeaderMaterial: #f4eee3e6;
+  --systemStandardThinMaterial: #f4f4f6b3;
+  --systemStandardThickMaterial: #f4f4f6e0;
+  --systemHeaderMaterial: #f4f4f6e6;
 
-  --navSidebarSelectedState: #1f181112;
-  --tracklistHoverColor: #1f18110d;
-  --shelfBG: #1f18110a;
-  --opaqueShelfBG: #ebe3d5;
-  --footerBg: #ebe3d5;
-  --lockupHoverBGColor: #1f18114d;
-  --genericJoeColor: #e2d8c8;
-  --modalScrimColor: #1f181173;
-  --searchBarBorderColor: #1f18110f;
-  --segmentedControlBG: #1f18110f;
-  --segmentedControlSelectedBG: #fffaf2;
-  --button-pill-color: #fff8ec;
-  --button-pill-background-color: #1f1811;
-  --radiosityShadowColor: #1f181126;
-  --dialogShadowColor: #1f181140;
-  --nowPlayingBackdropBG: #3a2e22;
+  --navSidebarSelectedState: #17171a12;
+  --tracklistHoverColor: #17171a0d;
+  --shelfBG: #17171a0a;
+  --opaqueShelfBG: #ffffff;
+  --elevatedBG: #ffffff;
+  --shadow-float: inset 0 0 0 1px #0000000d, 0 10px 34px #0000002b;
+  --shadow-popover: inset 0 0 0 1px #0000000d, 0 16px 48px #00000033;
+  --footerBg: #ffffff;
+  --lockupHoverBGColor: #17171a4d;
+  --genericJoeColor: #dedee3;
+  --modalScrimColor: #17171a73;
+  --searchBarBorderColor: #17171a0f;
+  --segmentedControlBG: #17171a0f;
+  --segmentedControlSelectedBG: #ffffff;
+  --button-pill-color: #ffffff;
+  --button-pill-background-color: #17171a;
+  --radiosityShadowColor: #17171a26;
+  --dialogShadowColor: #17171a40;
+  --nowPlayingBackdropBG: #1c1c20;
 
-  --containerInnerStroke: #1f1811;
+  --containerInnerStroke: #17171a;
   --containerInnerStrokeAlpha: 0.1;
 
-  --skeleton-fill: #1f18110f;
-  --skeleton-shimmer: #fffaf299;
+  --skeleton-fill: #17171a12;
+  --skeleton-shimmer: #ffffff99;
 
-  --page-tint: #e8dfd0;
-  --lamp-strength: 0.45;
+  --page-tint: #ececef;
 }
 
-@media (min-width: 1000px) {
+@media (max-width: 1099px) {
   :root {
-    --body-gutter: 40px;
+    --body-gutter: 28px;
   }
 }
 
-@media (min-width: 484px) and (max-width: 767.31px) {
+@media (max-width: 767px) {
   :root {
-    --web-navigation-width: 33.8842975207vw;
+    --body-gutter: 20px;
+    --page-top: calc(env(safe-area-inset-top) + 28px);
+    --player-bottom-offset: 14px;
+    --radius-stage: 30px;
   }
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  /* Evening: walnut-black room, cream type, brass lamp */
-  --pageBG: #15110d;
-  --pageBG-rgb: 21, 17, 13;
-  --roomBG: #0f0c09;
+  /* Dark theme */
+  --pageBG: #101012;
+  --pageBG-rgb: 16, 16, 18;
+  --roomBG: #0a0a0c;
 
-  --systemPrimary: #f4ebdd;
-  --systemSecondary: #f4ebddad;
-  --systemTertiary: #f4ebdd8c;
-  --systemQuaternary: #f4ebdd1f;
-  --systemQuinary: #f4ebdd0f;
+  --systemPrimary: #f4f4f6;
+  --systemSecondary: #f4f4f6b3;
+  --systemTertiary: #f4f4f694;
+  --systemQuaternary: #f4f4f61f;
+  --systemQuinary: #f4f4f60f;
 
-  --keyColor: var(--art-key-dark, #dcae62);
-  --keyColor-rgb: var(--art-key-dark-rgb, 220, 174, 98);
-  --keyColor-rollover: var(--art-key-dark-rollover, #e8bf78);
-  --keyColor-pressed: var(--art-key-dark-pressed, #c89a50);
+  --keyColor: var(--art-key-dark, #ff7a6b);
+  --keyColor-rgb: var(--art-key-dark-rgb, 255, 122, 107);
+  --keyColor-rollover: var(--art-key-dark-rollover, #ff978b);
+  --keyColor-pressed: var(--art-key-dark-pressed, #f05a49);
   --keyColorBG: var(--keyColor);
-  --onKeyColor: #1a1209;
-  --selectionColor: #8a6430;
+  --onKeyColor: #141416;
+  --selectionColor: #6a6a74;
 
-  --systemRed: #e0705f;
-  --systemGreen: #8fb878;
-  --systemBlue: #86a9c9;
-  --systemGray: #8f8578;
-  --systemGray2: #5f574d;
-  --systemGray3: #463f37;
-  --systemGray4: #383129;
-  --systemGray5: #2a241d;
-  --systemGray6: #1d1914;
+  --systemRed: #ff7a6b;
+  --systemGreen: #5fcf82;
+  --systemBlue: #7db4ff;
+  --systemGray: #8e8e97;
+  --systemGray2: #64646c;
+  --systemGray3: #4a4a51;
+  --systemGray4: #3a3a40;
+  --systemGray5: #2b2b30;
+  --systemGray6: #1f1f23;
 
-  --labelDivider: #f4ebdd17;
-  --vibrantDivider: #f4ebdd26;
+  --labelDivider: #f4f4f617;
+  --vibrantDivider: #f4f4f626;
 
-  --glassMaterialBackground: #15110deb;
+  --glassMaterialBackground: #2a2a2ed1;
   --glassMaterialShadowColor: #00000066;
-  --glassMaterialInnerStroke: #f4ebdd;
+  --glassMaterialInnerStroke: #f4f4f6;
   --glassMaterialInnerStrokeAlpha: 0.1;
 
   --systemStandardThinMaterial: #1d1914b3;
   --systemStandardThickMaterial: #1d1914e0;
-  --systemHeaderMaterial: #15110de6;
+  --systemHeaderMaterial: #101012e6;
 
-  --navSidebarSelectedState: #f4ebdd12;
-  --tracklistHoverColor: #f4ebdd0d;
-  --shelfBG: #f4ebdd0a;
-  --opaqueShelfBG: #1d1914;
-  --footerBg: #1d1914;
-  --genericJoeColor: #2a231b;
-  --searchBarBorderColor: #f4ebdd0f;
-  --segmentedControlBG: #f4ebdd0f;
-  --segmentedControlSelectedBG: #3a3127;
-  --button-pill-color: #1a1209;
-  --button-pill-background-color: #f4ebdd;
+  --navSidebarSelectedState: #f4f4f612;
+  --tracklistHoverColor: #f4f4f60d;
+  --shelfBG: #f4f4f60a;
+  --opaqueShelfBG: #1c1c20;
+  --elevatedBG: #2a2a2f;
+  --shadow-float: inset 0 0 0 1px #ffffff14, 0 10px 34px #0000004d;
+  --shadow-popover: inset 0 0 0 1px #ffffff14, 0 16px 48px #00000080;
+  --footerBg: #1c1c20;
+  --genericJoeColor: #2a2a2f;
+  --searchBarBorderColor: #f4f4f60f;
+  --segmentedControlBG: #f4f4f60f;
+  --segmentedControlSelectedBG: #46464d;
+  --button-pill-color: #141416;
+  --button-pill-background-color: #f4f4f6;
   --radiosityShadowColor: #00000080;
   --dialogShadowColor: #000000a6;
 
-  --containerInnerStroke: #f4ebdd;
+  --containerInnerStroke: #f4f4f6;
   --containerInnerStrokeAlpha: 0.12;
 
-  --skeleton-fill: #f4ebdd0d;
-  --skeleton-shimmer: #f4ebdd12;
+  --skeleton-fill: #f4f4f60d;
+  --skeleton-shimmer: #f4f4f612;
 
-  --page-tint: #1d1914;
-  --lamp-strength: 0.62;
+  --page-tint: #1c1c20;
 }
 
 @media (prefers-contrast: more) {
   :root:not([data-theme='dark']) {
-    --glassMaterialBackground: #f4eee3;
+    --glassMaterialBackground: #f4f4f6;
     --glassMaterialBackdropFilter: none;
-    --systemSecondary: #1f1811d1;
-    --labelDivider: #1f18114d;
+    --systemSecondary: #17171ad1;
+    --labelDivider: #17171a4d;
   }
 
   :root[data-theme='dark'] {
     --glassMaterialBackground: #0f0c09;
-    --systemSecondary: #f4ebddcc;
-    --labelDivider: #f4ebdd4d;
+    --systemSecondary: #f4f4f6cc;
+    --labelDivider: #f4f4f64d;
   }
 }
 
-/* The lamp: colour cast by the cover that is playing, and by the cover of the
-   page you are on. Registered so the colour itself can crossfade. */
-@property --lamp {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #dcae62;
-}
-
-/* The accent follows the cover too; registered so it crossfades with the
-   lamp instead of snapping. */
+/* The accent follows the cover too; registered so it crossfades
+   instead of snapping. */
 @property --keyColor {
   syntax: '<color>';
   inherits: true;
-  initial-value: #dcae62;
+  initial-value: #ff7a6b;
 }
 
 :root,
-[data-full-screen] {
-  transition: --keyColor var(--duration-lamp) var(--ease-out-soft);
-}
-
-@property --page-lamp {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: transparent;
-}
-
-[data-full-screen] {
-  color-scheme: dark;
-  --systemPrimary: var(--systemPrimary-onDark);
-  --systemSecondary: var(--systemSecondary-onDark);
-  --systemTertiary: var(--systemTertiary-onDark);
-  --systemQuaternary: #f4ebdd2e;
-  --systemQuinary: #f4ebdd1a;
-  --labelDivider: #f4ebdd1f;
-  --tracklistHoverColor: #f4ebdd12;
-  --keyColor: var(--art-key-dark, #dcae62);
-  --keyColor-rgb: var(--art-key-dark-rgb, 220, 174, 98);
-  --keyColor-rollover: var(--art-key-dark-rollover, #e8bf78);
-  --onKeyColor: #1a1209;
-}

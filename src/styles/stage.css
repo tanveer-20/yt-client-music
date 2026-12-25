@@ -1,0 +1,260 @@
+/* ── Stage ─────────────────────────────────────────────────
+ * The one loud thing in the app. A cover lights a full-width field and its
+ * title is set large on it. Home shows the current song; album, artist and
+ * playlist pages show their own cover. Everything on a stage is white.
+ */
+
+.stage {
+  --systemPrimary: #ffffff;
+  --systemSecondary: #ffffffd1;
+  --systemTertiary: #ffffffb8;
+  --systemQuaternary: #ffffff3d;
+  --systemQuinary: #ffffff29;
+  --tracklistHoverColor: #ffffff1f;
+  --keyColor: #ffffff;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100cqw;
+  margin-left: calc(50% - 50cqw);
+  margin-bottom: 36px;
+  border-radius: 0 0 var(--radius-stage) var(--radius-stage);
+  background: #1c1c20;
+  color: #fff;
+  color-scheme: dark;
+}
+
+.stage-light {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+
+/* A tiny copy of the cover, blurred until only its colours are left, then
+   darkened so white type stays readable over a white sleeve. */
+.stage-light img {
+  position: absolute;
+  inset: -90px;
+  width: calc(100% + 180px);
+  height: calc(100% + 180px);
+  object-fit: cover;
+  filter: blur(60px) saturate(1.6) brightness(0.72);
+  animation: fade-in 0.7s var(--ease-out-soft);
+}
+
+.stage-light::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #0000004d;
+}
+
+.stage-inner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 44px;
+  max-width: calc(var(--page-max) + 2 * var(--body-gutter));
+  min-height: 420px;
+  margin: 0 auto;
+  padding: 104px var(--body-gutter) 40px;
+}
+
+.stage-inner[data-aside] {
+  grid-template-columns: auto minmax(0, 1fr) minmax(280px, 340px);
+}
+
+.stage-art {
+  width: clamp(200px, 21cqw, 280px);
+  aspect-ratio: 1;
+  border-radius: var(--radius-artwork-large);
+  overflow: hidden;
+  background: #ffffff1f;
+  box-shadow: 0 24px 60px #00000070;
+}
+
+.stage-art.round {
+  border-radius: 50%;
+}
+
+.stage-meta {
+  min-width: 0;
+}
+
+.stage-title {
+  margin: 0;
+  font: 700 clamp(40px, 6.4cqw, 88px) / 1.02 var(--font-family);
+  font-stretch: 112%;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.stage-title[data-length='long'] {
+  font-size: clamp(32px, 4.2cqw, 56px);
+  line-height: 1.06;
+}
+
+.stage-title[data-length='longest'] {
+  font-size: clamp(26px, 3cqw, 40px);
+  line-height: 1.12;
+}
+
+.stage-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-top: 10px;
+  font: 500 20px / 26px var(--font-family);
+}
+
+.stage-sub a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+.stage-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 6px;
+  font: var(--callout);
+  font-variant-numeric: tabular-nums;
+  color: var(--systemSecondary);
+}
+
+.stage-desc {
+  margin: 12px 0 0;
+  max-width: 64ch;
+  font: var(--callout);
+  color: var(--systemSecondary);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.stage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.stage .primary-btn {
+  background: #fff;
+  color: #17171a;
+}
+
+.stage .primary-btn:hover {
+  background: #ffffffe0;
+}
+
+.stage .icon-btn {
+  width: 48px;
+  height: 48px;
+  color: #fff;
+}
+
+/* Round while it waits, squarer while it plays: the shape tells you which. */
+.stage-play {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-right: 6px;
+  border: none;
+  border-radius: 32px;
+  background: #fff;
+  color: #17171a;
+  transition:
+    border-radius 0.35s var(--ease-out-panel),
+    transform 0.12s var(--ease-out-soft);
+}
+
+.stage-play[data-playing='true'] {
+  border-radius: 20px;
+}
+
+.stage-play:active {
+  transform: scale(0.95);
+}
+
+.stage-aside h2 {
+  margin: 0 0 4px 10px;
+  font: var(--title-2-emphasized);
+}
+
+.stage-aside .track-row {
+  padding-inline: 10px;
+}
+
+@media (max-width: 1099px) {
+  .stage-inner[data-aside] {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .stage-aside {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .stage {
+    margin-bottom: 28px;
+  }
+
+  .stage-inner,
+  .stage-inner[data-aside] {
+    display: block;
+    min-height: 0;
+    padding: calc(env(safe-area-inset-top) + 32px) var(--body-gutter) 24px;
+  }
+
+  .stage-art {
+    width: 46cqw;
+    max-width: 240px;
+    margin-bottom: 18px;
+    border-radius: var(--radius-artwork-medium);
+  }
+
+  .stage-title {
+    font-size: 44px;
+  }
+
+  .stage-title[data-length='long'] {
+    font-size: 32px;
+  }
+
+  .stage-title[data-length='longest'] {
+    font-size: 25px;
+  }
+
+  .stage-sub {
+    margin-top: 6px;
+    font: 500 17px / 23px var(--font-family);
+  }
+
+  .stage-actions {
+    margin-top: 18px;
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-light img {
+    animation: none;
+  }
+
+  .stage-play {
+    transition: none;
+  }
+}

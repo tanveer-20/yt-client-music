@@ -43,10 +43,10 @@ export function LyricsPanel() {
   return (
     <aside ref={panelRef} className="side-panel" data-closing={presence.closing ? 'true' : undefined} inert={presence.closing} role="dialog" aria-modal="true" aria-label="Lyrics" data-over-fullscreen={fullScreenOpen || undefined}>
       <div className="panel-head">
-        <div>
+        <div className="min-w-0">
           <div className="panel-title">Lyrics</div>
-          <div className="t-footnote t-secondary truncate" style={{ maxWidth: 200 }}>
-            {track ? `${track.title} — ${track.artist}` : 'Nothing playing'}
+          <div className="t-footnote t-secondary truncate">
+            {track ? `${track.title} by ${track.artist}` : 'Nothing playing'}
           </div>
         </div>
         <button type="button" className="icon-btn" onClick={closePanel} aria-label="Close lyrics" data-autofocus>
@@ -99,8 +99,8 @@ export function LyricsPanel() {
               );
             })}
           </div>
-          <div className="px-5 pb-4 t-caption t-tertiary">
-            {lyrics.synced ? 'Synced lyrics' : 'Plain lyrics'} · {lyrics.provider}
+          <div className="panel-foot">
+            {lyrics.synced ? 'Synced lyrics' : 'Plain lyrics'} from {lyrics.provider}
           </div>
         </>
       )}

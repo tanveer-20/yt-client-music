@@ -8,7 +8,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#15110d" />
+    <meta name="theme-color" content="#101012" />
     <script>
       // Apply the stored theme before first paint so dark mode never flashes.
       (function () {
@@ -27,7 +27,7 @@
           (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', dark ? '#15110d' : '#f4eee3');
+        if (meta) meta.setAttribute('content', dark ? '#101012' : '#f4f4f6');
       })();
     </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />

@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { Sidebar } from './Sidebar';
-import { MobileTopBar } from './MobileTopBar';
+import { TopNav } from './TopNav';
 import { TabBar } from './TabBar';
 import { NoticeToast } from './NoticeToast';
 import { PlayerBar } from './PlayerBar';
@@ -9,7 +8,7 @@ import { FullScreenPlayer } from './FullScreenPlayer';
 import { UpNext } from './UpNext';
 import { LyricsPanel } from './LyricsPanel';
 import { useLibraryStore } from '@/state/library';
-import { MeshBackdrop } from './MeshBackdrop';
+import { CoverAccent } from './CoverAccent';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useReplayRecorder } from '@/replay/useReplayRecorder';
 import { startDiscordPresence } from '@/data/integrations/discordPresence';
@@ -38,17 +37,14 @@ export function AppShell() {
 
   return (
     <div className="app-shell">
-      <MeshBackdrop />
-      <Sidebar />
+      <CoverAccent />
+      <TopNav />
 
-      <div className="main-column">
-        <MobileTopBar />
-        <main ref={scrollRef} className="page-scroll scroll-area" id="main-scroll">
-          <ErrorBoundary>
-            <Outlet />
-          </ErrorBoundary>
-        </main>
-      </div>
+      <main ref={scrollRef} className="page-scroll scroll-area" id="main-scroll">
+        <ErrorBoundary>
+          <Outlet />
+        </ErrorBoundary>
+      </main>
 
       <PlayerBar />
       <TabBar />

@@ -1,9 +1,13 @@
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { homeQuery } from '@/data/music/queries';
+import { NowStage } from '@/components/music/NowStage';
 import { ShelfView } from '@/components/music/ShelfView';
-import { HomeSkeleton } from '@/components/common/Skeletons';
-import { ErrorState } from '@/components/common/States';
+import { ShelfSkeleton } from '@/components/common/Skeletons';
+import { EmptyState, ErrorState } from '@/components/common/States';
 import { checkHealth } from '@/data/music/api';
+import { usePlayerStore } from '@/state/player';
+import { useLibraryStore } from '@/state/library';
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -14,13 +18,25 @@ function greeting(): string {
 }
 
 export default function HomePage() {
+  const playing = usePlayerStore((s) => Boolean(s.currentTrack));
+  const played = useLibraryStore((s) => s.recent.length > 0);
+  const hasSong = playing || played;
   const { data, isLoading, isError, error, refetch } = useQuery(homeQuery());
 
-  if (isLoading) return <HomeSkeleton />;
+  return (
+    <div className="page">
+      {hasSong ? (
+        <NowStage />
+      ) : (
+        <h1 className="page-title">{greeting()}</h1>
+      )}
 
-  if (isError) {
-    return (
-      <div className="page">
+      {isLoading ? (
+        <>
+          <ShelfSkeleton />
+          <ShelfSkeleton />
+        </>
+      ) : isError ? (
         <ErrorState
           message={
             error instanceof Error && error.message.includes('JSON')
@@ -35,23 +51,18 @@ export default function HomePage() {
             Check server
           </button>
         </ErrorState>
-      </div>
-    );
-  }
-
-  return (
-    <div className="page">
-      <header className="mb-2">
-        <h1 className="page-title">{greeting()}</h1>
-      </header>
-
-      {data?.shelves.length ? (
+      ) : data?.shelves.length ? (
         data.shelves.map((shelf) => <ShelfView key={shelf.title} shelf={shelf} />)
       ) : (
-        <div className="empty-state">
-          <h3>Nothing here yet</h3>
-          <p className="t-body-reduced">Browse is empty. Check back in a moment.</p>
-        </div>
+        <EmptyState
+          title="Nothing to browse right now"
+          description="Search for a song, artist or album to start listening."
+          action={
+            <Link to="/search" className="primary-btn">
+              Search
+            </Link>
+          }
+        />
       )}
     </div>
   );

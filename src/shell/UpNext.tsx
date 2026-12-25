@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { ArrowDown, ArrowUp, ListMusic, Play, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ListMusic, Trash2, X } from 'lucide-react';
 import { usePlayerStore } from '@/state/player';
 import { useUIStore } from '@/state/ui';
 import { Artwork } from '@/components/common/Artwork';
@@ -29,9 +29,9 @@ export function UpNext() {
   return (
     <aside ref={panelRef} className="side-panel" data-closing={presence.closing ? 'true' : undefined} inert={presence.closing} role="dialog" aria-modal="true" aria-label="Up next" data-over-fullscreen={fullScreenOpen || undefined}>
       <div className="panel-head">
-        <div>
+        <div className="min-w-0">
           <div className="panel-title">Up next</div>
-          <div className="t-footnote t-secondary truncate" style={{ maxWidth: 200 }}>
+          <div className="t-footnote t-secondary truncate">
             {contextLabel || 'Queue'}
           </div>
         </div>
@@ -59,7 +59,6 @@ export function UpNext() {
                   key={`${track.id}:${index}`}
                   className="track-row group"
                   data-active={active}
-                  style={{ minHeight: 48 }}
                 >
                   <button
                     type="button"
@@ -68,7 +67,7 @@ export function UpNext() {
                     aria-current={active ? 'true' : undefined}
                     onClick={() => playAt(index)}
                   />
-                  <span className="track-art" style={{ width: 38, height: 38, flexBasis: 38 }}>
+                  <span className="track-art">
                     <Artwork src={track.thumbnail} videoId={track.id} alt="" size={96} />
                   </span>
                   <span className="track-main">
@@ -85,7 +84,7 @@ export function UpNext() {
                       aria-label="Move up"
                       style={{ opacity: index === 0 ? 0.3 : 1 }}
                     >
-                      <ArrowUp size={14} />
+                      <ArrowUp size={16} />
                     </button>
                     <button
                       type="button"
@@ -95,7 +94,7 @@ export function UpNext() {
                       aria-label="Move down"
                       style={{ opacity: index === queue.length - 1 ? 0.3 : 1 }}
                     >
-                      <ArrowDown size={14} />
+                      <ArrowDown size={16} />
                     </button>
                     <button
                       type="button"
@@ -103,7 +102,7 @@ export function UpNext() {
                       onClick={() => removeAt(index)}
                       aria-label={`Remove ${track.title}`}
                     >
-                      <X size={14} />
+                      <X size={16} />
                     </button>
                   </span>
                 </div>
@@ -114,9 +113,8 @@ export function UpNext() {
       </div>
 
       {queue.length > 0 && (
-        <div className="px-4 pb-4 pt-1 t-footnote t-tertiary row gap-1">
-          <Play size={12} fill="currentColor" strokeWidth={0} />
-          {queue.length} track{queue.length === 1 ? '' : 's'}
+        <div className="panel-foot">
+          {queue.length} song{queue.length === 1 ? '' : 's'}
         </div>
       )}
     </aside>

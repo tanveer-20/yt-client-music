@@ -1,0 +1,261 @@
+/* ── Shell ─────────────────────────────────────────────── */
+
+.app-shell {
+  height: 100%;
+  position: relative;
+  isolation: isolate;
+  background: var(--pageBG);
+}
+
+.page-scroll {
+  height: 100%;
+  container-type: inline-size;
+  scroll-padding: 90px 0 calc(var(--player-pill-height) + var(--player-bottom-offset) + 24px);
+  padding-bottom: calc(var(--player-pill-height) + var(--player-bottom-offset) + 56px);
+}
+
+.page {
+  max-width: calc(var(--page-max) + 2 * var(--body-gutter));
+  margin: 0 auto;
+  padding: var(--page-top) var(--body-gutter) 0;
+}
+
+/* A page that opens with a stage: the stage runs under the navigation. */
+.page:has(> .stage) {
+  padding-top: 0;
+}
+
+/* Glass belongs to the controls that float above the content, nothing else. */
+.glass {
+  background: var(--glassMaterialBackground);
+  -webkit-backdrop-filter: var(--glassMaterialBackdropFilter);
+  backdrop-filter: var(--glassMaterialBackdropFilter);
+  box-shadow: var(--shadow-float);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--elevatedBG);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ── Top navigation ────────────────────────────────────── */
+
+.top-nav {
+  position: fixed;
+  top: var(--top-nav-offset);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-web-chrome);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--top-nav-height);
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+}
+
+.brand {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-right: 4px;
+  border-radius: 50%;
+}
+
+/* The mark is a record: black vinyl, a label in the cover's colour, a hole. */
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #fff 0 1.8px,
+    var(--keyColor) 2.3px 7px,
+    #0b0b0d 7.5px
+  );
+  box-shadow: 0 0 0 1px #ffffff2e;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 17px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font: var(--callout-medium);
+  white-space: nowrap;
+  transition:
+    background var(--global-transition),
+    color var(--global-transition);
+}
+
+.nav-link:hover {
+  background: var(--systemQuinary);
+}
+
+.nav-link[aria-current='page'] {
+  background: var(--systemPrimary);
+  color: var(--pageBG);
+}
+
+.nav-you {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: 4px;
+  border: none;
+  border-radius: 50%;
+  background: var(--systemQuinary);
+  transition: background var(--global-transition);
+}
+
+.nav-you:hover,
+.nav-you[aria-expanded='true'] {
+  background: var(--systemQuaternary);
+}
+
+.nav-you[data-active='true'] {
+  background: var(--systemPrimary);
+  color: var(--pageBG);
+}
+
+/* ── Menus and sheets of links ─────────────────────────── */
+
+.link-sheet {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  border-radius: var(--radius-group);
+  background: var(--elevatedBG);
+  box-shadow: var(--shadow-popover);
+}
+
+.link-sheet a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 14px;
+  font: var(--title-3);
+}
+
+.link-sheet a:hover,
+.link-sheet a:active {
+  background: var(--systemQuinary);
+}
+
+.link-sheet a[aria-current='page'] {
+  background: var(--systemQuinary);
+  font-weight: 600;
+}
+
+.link-sheet .nav-icon {
+  color: var(--systemSecondary);
+}
+
+.you-menu {
+  position: fixed;
+  top: calc(var(--top-nav-offset) + var(--top-nav-height) + 8px);
+  z-index: calc(var(--z-web-chrome) + 1);
+  width: 232px;
+  transform-origin: top right;
+  animation: menu-in 0.22s var(--ease-out-panel);
+}
+
+.you-menu[data-closing='true'] {
+  animation: menu-out 0.14s ease-in forwards;
+  pointer-events: none;
+}
+
+/* ── Phone tab bar ─────────────────────────────────────── */
+
+.tab-bar,
+.more-sheet,
+.more-scrim {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .top-nav,
+  .you-menu {
+    display: none;
+  }
+
+  .page-scroll {
+    padding-bottom: calc(
+      env(safe-area-inset-bottom) + var(--tab-bar-height) + var(--mini-player-height) + 52px
+    );
+  }
+
+  .tab-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    align-items: center;
+    position: fixed;
+    left: 14px;
+    right: 14px;
+    bottom: calc(var(--player-bottom-offset) + env(safe-area-inset-bottom));
+    height: var(--tab-bar-height);
+    padding: 0 6px;
+    border-radius: var(--radius-pill);
+    z-index: calc(var(--z-web-chrome) + 1);
+  }
+
+  .tab-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    height: 52px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    font: var(--caption-2);
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background var(--global-transition),
+      color var(--global-transition);
+  }
+
+  .tab-item[aria-current='page'],
+  .tab-item[aria-expanded='true'] {
+    background: var(--systemPrimary);
+    color: var(--pageBG);
+  }
+
+  .more-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-web-chrome);
+    background: var(--modalScrimColor);
+    animation: fade-in 0.3s var(--ease-out-soft);
+  }
+
+  .more-sheet {
+    display: flex;
+    position: fixed;
+    left: 14px;
+    right: 14px;
+    bottom: calc(
+      var(--player-bottom-offset) + env(safe-area-inset-bottom) + var(--tab-bar-height) + 10px
+    );
+    z-index: calc(var(--z-web-chrome) + 2);
+    animation: sheet-in 0.36s var(--ease-out-panel);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .you-menu {
+    animation: none;
+  }
+}

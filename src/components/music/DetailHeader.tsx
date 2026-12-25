@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { usePageTint } from '@/hooks/usePageTint';
-import { Artwork } from '@/components/common/Artwork';
+import { Stage } from './Stage';
 
 interface DetailHeaderProps {
   kind: string;
@@ -14,38 +14,20 @@ interface DetailHeaderProps {
   actions?: ReactNode;
 }
 
-export function DetailHeader({
-  kind,
-  title,
-  artwork,
-  round,
-  subtitle,
-  meta,
-  description,
-  actions,
-}: DetailHeaderProps) {
+/** The stage of an album, artist or playlist page; its cover sets the accent. */
+export function DetailHeader({ kind, meta, artwork, ...stage }: DetailHeaderProps) {
   usePageTint(artwork);
 
   return (
-    <header className="detail-head" data-lit={artwork ? 'true' : undefined}>
-      <div className={`detail-art ${round ? 'round' : ''}`}>
-        <Artwork src={artwork} alt={title} size={544} eager />
-      </div>
-      <div className="detail-meta">
-        <h1 className="detail-title">{title}</h1>
-        {subtitle && <div className="detail-sub">{subtitle}</div>}
-        <div className="detail-sub detail-facts">
+    <Stage
+      {...stage}
+      artwork={artwork}
+      facts={
+        <>
           <span>{kind}</span>
-          {meta && (
-            <>
-              <span aria-hidden="true">·</span>
-              {meta}
-            </>
-          )}
-        </div>
-        {description && <p className="detail-desc">{description}</p>}
-        {actions && <div className="detail-actions">{actions}</div>}
-      </div>
-    </header>
+          {meta}
+        </>
+      }
+    />
   );
 }

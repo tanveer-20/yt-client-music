@@ -2,8 +2,8 @@ import { useEffect } from 'react';
 import { useSettingsStore, type Theme } from '@/state/settings';
 
 const THEME_COLOR = {
-  light: '#f4eee3',
-  dark: '#15110d',
+  light: '#f4f4f6',
+  dark: '#101012',
 } as const;
 
 function prefersDark(): boolean {

@@ -34,6 +34,7 @@ export function PlayerBar() {
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
   const cycleRepeat = usePlayerStore((s) => s.cycleRepeat);
   const togglePanel = useUIStore((s) => s.togglePanel);
+  const stageInView = useUIStore((s) => s.stageInView);
   const openFullScreen = useUIStore((s) => s.openFullScreen);
   const liked = useLibraryStore((s) => (track ? s.liked.some((t) => t.id === track.id) : false));
   const toggleLike = useLibraryStore((s) => s.toggleLike);
@@ -47,8 +48,8 @@ export function PlayerBar() {
   const loading = state === 'loading';
 
   return (
-    <div className="player-dock">
-      <div className="player-pill relative" role="region" aria-label="Player" data-state={state}>
+    <div className="player-dock" data-resting={stageInView || undefined}>
+      <div className="player-pill glass" role="region" aria-label="Player" data-state={state}>
         <button type="button" className="player-track" onClick={openFullScreen}>
           <span className="player-track-art">
             <Artwork src={track.thumbnail} videoId={track.id} alt="" size={96} />
@@ -60,23 +61,23 @@ export function PlayerBar() {
         </button>
 
         <div className="player-transport">
-        <div className="player-center">
+          <div className="player-center">
           <button
             type="button"
-            className="player-btn"
+            className="player-btn player-optional"
             onClick={toggleShuffle}
             aria-label={shuffle ? 'Disable shuffle' : 'Enable shuffle'}
             aria-pressed={shuffle}
-            style={shuffle ? { color: 'var(--keyColor)' } : undefined}
           >
-            <Shuffle size={15} />
+            <Shuffle size={18} />
           </button>
           <button type="button" className="player-btn" onClick={previous} aria-label="Previous">
-            <SkipBack size={17} fill="currentColor" strokeWidth={2} />
+            <SkipBack size={20} fill="currentColor" strokeWidth={2} />
           </button>
           <button
             type="button"
             className="player-btn play"
+            data-playing={playing || undefined}
             onClick={togglePlay}
             aria-label={playing ? 'Pause' : 'Play'}
           >
@@ -89,17 +90,16 @@ export function PlayerBar() {
             )}
           </button>
           <button type="button" className="player-btn" onClick={() => next()} aria-label="Next">
-            <SkipForward size={17} fill="currentColor" strokeWidth={2} />
+            <SkipForward size={20} fill="currentColor" strokeWidth={2} />
           </button>
           <button
             type="button"
-            className="player-btn"
+            className="player-btn player-optional"
             onClick={cycleRepeat}
             aria-label={`Repeat ${repeat}`}
             aria-pressed={repeat !== 'off'}
-            style={repeat !== 'off' ? { color: 'var(--keyColor)' } : undefined}
           >
-            {repeat === 'one' ? <Repeat1 size={15} /> : <Repeat size={15} />}
+            {repeat === 'one' ? <Repeat1 size={18} /> : <Repeat size={18} />}
           </button>
         </div>
 
@@ -130,19 +130,17 @@ export function PlayerBar() {
             onClick={() => toggleLike(track)}
             aria-label={liked ? 'Remove from favourites' : 'Add to favourites'}
             aria-pressed={liked}
-            style={liked ? { color: 'var(--keyColor)' } : undefined}
           >
-            <Heart size={16} fill={liked ? 'currentColor' : 'none'} />
+            <Heart size={18} fill={liked ? 'currentColor' : 'none'} />
           </button>
           <VolumeControl />
-          <div className="player-divider" />
           <button
             type="button"
             className="player-btn"
             onClick={() => togglePanel('lyrics')}
             aria-label="Lyrics"
           >
-            <Mic2 size={16} />
+            <Mic2 size={18} />
           </button>
           <button
             type="button"
@@ -150,7 +148,7 @@ export function PlayerBar() {
             onClick={() => togglePanel('queue')}
             aria-label="Up next"
           >
-            <ListMusic size={16} />
+            <ListMusic size={18} />
           </button>
           <button
             type="button"
@@ -158,7 +156,7 @@ export function PlayerBar() {
             onClick={openFullScreen}
             aria-label="Full-screen player"
           >
-            <Maximize2 size={15} />
+            <Maximize2 size={18} />
           </button>
         </div>
 
@@ -166,6 +164,7 @@ export function PlayerBar() {
           <button
             type="button"
             className="player-btn play"
+            data-playing={playing || undefined}
             onClick={togglePlay}
             aria-label={playing ? 'Pause' : 'Play'}
           >
@@ -178,7 +177,7 @@ export function PlayerBar() {
             )}
           </button>
           <button type="button" className="player-btn" onClick={() => next()} aria-label="Next">
-            <SkipForward size={17} fill="currentColor" strokeWidth={2} />
+            <SkipForward size={20} fill="currentColor" strokeWidth={2} />
           </button>
         </div>
 

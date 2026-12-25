@@ -7,9 +7,9 @@ import { useLibraryStore } from '@/state/library';
 import { useUIStore } from '@/state/ui';
 import { useScrubber } from '@/hooks/useScrubber';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
-import { useArtworkTint } from '@/lib/tint';
 import { videoThumbnail } from '@/lib/artwork';
 import { formatTime } from '@/lib/format';
+import { StageLight, titleLength } from '@/components/music/Stage';
 import { Artwork } from '@/components/common/Artwork';
 import { VolumeControl } from './VolumeControl';
 
@@ -37,7 +37,6 @@ export function FullScreenPlayer() {
   const cycleRepeat = usePlayerStore((s) => s.cycleRepeat);
   const liked = useLibraryStore((s) => (track ? s.liked.some((t) => t.id === track.id) : false));
   const toggleLike = useLibraryStore((s) => s.toggleLike);
-  const tint = useArtworkTint(track?.thumbnail || videoThumbnail(track?.id));
 
   const max = Math.max(duration || 0, 1);
   const scrubber = useScrubber(progress, seek);
@@ -46,26 +45,22 @@ export function FullScreenPlayer() {
 
   const playing = state === 'playing';
   const loading = state === 'loading';
-  const gradient = tint.color
-    ? `radial-gradient(120% 80% at 30% 105%, ${tint.color}a6, transparent 62%), radial-gradient(70% 60% at 85% 0%, ${tint.color}33, transparent 70%), #0f0c09`
-    : 'radial-gradient(120% 80% at 30% 105%, #dcae6240, transparent 62%), #0f0c09';
-
   return (
     <div
       ref={rootRef}
       className="fullscreen"
-      data-full-screen
       data-panel={panel ?? undefined}
+      data-paused={playing || loading ? undefined : 'true'}
       data-closing={closing ? 'true' : undefined}
       inert={closing}
       role="dialog"
       aria-modal="true"
       aria-label="Now playing"
-      style={{ ['--mesh-background' as string]: gradient }}
     >
+      <StageLight src={track.thumbnail || videoThumbnail(track.id)} />
       <div className="fullscreen-top">
-        <button type="button" className="icon-btn" onClick={close} aria-label="Close player" style={{ color: 'inherit' }} data-autofocus>
-          <ChevronDown size={22} />
+        <button type="button" className="icon-btn" onClick={close} aria-label="Close player" data-autofocus>
+          <ChevronDown size={26} />
         </button>
         <div aria-hidden="true" />
         <div className="row gap-1">
@@ -75,9 +70,8 @@ export function FullScreenPlayer() {
             onClick={() => togglePanel('lyrics')}
             aria-label="Lyrics"
             aria-pressed={panel === 'lyrics'}
-            style={{ color: panel === 'lyrics' ? 'var(--keyColor)' : 'inherit' }}
           >
-            <Mic2 size={18} />
+            <Mic2 size={21} />
           </button>
           <button
             type="button"
@@ -85,9 +79,8 @@ export function FullScreenPlayer() {
             onClick={() => togglePanel('queue')}
             aria-label="Up next"
             aria-pressed={panel === 'queue'}
-            style={{ color: panel === 'queue' ? 'var(--keyColor)' : 'inherit' }}
           >
-            <ListMusic size={18} />
+            <ListMusic size={22} />
           </button>
         </div>
       </div>
@@ -98,28 +91,41 @@ export function FullScreenPlayer() {
         </div>
 
         <div className="fs-side">
-          <div>
-            <div className="fs-title">{track.title}</div>
-            <div className="fs-artist">
-              {track.artistId ? (
-                <Link to={`/artist/${encodeURIComponent(track.artistId)}`} onClick={close}>
-                  {track.artist}
-                </Link>
-              ) : (
-                track.artist
-              )}
-            </div>
-            {track.album && (
-              <div className="t-callout mt-2 opacity-60">
-                {track.albumId ? (
-                  <Link to={`/album/${encodeURIComponent(track.albumId)}`} onClick={close}>
-                    {track.album}
+          <div className="fs-head">
+            <div className="min-w-0">
+              <h2 className="fs-title m-0" data-length={titleLength(track.title)}>
+                {track.title}
+              </h2>
+              <div className="fs-artist">
+                {track.artistId ? (
+                  <Link to={`/artist/${encodeURIComponent(track.artistId)}`} onClick={close}>
+                    {track.artist}
                   </Link>
                 ) : (
-                  track.album
+                  track.artist
                 )}
               </div>
-            )}
+              {track.album && (
+                <div className="fs-album">
+                  {track.albumId ? (
+                    <Link to={`/album/${encodeURIComponent(track.albumId)}`} onClick={close}>
+                      {track.album}
+                    </Link>
+                  ) : (
+                    track.album
+                  )}
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              className="player-btn"
+              onClick={() => toggleLike(track)}
+              aria-label={liked ? 'Remove from favourites' : 'Add to favourites'}
+              aria-pressed={liked}
+            >
+              <Heart size={24} fill={liked ? 'currentColor' : 'none'} />
+            </button>
           </div>
 
           <div>
@@ -137,37 +143,36 @@ export function FullScreenPlayer() {
               onPointerUp={(event) => scrubber.end(Number(event.currentTarget.value))}
               onKeyUp={(event) => scrubber.end(Number(event.currentTarget.value))}
             />
-            <div className="row justify-between t-caption opacity-60 -mt-1">
+            <div className="fs-times">
               <span>{formatTime(scrubber.value)}</span>
               <span>{formatTime(duration)}</span>
             </div>
           </div>
 
-          <div className="row justify-between">
+          <div className="fs-transport">
             <button
               type="button"
               className="player-btn"
               onClick={toggleShuffle}
               aria-label="Shuffle"
               aria-pressed={shuffle}
-              style={{ color: shuffle ? 'var(--keyColor)' : 'inherit' }}
             >
-              <Shuffle size={17} />
+              <Shuffle size={21} />
             </button>
             <button type="button" className="player-btn" onClick={previous} aria-label="Previous">
-              <SkipBack size={24} fill="currentColor" strokeWidth={2} />
+              <SkipBack size={30} fill="currentColor" strokeWidth={2} />
             </button>
-            <button type="button" className="player-btn play" onClick={togglePlay} aria-label={playing ? 'Pause' : 'Play'}>
+            <button type="button" className="player-btn play" data-playing={playing || undefined} onClick={togglePlay} aria-label={playing ? 'Pause' : 'Play'}>
               {loading ? (
-                <Loader2 size={28} className="animate-spin" />
+                <Loader2 size={36} className="animate-spin" />
               ) : playing ? (
-                <Pause size={28} fill="currentColor" strokeWidth={0} />
+                <Pause size={36} fill="currentColor" strokeWidth={0} />
               ) : (
-                <Play size={28} fill="currentColor" strokeWidth={0} />
+                <Play size={36} fill="currentColor" strokeWidth={0} />
               )}
             </button>
             <button type="button" className="player-btn" onClick={() => next()} aria-label="Next">
-              <SkipForward size={24} fill="currentColor" strokeWidth={2} />
+              <SkipForward size={30} fill="currentColor" strokeWidth={2} />
             </button>
             <button
               type="button"
@@ -175,22 +180,12 @@ export function FullScreenPlayer() {
               onClick={cycleRepeat}
               aria-label={`Repeat ${repeat}`}
               aria-pressed={repeat !== 'off'}
-              style={{ color: repeat !== 'off' ? 'var(--keyColor)' : 'inherit' }}
             >
-              {repeat === 'one' ? <Repeat1 size={17} /> : <Repeat size={17} />}
+              {repeat === 'one' ? <Repeat1 size={21} /> : <Repeat size={21} />}
             </button>
           </div>
 
-          <div className="row justify-between">
-            <button
-              type="button"
-              className="player-btn"
-              onClick={() => toggleLike(track)}
-              aria-label={liked ? 'Remove from favourites' : 'Add to favourites'}
-              style={{ color: liked ? 'var(--keyColor)' : 'inherit' }}
-            >
-              <Heart size={18} fill={liked ? 'currentColor' : 'none'} />
-            </button>
+          <div className="fs-foot hide-mobile">
             <VolumeControl />
           </div>
         </div>

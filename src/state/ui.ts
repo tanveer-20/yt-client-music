@@ -20,6 +20,9 @@ interface UIState {
   /** Colour of the cover on the detail page being viewed, if any. */
   pageLamp: string | null;
   setPageLamp: (color: string | null) => void;
+  /** Home's now-playing stage is on screen, so phones hide the mini player. */
+  stageInView: boolean;
+  setStageInView: (inView: boolean) => void;
   notice: Notice | null;
   showNotice: (text: string, action?: Notice['action']) => void;
   dismissNotice: () => void;
@@ -37,6 +40,8 @@ export const useUIStore = create<UIState>()((set) => ({
   closePanel: () => set({ panel: null }),
   pageLamp: null,
   setPageLamp: (pageLamp) => set({ pageLamp }),
+  stageInView: false,
+  setStageInView: (stageInView) => set({ stageInView }),
   notice: null,
   showNotice: (text, action) => set({ notice: { id: Date.now(), text, action } }),
   dismissNotice: () => set({ notice: null }),

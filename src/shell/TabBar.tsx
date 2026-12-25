@@ -1,25 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { usePresence } from '@/hooks/usePresence';
-import {
-  BarChart3,
-  Blocks,
-  Ellipsis,
-  Home,
-  Library,
-  Radio,
-  Search,
-  Settings,
-  UserRound,
-} from 'lucide-react';
+import { Ellipsis, Home, Library, Search } from 'lucide-react';
+import { LISTEN_LINKS, YOU_LINKS, isConnectionPath } from './navLinks';
 
-const MORE_LINKS = [
-  { to: '/replay', label: 'Replay', icon: BarChart3 },
-  { to: '/listen-together', label: 'Listen together', icon: Radio },
-  { to: '/integrations', label: 'Connections', icon: Blocks },
-  { to: '/account', label: 'Account', icon: UserRound },
-  { to: '/settings', label: 'Settings', icon: Settings },
-];
+const MORE_LINKS = [...LISTEN_LINKS, ...YOU_LINKS];
 
 /** Mobile primary navigation, docked at the bottom within thumb reach. */
 export function TabBar() {
@@ -27,9 +12,10 @@ export function TabBar() {
   const [moreOpen, setMoreOpen] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const sheet = usePresence(moreOpen, 220);
-  const moreActive = [...MORE_LINKS.map((link) => link.to), '/addons', '/extension', '/spotify', '/discord'].some(
-    (path) => location.pathname.startsWith(path)
-  );
+  const connections = isConnectionPath(location.pathname);
+  const isCurrent = (to: string) =>
+    to === '/integrations' ? connections : location.pathname.startsWith(to);
+  const moreActive = MORE_LINKS.some((link) => isCurrent(link.to));
 
   useEffect(() => {
     setMoreOpen(false);
@@ -58,21 +44,21 @@ export function TabBar() {
       {sheet.mounted && (
         <div
           ref={sheetRef}
-          className="more-sheet"
+          className="more-sheet link-sheet"
           data-closing={sheet.closing ? 'true' : undefined}
           inert={sheet.closing}
           role="dialog"
           aria-label="More"
         >
           {MORE_LINKS.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} className="more-link">
+            <Link key={to} to={to} aria-current={isCurrent(to) ? 'page' : undefined}>
               <Icon size={19} className="nav-icon" />
               {label}
-            </NavLink>
+            </Link>
           ))}
         </div>
       )}
-      <nav className="tab-bar" aria-label="Primary">
+      <nav className="tab-bar glass" aria-label="Primary">
         <NavLink to="/" end className="tab-item">
           <Home size={21} />
           <span>Home</span>

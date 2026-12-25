@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { getPlaybackEngine } from '@/playback/engine';
-import '@fontsource-variable/schibsted-grotesk';
+import '@fontsource-variable/google-sans-flex/wdth.css';
 import '@/styles/global.css';
 
 getPlaybackEngine();
