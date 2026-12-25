@@ -30,9 +30,77 @@ The owner asked for a full UI redesign: modern, more professional, inspired by A
 
 A page that opens with a stage puts `<Stage>` or `<DetailHeader>` first inside `.page`. Other pages start with `<h1 className="page-title">`.
 
+## Rules for every page
+
+1. Keep all behaviour, routes, stored data and accessible names. This is a visual change; the regression tests find controls by their labels.
+2. Use the tokens. No hex colours, pixel font sizes or `rounded-*` classes in page files.
+3. Group related controls on a `.surface` (tone, no outline). Do not put a surface inside a surface.
+4. One primary button per view. Everything else is `.secondary-btn` or `.icon-btn`.
+5. Songs always use `TrackList`; covers always use `ShelfView` or a grid of `Lockup`. Do not make new versions.
+6. Loading uses a skeleton in the shape of the real content. Empty pages say what to do and offer the button that does it.
+7. Phones come first for order: the main action is reachable without scrolling. Rows stack; nothing scrolls sideways except cover rails.
+8. Separate facts with space or their own column, not with middle dots or dashes.
+
+## Page by page
+
+### Home (built)
+Stage with the current song, "Up next" on windows 1100px and wider, then cover rails. With no history: greeting and rails. On phones the mini player hides while the stage is in view. To do: previous and next buttons on rails for mouse users.
+
+### Search
+Large title, then one tall search capsule that stays at the top while results scroll. Before typing: recent searches as chips, recently played, then genres as a tidy grid of `.surface` tiles (2, 3 and 4 columns). Results: the top result as a wide surface with a 120px cover and Play, beside the first four songs on desktop and above them on phones; then songs, albums, artists (round), playlists, videos.
+
+### Album, artist, playlist
+Already on the stage through `DetailHeader`. Primary action is Play; Shuffle is secondary. Facts (year, song count, length) are separate items. Album rows drop the cover and show the track number; playlist rows keep covers. Artist: stage with a round cover, top songs, then rails.
+
+### Library
+Title, then a segmented control: All, Favourites, Recently played, Playlists. "All" shows playlists as covers first, then favourites and recent, each with "See all". Listening totals become one quiet line, not cards.
+
+### Local playlist
+Same stage as other playlists, lit by its first song's cover. Rename and Delete sit in a "More" menu; Delete still asks first.
+
+### Song menu and dialogs
+Menu: `--elevatedBG`, `--shadow-popover`, 14px radius, 44px rows on phones. Dialogs: 28px radius, title, one sentence, actions right-aligned on desktop and full width on phones. On phones a dialog rises from the bottom.
+
+### Queue and lyrics (built)
+Floating panel on the right; a sheet on phones. Lyrics at 24px bold with the current line white and the rest dimmed but readable.
+
+### Full-screen player (built)
+Desktop: cover left, controls right. Phones: the cover runs to the edges and fades into its colour. The cover shrinks a little while paused.
+
+### Replay
+The one page that may be bold besides the stage. Lead with minutes listened as a very large number and one plain sentence under it. Then the activity chart (one colour, the accent; axis labels; readable values), top songs as rows with rank, top artists and albums as covers sized by rank. Period switch is a segmented control. Share and import/export go in the page's action row.
+
+### Listen together
+Before joining: two clear choices side by side, "Start a party" and "Join with a code", with a large code field that submits on Enter. In a party: the code in large type with Copy, who is here as avatars with names, the shared song on a stage, then the party queue. Host-only controls are hidden from guests, not greyed out.
+
+### Connections
+A list of services, each with icon, one-line purpose, state in words ("Connected as …", "Not connected") and one button. Spotify, Discord, Extension and Add-ons pages share one layout: title, state surface at the top, then the steps or controls, then the privacy note.
+
+### Account
+Three surfaces: YouTube account (state and Connect or Disconnect), Your library on this device (counts, back up, restore), Local playlists (create, open). Risky actions are last and use `--systemRed` text.
+
+### Settings
+Grouped list in the style of system settings, 720px wide: Playback, Appearance, Interface, Keyboard shortcuts, Advanced. One row per setting: label and help on the left, control on the right, thin divider between rows only. Theme is a segmented control. Saved changes apply at once.
+
+### Not found
+Title, one sentence, "Go to Home" and "Search".
+
+## Order of work
+
+1. Check the shared design on all sizes and fix what is off.
+2. Shared pieces: song rows, lockups, menu, dialogs, segmented control, switch, form fields.
+3. Four page groups, which can be done at the same time because they share no files: Search and rails; Library, local playlist and dialogs; Replay, Account and Settings; Listen together and Connections pages.
+4. One pass over the whole app for consistency, then accessibility (keyboard order, focus ring, contrast, 200% zoom, reduced motion).
+5. Tests, build, and update `DESIGN.md`.
+
+## Checking the look
+
+`npm run dev`, then `scripts/ui/shots.mjs` takes every page on desktop, tablet and phone from saved replies, and reports pages that scroll sideways. YouTube is not needed.
+
 ## Status
 
 - [x] Shared design: tokens, top menu, tab bar, stage, player, panels, Home (built; still needs checking on all sizes)
+- [x] Section cards on every page moved from outlines to `.surface`
 - [ ] Search, shelves, skeletons
 - [ ] Library, local playlist, album, artist, playlist, song menu, dialogs
 - [ ] Replay, Account, Settings, nerd stats

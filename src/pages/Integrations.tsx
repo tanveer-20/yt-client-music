@@ -28,7 +28,7 @@ export default function IntegrationsPage() {
           <Link
             key={card.to}
             to={card.to}
-            className="rounded-xl border border-[var(--labelDivider)] p-5 transition-colors hover:bg-[var(--tracklistHoverColor)]"
+            className="surface p-5 transition-colors hover:bg-[var(--tracklistHoverColor)]"
           >
             <div className="row gap-2">
               <card.icon size={18} className="text-[var(--keyColor)]" />

@@ -1247,3 +1247,12 @@ input[type='range'].slider::-moz-range-thumb {
   white-space: pre-wrap;
 }
 
+
+/* ── Surfaces ──────────────────────────────────────────────
+ * A group of related controls or facts. Separated from the page by tone, not
+ * by an outline.
+ */
+.surface {
+  border-radius: var(--radius-group);
+  background: var(--opaqueShelfBG);
+}

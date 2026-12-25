@@ -80,7 +80,7 @@ export default function ListenTogetherPage() {
           {party.closedReason && <ErrorState message={party.closedReason} />}
           {formError && <ErrorState message={formError} />}
 
-          <section className="rounded-xl border border-[var(--labelDivider)] p-5">
+          <section className="surface p-5">
             <div className="row gap-2 mb-3">
               <Radio size={17} className="text-[var(--keyColor)]" />
               <h2 className="t-title-3" style={{ fontWeight: 700 }}>Start or join</h2>
@@ -134,10 +134,10 @@ export default function ListenTogetherPage() {
         </>
       ) : (
         <>
-          <section className="rounded-xl border border-[var(--labelDivider)] p-5">
+          <section className="surface p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="t-caption t-secondary uppercase tracking-[0.08em]">
+                <div className="t-caption t-secondary ">
                   {party.welcome?.room.name || 'Rem room'}
                 </div>
                 <div className="t-title-1 mt-1 tracking-[0.18em]">
@@ -180,7 +180,7 @@ export default function ListenTogetherPage() {
           )}
 
           {playback && (
-            <section className="rounded-xl border border-[var(--labelDivider)] p-5 mt-5">
+            <section className="surface p-5 mt-5">
               <div className="flex items-center gap-4">
                 <div className="h-[68px] w-[68px] shrink-0 overflow-hidden rounded-lg bg-[var(--genericJoeColor)]">
                   <Artwork src={playback.artwork} alt={playback.title} size={160} />

@@ -16,7 +16,7 @@ const RANGES: Array<{ id: ReplayRange; label: string }> = [
 
 function StatCard({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-xl border border-[var(--labelDivider)] p-4">
+    <div className="surface p-4">
       <div className="t-title-1 tabular">{value}</div>
       <div className="t-callout t-secondary mt-1">{label}</div>
     </div>
@@ -150,7 +150,7 @@ export default function ReplayPage() {
         <StatCard label="Albums" value={(summary?.uniqueAlbums || 0).toLocaleString()} />
       </div>
 
-      <section className="mb-7 rounded-xl border border-[var(--labelDivider)] p-5">
+      <section className="mb-7 surface p-5">
         <div className="row gap-2 mb-4">
           <BarChart3 size={17} className="text-[var(--keyColor)]" />
           <h2 className="t-title-3" style={{ fontWeight: 700 }}>Activity</h2>
@@ -246,7 +246,7 @@ export default function ReplayPage() {
         </section>
       </div>
 
-      <section className="rounded-xl border border-[var(--labelDivider)] p-5 mt-8">
+      <section className="surface p-5 mt-8">
         <h2 className="t-title-3" style={{ fontWeight: 700 }}>Backup & sharing</h2>
         <p className="t-footnote t-secondary mt-1">
           Replay data never leaves this device. Export a JSON backup before reinstalling, or import a

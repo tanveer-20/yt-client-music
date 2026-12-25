@@ -85,7 +85,7 @@ export default function SpotifyPage() {
 
       {error && <ErrorState message={error} onRetry={() => void refresh()} />}
 
-      <section className="rounded-xl border border-[var(--labelDivider)] p-5">
+      <section className="surface p-5">
         <div className="row gap-2 mb-3">
           <Cloud size={17} className="text-[var(--keyColor)]" />
           <h2 className="t-title-3" style={{ fontWeight: 700 }}>Connection</h2>
@@ -129,7 +129,7 @@ export default function SpotifyPage() {
       </section>
 
       {store.spotifyConnected && (
-        <section className="rounded-xl border border-[var(--labelDivider)] p-5 mt-4">
+        <section className="surface p-5 mt-4">
           <h2 className="t-title-3 mb-3" style={{ fontWeight: 700 }}>Import playlist</h2>
           <div className="flex flex-col gap-3 sm:flex-row">
             <input

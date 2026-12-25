@@ -119,7 +119,7 @@ export default function AccountPage() {
         </div>
       )}
 
-      <section className="rounded-xl border border-[var(--labelDivider)] p-5 mb-5">
+      <section className="surface p-5 mb-5">
         <div className="row gap-2 mb-3">
           <UserRound size={17} className="text-[var(--keyColor)]" />
           <h2 className="t-title-3" style={{ fontWeight: 700 }}>YouTube account</h2>
@@ -166,7 +166,7 @@ export default function AccountPage() {
         </details>
       </section>
 
-      <section className="rounded-xl border border-[var(--labelDivider)] p-5 mb-5">
+      <section className="surface p-5 mb-5">
         <h2 className="t-title-3" style={{ fontWeight: 700 }}>Local library</h2>
         <div className="grid grid-cols-3 gap-3 mt-4">
           {[
@@ -174,7 +174,7 @@ export default function AccountPage() {
             ['Recently played', recent.length],
             ['Local playlists', playlists.length],
           ].map(([label, value]) => (
-            <div key={label as string} className="rounded-xl border border-[var(--labelDivider)] p-4">
+            <div key={label as string} className="surface p-4">
               <div className="t-title-1 tabular">{value}</div>
               <div className="t-callout t-secondary mt-1">{label}</div>
             </div>
@@ -182,7 +182,7 @@ export default function AccountPage() {
         </div>
       </section>
 
-      <section className="rounded-xl border border-[var(--labelDivider)] p-5">
+      <section className="surface p-5">
         <h2 className="t-title-3" style={{ fontWeight: 700 }}>Local playlists</h2>
         <form className="flex gap-2 mt-4" onSubmit={(event) => { event.preventDefault(); addPlaylist(); }}>
           <input

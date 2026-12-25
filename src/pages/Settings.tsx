@@ -24,7 +24,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-[var(--labelDivider)] p-5">
+    <section className="surface p-5">
       <div className="row gap-2 mb-3">
         <span className="text-[var(--keyColor)]">{icon}</span>
         <h2 className="t-title-3" style={{ fontWeight: 700 }}>
@@ -347,7 +347,7 @@ export default function SettingsPage() {
           </div>
         </Section>
 
-        <section className="rounded-xl border border-[var(--labelDivider)] p-5">
+        <section className="surface p-5">
           <h2 className="t-title-3" style={{ fontWeight: 700 }}>
             About Rem
           </h2>

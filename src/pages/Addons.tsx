@@ -112,7 +112,7 @@ export default function AddonsPage() {
 
       {error && <ErrorState message={error} onRetry={() => void load(true)} />}
 
-      <section className="rounded-xl border border-[var(--labelDivider)] p-5 mb-5">
+      <section className="surface p-5 mb-5">
         <div className="row gap-2 mb-3">
           <Package size={17} className="text-[var(--keyColor)]" />
           <h2 className="t-title-3" style={{ fontWeight: 700 }}>Add an add-on</h2>
@@ -157,7 +157,7 @@ export default function AddonsPage() {
             {addons.map((addon, index) => (
               <article
                 key={addon.id}
-                className="rounded-xl border border-[var(--labelDivider)] p-4"
+                className="surface p-4"
                 aria-disabled={!addon.enabled}
               >
                 <div className="flex items-start justify-between gap-3">

@@ -89,7 +89,7 @@ export default function DiscordPage() {
 
       {error && <ErrorState message={error} onRetry={() => void refresh()} />}
 
-      <section className="rounded-xl border border-[var(--labelDivider)] p-5">
+      <section className="surface p-5">
         <div className="row gap-2 mb-3">
           <MessageCircle size={17} className="text-[var(--keyColor)]" />
           <h2 className="t-title-3" style={{ fontWeight: 700 }}>Gateway</h2>
@@ -136,7 +136,7 @@ export default function DiscordPage() {
       </section>
 
       {status?.connected && (
-        <section className="rounded-xl border border-[var(--labelDivider)] p-5 mt-4">
+        <section className="surface p-5 mt-4">
           <h2 className="t-title-3 mb-3" style={{ fontWeight: 700 }}>Now playing</h2>
           <button type="button" className="primary-btn" onClick={() => void shareNowPlaying()} disabled={busy === 'share'}>
             {busy === 'share' ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />} Share current track
@@ -165,7 +165,7 @@ export default function DiscordPage() {
         </section>
       )}
 
-      <section className="rounded-xl border border-[var(--labelDivider)] p-5 mt-4">
+      <section className="surface p-5 mt-4">
         <h2 className="t-title-3 mb-2" style={{ fontWeight: 700 }}>Privacy note</h2>
         <p className="t-callout t-secondary">
           User-token presence is unofficial. Disconnect after use; Discord may invalidate the token or

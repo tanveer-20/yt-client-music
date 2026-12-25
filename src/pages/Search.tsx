@@ -37,7 +37,7 @@ function TopResult({ item }: { item: MediaItem }) {
       <button
         type="button"
         onClick={open}
-        className="flex w-full max-w-[420px] items-center gap-4 rounded-xl border border-[var(--labelDivider)] p-4 text-left transition-colors hover:bg-[var(--tracklistHoverColor)]"
+        className="flex w-full max-w-[420px] items-center gap-4 surface p-4 text-left transition-colors hover:bg-[var(--tracklistHoverColor)]"
       >
         <div
           className="h-[76px] w-[76px] shrink-0 overflow-hidden bg-[var(--genericJoeColor)]"

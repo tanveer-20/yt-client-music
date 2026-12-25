@@ -1,0 +1,986 @@
+{
+ "home": {
+  "shelves": [
+   {
+    "title": "Dancing on your own",
+    "items": [
+     {
+      "id": "VLRDCLAK5uy_kkmYQJUx6MqEE1Uj3Y0UhBxzwOfAWpHm0",
+      "kind": "playlist",
+      "title": "10s Bollywood Dance",
+      "subtitle": "Vishal-Shekhar, Neha Kakkar, Badshah, Pritam",
+      "artwork": "https://yt3.googleusercontent.com/8x13gPtq9KGrTmaHI5tL8ypuYlZWhwOsZDxgc3MWWeqPXpzb8esdXP7Gg73XiG49fYPsxRNSPkjXH-4=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_nGC5IUV3lYF-P_wGb-LzMPFydA-RkPblc",
+      "kind": "playlist",
+      "title": "Tollywood Party",
+      "subtitle": "Nakash Aziz, Anirudh Ravichander, Devi Sri Prasad, Thaman S",
+      "artwork": "https://yt3.googleusercontent.com/pwX6osSm0oXNSFPXSHiE93yBp7gUnXrOfJoPLS7pgQXIpGjNM7xCLIp4GtMEefPLZQxvju_4KJfsXUtX=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_nbTnrBv4CxZys35IAzhO0-fFCiKD58qzo",
+      "kind": "playlist",
+      "title": "Bollywood Fire",
+      "subtitle": "Amitabh Bhattacharya, Sachin-Jigar, Tanishk Bagchi, Shreya Ghoshal",
+      "artwork": "https://yt3.googleusercontent.com/hs2lqltrSlR5cmiELa16xOQJKTK8pxQtl-R7If4K36t_Wzbj6ItD9rzUqtu_A93r1YFudWqJJES9gW8=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_kiDNaS5nAXxdzsqFElFKKKs0GUEFJE26w",
+      "kind": "playlist",
+      "title": "90s Bollywood Dance",
+      "subtitle": "Alka Yagnik, Udit Narayan, Abhijeet Bhattacharya, Kavita Krishnamurthy",
+      "artwork": "https://yt3.googleusercontent.com/1Ao6ijeePyojWqvvmMC_7pIr1sooCD3TXNnOV6-uqcqUeHMWhBf_ZDTc7lAazRu1G82OVaYgrM2MNvY=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_lXm4Xn4GwyFVjP0xgJvoZ6cdeBJZUmgSw",
+      "kind": "playlist",
+      "title": "Mollywood Party",
+      "subtitle": "Sushin Shyam, Vinayak Sasikumar, Jakes Bejoy, Vedan",
+      "artwork": "https://yt3.googleusercontent.com/cSGxfIFzADDlbu801tWflZpoyA4Zc0bg2uaTucEaUFpKXxRNj6qJGhxfZN672TkhNddm14biOB1gOS8=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_nWw3L1vcgAaz_YeU70VZkhHeomK4IBUBo",
+      "kind": "playlist",
+      "title": "00s Bollywood Dance",
+      "subtitle": "Sunidhi Chauhan, Sonu Nigam, Pritam, Vishal-Shekhar",
+      "artwork": "https://yt3.googleusercontent.com/coYUhQ7zOo1WUuq0lt0EO0mJfkw03YERXtl-BMkCET0up1-bzjdY8ICY5gMmKykTSddwwe0YT876Fzc=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_l_Bj8rMsjkhFMMs-eLrA17_zjr9r6g_Eg",
+      "kind": "playlist",
+      "title": "Bollywood Party",
+      "subtitle": "Shashwat Sachdev, Badshah, Tanishk Bagchi, Amitabh Bhattacharya",
+      "artwork": "https://yt3.googleusercontent.com/DavGBlIWgxysQZPC0uyXxMTlUjfNaCLcG_Os5XCTYpTx8XqYti__gYTgHasMxUKxkC2aumUvEBaArg=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_mAL8kVq6SS6BUekEyyKLOvq68v44mq6bE",
+      "kind": "playlist",
+      "title": "Bollywood Recharger",
+      "subtitle": "Badshah, Tanishk Bagchi, Amitabh Bhattacharya, Shashwat Sachdev",
+      "artwork": "https://yt3.googleusercontent.com/9akF2TFsMiN8MdmFjml1vkQHPKzU6NJ3o_3XKUiCNQYIEt810PWNOtjt57UB4rD6r9xxtAe-jHBAR3qu=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_nlOMew8qv8HGXb9HbshuU1OgH3aL_JMKA",
+      "kind": "playlist",
+      "title": "Punjabi Party",
+      "subtitle": "Karan Aujla, Shubh, Diljit, Guru Randhawa",
+      "artwork": "https://yt3.googleusercontent.com/RsE9HY8VfYNjoLKkrFW7mdXp7ESexi8pI93-oEJ1RP7-is-BpNEJoDe3fqkA1gTiH7ZtCZkmdcdVv4k=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_mN9vO_dypsJubNdWlO5JSTtCA0SI3o-88",
+      "kind": "playlist",
+      "title": "Haryanvi Party",
+      "subtitle": "Masoom Sharma, Raj Mawar, Manisha Sharma, Pinna Music",
+      "artwork": "https://yt3.googleusercontent.com/kErRRaKzVl1S6dsdyd-EZQ4hwpat7U6JvraDOjTWT47_27XOOf3nvJK3YhULQBZdnTDBaSR9XU3z_MjY=w544-h544-l90-rj",
+      "round": false
+     }
+    ]
+   },
+   {
+    "title": "India’s biggest hits",
+    "items": [
+     {
+      "id": "VLRDCLAK5uy_krbBs7P2iEb30IODyVbiOXWyhZtAIX9Uk",
+      "kind": "playlist",
+      "title": "Uncut Bollywood",
+      "subtitle": "Arijit Singh, Pritam, Shreya Ghoshal, Irshad Kamil",
+      "artwork": "https://yt3.googleusercontent.com/N-wiK5w1vRVJyRZ3KczvlNrrg8xzuzqNtLg2b2k1JR97BHMsSXuQQ12pLgIPhuj2o7XIkl7bVU5qRA=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_n9Fbdw7e6ap-98_A-8JYBmPv64v-Uaq1g",
+      "kind": "playlist",
+      "title": "Bollywood Hitlist",
+      "subtitle": "Arijit Singh, Shashwat Sachdev, Irshad Kamil, A. R. Rahman",
+      "artwork": "https://yt3.googleusercontent.com/ANej3tQOs5i-0OMSFEM6iGgbTzVG8FMBipbSJmyucVxMK4AenqNIhJo0by6eow6hS9-AvT5IVCIjHT4=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_kjNBBWqyQ_Cy14B0P4xrcKgd39CRjXXKk",
+      "kind": "playlist",
+      "title": "Bollywood Dance Hitlist",
+      "subtitle": "Shashwat Sachdev, Jasmine Sandlas, Amitabh Bhattacharya, Sachin-Jigar",
+      "artwork": "https://yt3.googleusercontent.com/2Z97TVdUEzOM1PkPchuQJilo-DDY0wNkO1NwPLXWuvz2YqAoUH2Cc-JsahwS1URZBZ-DhZJyrS2NbA=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_nTbyVypdXPQd00z15bTWjZr7pG-26yyQ4",
+      "kind": "playlist",
+      "title": "Kollywood Hitlist",
+      "subtitle": "Anirudh Ravichander, Sai Abhyankkar, G. V. Prakash Kumar, Sreeleela",
+      "artwork": "https://yt3.googleusercontent.com/r933MmBpj5Lev5bYrlURtqKTKtirwN4Iv7qxpyCWf-BN0FipydaJmzl2X_hLt2z_d2xseXEqqGe4nio=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_mErBkQfx-R-FQHnM6CsikE72lJlMuFKNs",
+      "kind": "playlist",
+      "title": "Tollywood Romance Hitlist",
+      "subtitle": "Thaman S, G. V. Prakash Kumar, Anirudh Ravichander, Kalyan Chakravarthy",
+      "artwork": "https://yt3.googleusercontent.com/YDx1i0IfsAa8eqvz41xIzPyaB2VEbxDRGrw0de99lCYYfLEg9Xy1Hruyqo59ocrftqP_mmR7fLoO2K9s=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_n2uPds8gTKyn0rifAk574WWV7QR0Wp1Dg",
+      "kind": "playlist",
+      "title": "South Asian Underground",
+      "subtitle": "Raf Saperra, Diljit, Tesher, Shubh",
+      "artwork": "https://yt3.googleusercontent.com/8bVft7u5tc45FlipOyJsjkY2bsU-y2LyxvPDOJXsMlBmTCLfnZP2CPb0jEiOx8YkVkF_exZYtw8VOA=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_mypHeJ-B5f7-OgrxJcXeiHSotjIJ_UDhQ",
+      "kind": "playlist",
+      "title": "Bollywood Romance Hitlist",
+      "subtitle": "Arijit Singh, Amitabh Bhattacharya, Irshad Kamil, Sachin-Jigar",
+      "artwork": "https://yt3.googleusercontent.com/xxmQn4OpfGTmg005hPwLOexGbKl-04ay6xq5ZK2mD8Edp7jgvDZ2Jhhf7S_tVoTo9NU2rNj0N3tazw=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_lyVnWI5JnuwKJiuE-n1x-Un0mj9WlEyZw",
+      "kind": "playlist",
+      "title": "Tollywood Hitlist",
+      "subtitle": "G. V. Prakash Kumar, Anantha Sriram, Thaman S, Bhaskara Bhatla",
+      "artwork": "https://yt3.googleusercontent.com/YyZEKQcktHAAV1OhSRktNRnOdgEKWSjNxjJ_REJDNiyy05-yGhTL4HYKn3wDrgPMAeU5POe4xtE5eA=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_nhLiD_PquxQnzA35YpoaaAUv2ikZuYFgw",
+      "kind": "playlist",
+      "title": "Haryanvi Hitlist",
+      "subtitle": "Masoom Sharma, Dhanda Nyoliwala, Shiva Choudhary, Bintu Pabra",
+      "artwork": "https://yt3.googleusercontent.com/BycAPBo_ofFwqVbs4uOo_dm-VVaJOWa2caF67a8NE7YtSX9kxy2yB21qERFqNGL0QNQ3lPi788l7Mzo=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_nlUHwf0SaQlGN6n_1ZtWhhplysMPwjP2k",
+      "kind": "playlist",
+      "title": "Bhojpuri Hitlist",
+      "subtitle": "Shilpi Raj, Khesari Lal Yadav, Pawan Singh, Srishti Bharti",
+      "artwork": "https://yt3.googleusercontent.com/VfziGthw84I3vq3cNrKUMV_jlyNxHDY_jWLe6GS9SHenk0a6fA4dX-0fvP73YkPbw6Q3iear020nphDX=w544-h544-l90-rj",
+      "round": false
+     }
+    ]
+   }
+  ]
+ },
+ "search": {
+  "query": "daft punk",
+  "top": {
+   "id": "demo1",
+   "kind": "artist",
+   "title": "Arijit Singh",
+   "subtitle": "Artist",
+   "artwork": "https://yt3.googleusercontent.com/ANej3tQOs5i-0OMSFEM6iGgbTzVG8FMBipbSJmyucVxMK4AenqNIhJo0by6eow6hS9-AvT5IVCIjHT4=w544-h544-l90-rj",
+   "round": true
+  },
+  "songs": [
+   {
+    "id": "BPZkZpGMpXA",
+    "title": "Tu Mil Jaaye",
+    "artist": "Arijit Singh, Madhubanti Bagchi, Sachin-Jigar, Kumaar",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/8x13gPtq9KGrTmaHI5tL8ypuYlZWhwOsZDxgc3MWWeqPXpzb8esdXP7Gg73XiG49fYPsxRNSPkjXH-4=w544-h544-l90-rj",
+    "duration": 223,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "a7TQWaDSGbo",
+    "title": "Janiye 2.0",
+    "artist": "Vishal Mishra",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/pwX6osSm0oXNSFPXSHiE93yBp7gUnXrOfJoPLS7pgQXIpGjNM7xCLIp4GtMEefPLZQxvju_4KJfsXUtX=w544-h544-l90-rj",
+    "duration": 152,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "2pIRdpQhvpU",
+    "title": "Daddy Cool - KING Version (Promo)",
+    "artist": "Boney M., Sachin-Jigar",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/hs2lqltrSlR5cmiELa16xOQJKTK8pxQtl-R7If4K36t_Wzbj6ItD9rzUqtu_A93r1YFudWqJJES9gW8=w544-h544-l90-rj",
+    "duration": 105,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "0HPTMnDgH5U",
+    "title": "Ji Ji Re Ji (From \"Eetha\")",
+    "artist": "Shreya Ghoshal, Ajay Gogavale",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/1Ao6ijeePyojWqvvmMC_7pIr1sooCD3TXNnOV6-uqcqUeHMWhBf_ZDTc7lAazRu1G82OVaYgrM2MNvY=w544-h544-l90-rj",
+    "duration": 244,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "z_e1d5_VVfw",
+    "title": "Mangal Rang",
+    "artist": "Unknown Artist",
+    "thumbnail": "https://yt3.googleusercontent.com/cSGxfIFzADDlbu801tWflZpoyA4Zc0bg2uaTucEaUFpKXxRNj6qJGhxfZN672TkhNddm14biOB1gOS8=w544-h544-l90-rj",
+    "duration": 0,
+    "albumId": "demo",
+    "artistId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "YyepU5ztLf4",
+    "title": "Shararat",
+    "artist": "Madhubanti Bagchi, Jasmine Sandlas, Shashwat Sachdev",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/coYUhQ7zOo1WUuq0lt0EO0mJfkw03YERXtl-BMkCET0up1-bzjdY8ICY5gMmKykTSddwwe0YT876Fzc=w544-h544-l90-rj",
+    "duration": 229,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "s2HYl12gmOY",
+    "title": "Parvati",
+    "artist": "Sadhu Tiwari",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/DavGBlIWgxysQZPC0uyXxMTlUjfNaCLcG_Os5XCTYpTx8XqYti__gYTgHasMxUKxkC2aumUvEBaArg=w544-h544-l90-rj",
+    "duration": 286,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "6rvUyBiBtik",
+    "title": "Tera Mera Rishta",
+    "artist": "Saaj Bhatt, Subodhh Sharma, Pritam, Mustafa Zahid",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/9akF2TFsMiN8MdmFjml1vkQHPKzU6NJ3o_3XKUiCNQYIEt810PWNOtjt57UB4rD6r9xxtAe-jHBAR3qu=w544-h544-l90-rj",
+    "duration": 372,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "J_d_Q3pTYcc",
+    "title": "Chunnari Chunnari - Let's go",
+    "artist": "Anu Malik, Akshay & IP, IP Singh, Jonita Gandhi",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/RsE9HY8VfYNjoLKkrFW7mdXp7ESexi8pI93-oEJ1RP7-is-BpNEJoDe3fqkA1gTiH7ZtCZkmdcdVv4k=w544-h544-l90-rj",
+    "duration": 174,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "F2m4HPLvj-4",
+    "title": "Jaiye Sajana",
+    "artist": "Unknown Artist",
+    "thumbnail": "https://yt3.googleusercontent.com/kErRRaKzVl1S6dsdyd-EZQ4hwpat7U6JvraDOjTWT47_27XOOf3nvJK3YhULQBZdnTDBaSR9XU3z_MjY=w544-h544-l90-rj",
+    "duration": 0,
+    "albumId": "demo",
+    "artistId": "demo",
+    "album": "Bollywood Hitlist"
+   }
+  ],
+  "albums": [
+   {
+    "id": "demo0",
+    "kind": "album",
+    "title": "Uncut Bollywood",
+    "subtitle": "Arijit Singh, Pritam, Shreya Ghoshal, Irshad Kamil",
+    "artwork": "https://yt3.googleusercontent.com/N-wiK5w1vRVJyRZ3KczvlNrrg8xzuzqNtLg2b2k1JR97BHMsSXuQQ12pLgIPhuj2o7XIkl7bVU5qRA=w544-h544-l90-rj"
+   },
+   {
+    "id": "demo1",
+    "kind": "album",
+    "title": "Bollywood Hitlist",
+    "subtitle": "Arijit Singh, Shashwat Sachdev, Irshad Kamil, A. R. Rahman",
+    "artwork": "https://yt3.googleusercontent.com/ANej3tQOs5i-0OMSFEM6iGgbTzVG8FMBipbSJmyucVxMK4AenqNIhJo0by6eow6hS9-AvT5IVCIjHT4=w544-h544-l90-rj"
+   },
+   {
+    "id": "demo2",
+    "kind": "album",
+    "title": "Bollywood Dance Hitlist",
+    "subtitle": "Shashwat Sachdev, Jasmine Sandlas, Amitabh Bhattacharya, Sachin-Jigar",
+    "artwork": "https://yt3.googleusercontent.com/2Z97TVdUEzOM1PkPchuQJilo-DDY0wNkO1NwPLXWuvz2YqAoUH2Cc-JsahwS1URZBZ-DhZJyrS2NbA=w544-h544-l90-rj"
+   },
+   {
+    "id": "demo3",
+    "kind": "album",
+    "title": "Kollywood Hitlist",
+    "subtitle": "Anirudh Ravichander, Sai Abhyankkar, G. V. Prakash Kumar, Sreeleela",
+    "artwork": "https://yt3.googleusercontent.com/r933MmBpj5Lev5bYrlURtqKTKtirwN4Iv7qxpyCWf-BN0FipydaJmzl2X_hLt2z_d2xseXEqqGe4nio=w544-h544-l90-rj"
+   },
+   {
+    "id": "demo4",
+    "kind": "album",
+    "title": "Tollywood Romance Hitlist",
+    "subtitle": "Thaman S, G. V. Prakash Kumar, Anirudh Ravichander, Kalyan Chakravarthy",
+    "artwork": "https://yt3.googleusercontent.com/YDx1i0IfsAa8eqvz41xIzPyaB2VEbxDRGrw0de99lCYYfLEg9Xy1Hruyqo59ocrftqP_mmR7fLoO2K9s=w544-h544-l90-rj"
+   }
+  ],
+  "artists": [
+   {
+    "id": "demo2",
+    "kind": "artist",
+    "title": "Bollywood Dance Hitlist",
+    "subtitle": "Shashwat Sachdev, Jasmine Sandlas, Amitabh Bhattacharya, Sachin-Jigar",
+    "artwork": "https://yt3.googleusercontent.com/2Z97TVdUEzOM1PkPchuQJilo-DDY0wNkO1NwPLXWuvz2YqAoUH2Cc-JsahwS1URZBZ-DhZJyrS2NbA=w544-h544-l90-rj",
+    "round": true
+   },
+   {
+    "id": "demo3",
+    "kind": "artist",
+    "title": "Kollywood Hitlist",
+    "subtitle": "Anirudh Ravichander, Sai Abhyankkar, G. V. Prakash Kumar, Sreeleela",
+    "artwork": "https://yt3.googleusercontent.com/r933MmBpj5Lev5bYrlURtqKTKtirwN4Iv7qxpyCWf-BN0FipydaJmzl2X_hLt2z_d2xseXEqqGe4nio=w544-h544-l90-rj",
+    "round": true
+   },
+   {
+    "id": "demo4",
+    "kind": "artist",
+    "title": "Tollywood Romance Hitlist",
+    "subtitle": "Thaman S, G. V. Prakash Kumar, Anirudh Ravichander, Kalyan Chakravarthy",
+    "artwork": "https://yt3.googleusercontent.com/YDx1i0IfsAa8eqvz41xIzPyaB2VEbxDRGrw0de99lCYYfLEg9Xy1Hruyqo59ocrftqP_mmR7fLoO2K9s=w544-h544-l90-rj",
+    "round": true
+   },
+   {
+    "id": "demo5",
+    "kind": "artist",
+    "title": "South Asian Underground",
+    "subtitle": "Raf Saperra, Diljit, Tesher, Shubh",
+    "artwork": "https://yt3.googleusercontent.com/8bVft7u5tc45FlipOyJsjkY2bsU-y2LyxvPDOJXsMlBmTCLfnZP2CPb0jEiOx8YkVkF_exZYtw8VOA=w544-h544-l90-rj",
+    "round": true
+   }
+  ],
+  "playlists": [
+   {
+    "id": "VLRDCLAK5uy_krbBs7P2iEb30IODyVbiOXWyhZtAIX9Uk",
+    "kind": "playlist",
+    "title": "Uncut Bollywood",
+    "subtitle": "Arijit Singh, Pritam, Shreya Ghoshal, Irshad Kamil",
+    "artwork": "https://yt3.googleusercontent.com/N-wiK5w1vRVJyRZ3KczvlNrrg8xzuzqNtLg2b2k1JR97BHMsSXuQQ12pLgIPhuj2o7XIkl7bVU5qRA=w544-h544-l90-rj",
+    "round": false
+   },
+   {
+    "id": "VLRDCLAK5uy_n9Fbdw7e6ap-98_A-8JYBmPv64v-Uaq1g",
+    "kind": "playlist",
+    "title": "Bollywood Hitlist",
+    "subtitle": "Arijit Singh, Shashwat Sachdev, Irshad Kamil, A. R. Rahman",
+    "artwork": "https://yt3.googleusercontent.com/ANej3tQOs5i-0OMSFEM6iGgbTzVG8FMBipbSJmyucVxMK4AenqNIhJo0by6eow6hS9-AvT5IVCIjHT4=w544-h544-l90-rj",
+    "round": false
+   },
+   {
+    "id": "VLRDCLAK5uy_kjNBBWqyQ_Cy14B0P4xrcKgd39CRjXXKk",
+    "kind": "playlist",
+    "title": "Bollywood Dance Hitlist",
+    "subtitle": "Shashwat Sachdev, Jasmine Sandlas, Amitabh Bhattacharya, Sachin-Jigar",
+    "artwork": "https://yt3.googleusercontent.com/2Z97TVdUEzOM1PkPchuQJilo-DDY0wNkO1NwPLXWuvz2YqAoUH2Cc-JsahwS1URZBZ-DhZJyrS2NbA=w544-h544-l90-rj",
+    "round": false
+   },
+   {
+    "id": "VLRDCLAK5uy_nTbyVypdXPQd00z15bTWjZr7pG-26yyQ4",
+    "kind": "playlist",
+    "title": "Kollywood Hitlist",
+    "subtitle": "Anirudh Ravichander, Sai Abhyankkar, G. V. Prakash Kumar, Sreeleela",
+    "artwork": "https://yt3.googleusercontent.com/r933MmBpj5Lev5bYrlURtqKTKtirwN4Iv7qxpyCWf-BN0FipydaJmzl2X_hLt2z_d2xseXEqqGe4nio=w544-h544-l90-rj",
+    "round": false
+   },
+   {
+    "id": "VLRDCLAK5uy_mErBkQfx-R-FQHnM6CsikE72lJlMuFKNs",
+    "kind": "playlist",
+    "title": "Tollywood Romance Hitlist",
+    "subtitle": "Thaman S, G. V. Prakash Kumar, Anirudh Ravichander, Kalyan Chakravarthy",
+    "artwork": "https://yt3.googleusercontent.com/YDx1i0IfsAa8eqvz41xIzPyaB2VEbxDRGrw0de99lCYYfLEg9Xy1Hruyqo59ocrftqP_mmR7fLoO2K9s=w544-h544-l90-rj",
+    "round": false
+   },
+   {
+    "id": "VLRDCLAK5uy_n2uPds8gTKyn0rifAk574WWV7QR0Wp1Dg",
+    "kind": "playlist",
+    "title": "South Asian Underground",
+    "subtitle": "Raf Saperra, Diljit, Tesher, Shubh",
+    "artwork": "https://yt3.googleusercontent.com/8bVft7u5tc45FlipOyJsjkY2bsU-y2LyxvPDOJXsMlBmTCLfnZP2CPb0jEiOx8YkVkF_exZYtw8VOA=w544-h544-l90-rj",
+    "round": false
+   }
+  ],
+  "videos": []
+ },
+ "album": {
+  "id": "demo",
+  "title": "Midnight Romance: Hindi",
+  "artist": "Arijit Singh",
+  "artistId": "demo",
+  "artwork": "https://yt3.googleusercontent.com/hs2lqltrSlR5cmiELa16xOQJKTK8pxQtl-R7If4K36t_Wzbj6ItD9rzUqtu_A93r1YFudWqJJES9gW8=w544-h544-l90-rj",
+  "year": "2024",
+  "trackCount": 12,
+  "tracks": [
+   {
+    "id": "BPZkZpGMpXA",
+    "title": "Tu Mil Jaaye",
+    "artist": "Arijit Singh, Madhubanti Bagchi, Sachin-Jigar, Kumaar",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/8x13gPtq9KGrTmaHI5tL8ypuYlZWhwOsZDxgc3MWWeqPXpzb8esdXP7Gg73XiG49fYPsxRNSPkjXH-4=w544-h544-l90-rj",
+    "duration": 223,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "a7TQWaDSGbo",
+    "title": "Janiye 2.0",
+    "artist": "Vishal Mishra",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/pwX6osSm0oXNSFPXSHiE93yBp7gUnXrOfJoPLS7pgQXIpGjNM7xCLIp4GtMEefPLZQxvju_4KJfsXUtX=w544-h544-l90-rj",
+    "duration": 152,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "2pIRdpQhvpU",
+    "title": "Daddy Cool - KING Version (Promo)",
+    "artist": "Boney M., Sachin-Jigar",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/hs2lqltrSlR5cmiELa16xOQJKTK8pxQtl-R7If4K36t_Wzbj6ItD9rzUqtu_A93r1YFudWqJJES9gW8=w544-h544-l90-rj",
+    "duration": 105,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "0HPTMnDgH5U",
+    "title": "Ji Ji Re Ji (From \"Eetha\")",
+    "artist": "Shreya Ghoshal, Ajay Gogavale",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/1Ao6ijeePyojWqvvmMC_7pIr1sooCD3TXNnOV6-uqcqUeHMWhBf_ZDTc7lAazRu1G82OVaYgrM2MNvY=w544-h544-l90-rj",
+    "duration": 244,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "z_e1d5_VVfw",
+    "title": "Mangal Rang",
+    "artist": "Unknown Artist",
+    "thumbnail": "https://yt3.googleusercontent.com/cSGxfIFzADDlbu801tWflZpoyA4Zc0bg2uaTucEaUFpKXxRNj6qJGhxfZN672TkhNddm14biOB1gOS8=w544-h544-l90-rj",
+    "duration": 0,
+    "albumId": "demo",
+    "artistId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "YyepU5ztLf4",
+    "title": "Shararat",
+    "artist": "Madhubanti Bagchi, Jasmine Sandlas, Shashwat Sachdev",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/coYUhQ7zOo1WUuq0lt0EO0mJfkw03YERXtl-BMkCET0up1-bzjdY8ICY5gMmKykTSddwwe0YT876Fzc=w544-h544-l90-rj",
+    "duration": 229,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "s2HYl12gmOY",
+    "title": "Parvati",
+    "artist": "Sadhu Tiwari",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/DavGBlIWgxysQZPC0uyXxMTlUjfNaCLcG_Os5XCTYpTx8XqYti__gYTgHasMxUKxkC2aumUvEBaArg=w544-h544-l90-rj",
+    "duration": 286,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "6rvUyBiBtik",
+    "title": "Tera Mera Rishta",
+    "artist": "Saaj Bhatt, Subodhh Sharma, Pritam, Mustafa Zahid",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/9akF2TFsMiN8MdmFjml1vkQHPKzU6NJ3o_3XKUiCNQYIEt810PWNOtjt57UB4rD6r9xxtAe-jHBAR3qu=w544-h544-l90-rj",
+    "duration": 372,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "J_d_Q3pTYcc",
+    "title": "Chunnari Chunnari - Let's go",
+    "artist": "Anu Malik, Akshay & IP, IP Singh, Jonita Gandhi",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/RsE9HY8VfYNjoLKkrFW7mdXp7ESexi8pI93-oEJ1RP7-is-BpNEJoDe3fqkA1gTiH7ZtCZkmdcdVv4k=w544-h544-l90-rj",
+    "duration": 174,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "F2m4HPLvj-4",
+    "title": "Jaiye Sajana",
+    "artist": "Unknown Artist",
+    "thumbnail": "https://yt3.googleusercontent.com/kErRRaKzVl1S6dsdyd-EZQ4hwpat7U6JvraDOjTWT47_27XOOf3nvJK3YhULQBZdnTDBaSR9XU3z_MjY=w544-h544-l90-rj",
+    "duration": 0,
+    "albumId": "demo",
+    "artistId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "wODprPLcgvo",
+    "title": "Jhumka Patola",
+    "artist": "Shreya Ghoshal, Himesh Reshammiya, Sonia Kapoor Reshammiya",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/8x13gPtq9KGrTmaHI5tL8ypuYlZWhwOsZDxgc3MWWeqPXpzb8esdXP7Gg73XiG49fYPsxRNSPkjXH-4=w544-h544-l90-rj",
+    "duration": 218,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "nDjloeIB3Pc",
+    "title": "Sitaare",
+    "artist": "Arijit Singh, Amitabh Bhattacharya, White Noise Collectives",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/pwX6osSm0oXNSFPXSHiE93yBp7gUnXrOfJoPLS7pgQXIpGjNM7xCLIp4GtMEefPLZQxvju_4KJfsXUtX=w544-h544-l90-rj",
+    "duration": 196,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   }
+  ]
+ },
+ "artist": {
+  "id": "demo",
+  "name": "Arijit Singh",
+  "artwork": "https://yt3.googleusercontent.com/cSGxfIFzADDlbu801tWflZpoyA4Zc0bg2uaTucEaUFpKXxRNj6qJGhxfZN672TkhNddm14biOB1gOS8=w544-h544-l90-rj",
+  "description": "A playback singer whose songs have led Hindi film soundtracks for more than a decade.",
+  "subscribers": "58M subscribers",
+  "topTracks": [
+   {
+    "id": "BPZkZpGMpXA",
+    "title": "Tu Mil Jaaye",
+    "artist": "Arijit Singh, Madhubanti Bagchi, Sachin-Jigar, Kumaar",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/8x13gPtq9KGrTmaHI5tL8ypuYlZWhwOsZDxgc3MWWeqPXpzb8esdXP7Gg73XiG49fYPsxRNSPkjXH-4=w544-h544-l90-rj",
+    "duration": 223,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "a7TQWaDSGbo",
+    "title": "Janiye 2.0",
+    "artist": "Vishal Mishra",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/pwX6osSm0oXNSFPXSHiE93yBp7gUnXrOfJoPLS7pgQXIpGjNM7xCLIp4GtMEefPLZQxvju_4KJfsXUtX=w544-h544-l90-rj",
+    "duration": 152,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "2pIRdpQhvpU",
+    "title": "Daddy Cool - KING Version (Promo)",
+    "artist": "Boney M., Sachin-Jigar",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/hs2lqltrSlR5cmiELa16xOQJKTK8pxQtl-R7If4K36t_Wzbj6ItD9rzUqtu_A93r1YFudWqJJES9gW8=w544-h544-l90-rj",
+    "duration": 105,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "0HPTMnDgH5U",
+    "title": "Ji Ji Re Ji (From \"Eetha\")",
+    "artist": "Shreya Ghoshal, Ajay Gogavale",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/1Ao6ijeePyojWqvvmMC_7pIr1sooCD3TXNnOV6-uqcqUeHMWhBf_ZDTc7lAazRu1G82OVaYgrM2MNvY=w544-h544-l90-rj",
+    "duration": 244,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "z_e1d5_VVfw",
+    "title": "Mangal Rang",
+    "artist": "Unknown Artist",
+    "thumbnail": "https://yt3.googleusercontent.com/cSGxfIFzADDlbu801tWflZpoyA4Zc0bg2uaTucEaUFpKXxRNj6qJGhxfZN672TkhNddm14biOB1gOS8=w544-h544-l90-rj",
+    "duration": 0,
+    "albumId": "demo",
+    "artistId": "demo",
+    "album": "Bollywood Hitlist"
+   }
+  ],
+  "shelves": [
+   {
+    "title": "Dancing on your own",
+    "items": [
+     {
+      "id": "VLRDCLAK5uy_kkmYQJUx6MqEE1Uj3Y0UhBxzwOfAWpHm0",
+      "kind": "playlist",
+      "title": "10s Bollywood Dance",
+      "subtitle": "Vishal-Shekhar, Neha Kakkar, Badshah, Pritam",
+      "artwork": "https://yt3.googleusercontent.com/8x13gPtq9KGrTmaHI5tL8ypuYlZWhwOsZDxgc3MWWeqPXpzb8esdXP7Gg73XiG49fYPsxRNSPkjXH-4=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_nGC5IUV3lYF-P_wGb-LzMPFydA-RkPblc",
+      "kind": "playlist",
+      "title": "Tollywood Party",
+      "subtitle": "Nakash Aziz, Anirudh Ravichander, Devi Sri Prasad, Thaman S",
+      "artwork": "https://yt3.googleusercontent.com/pwX6osSm0oXNSFPXSHiE93yBp7gUnXrOfJoPLS7pgQXIpGjNM7xCLIp4GtMEefPLZQxvju_4KJfsXUtX=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_nbTnrBv4CxZys35IAzhO0-fFCiKD58qzo",
+      "kind": "playlist",
+      "title": "Bollywood Fire",
+      "subtitle": "Amitabh Bhattacharya, Sachin-Jigar, Tanishk Bagchi, Shreya Ghoshal",
+      "artwork": "https://yt3.googleusercontent.com/hs2lqltrSlR5cmiELa16xOQJKTK8pxQtl-R7If4K36t_Wzbj6ItD9rzUqtu_A93r1YFudWqJJES9gW8=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_kiDNaS5nAXxdzsqFElFKKKs0GUEFJE26w",
+      "kind": "playlist",
+      "title": "90s Bollywood Dance",
+      "subtitle": "Alka Yagnik, Udit Narayan, Abhijeet Bhattacharya, Kavita Krishnamurthy",
+      "artwork": "https://yt3.googleusercontent.com/1Ao6ijeePyojWqvvmMC_7pIr1sooCD3TXNnOV6-uqcqUeHMWhBf_ZDTc7lAazRu1G82OVaYgrM2MNvY=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_lXm4Xn4GwyFVjP0xgJvoZ6cdeBJZUmgSw",
+      "kind": "playlist",
+      "title": "Mollywood Party",
+      "subtitle": "Sushin Shyam, Vinayak Sasikumar, Jakes Bejoy, Vedan",
+      "artwork": "https://yt3.googleusercontent.com/cSGxfIFzADDlbu801tWflZpoyA4Zc0bg2uaTucEaUFpKXxRNj6qJGhxfZN672TkhNddm14biOB1gOS8=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_nWw3L1vcgAaz_YeU70VZkhHeomK4IBUBo",
+      "kind": "playlist",
+      "title": "00s Bollywood Dance",
+      "subtitle": "Sunidhi Chauhan, Sonu Nigam, Pritam, Vishal-Shekhar",
+      "artwork": "https://yt3.googleusercontent.com/coYUhQ7zOo1WUuq0lt0EO0mJfkw03YERXtl-BMkCET0up1-bzjdY8ICY5gMmKykTSddwwe0YT876Fzc=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_l_Bj8rMsjkhFMMs-eLrA17_zjr9r6g_Eg",
+      "kind": "playlist",
+      "title": "Bollywood Party",
+      "subtitle": "Shashwat Sachdev, Badshah, Tanishk Bagchi, Amitabh Bhattacharya",
+      "artwork": "https://yt3.googleusercontent.com/DavGBlIWgxysQZPC0uyXxMTlUjfNaCLcG_Os5XCTYpTx8XqYti__gYTgHasMxUKxkC2aumUvEBaArg=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_mAL8kVq6SS6BUekEyyKLOvq68v44mq6bE",
+      "kind": "playlist",
+      "title": "Bollywood Recharger",
+      "subtitle": "Badshah, Tanishk Bagchi, Amitabh Bhattacharya, Shashwat Sachdev",
+      "artwork": "https://yt3.googleusercontent.com/9akF2TFsMiN8MdmFjml1vkQHPKzU6NJ3o_3XKUiCNQYIEt810PWNOtjt57UB4rD6r9xxtAe-jHBAR3qu=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_nlOMew8qv8HGXb9HbshuU1OgH3aL_JMKA",
+      "kind": "playlist",
+      "title": "Punjabi Party",
+      "subtitle": "Karan Aujla, Shubh, Diljit, Guru Randhawa",
+      "artwork": "https://yt3.googleusercontent.com/RsE9HY8VfYNjoLKkrFW7mdXp7ESexi8pI93-oEJ1RP7-is-BpNEJoDe3fqkA1gTiH7ZtCZkmdcdVv4k=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_mN9vO_dypsJubNdWlO5JSTtCA0SI3o-88",
+      "kind": "playlist",
+      "title": "Haryanvi Party",
+      "subtitle": "Masoom Sharma, Raj Mawar, Manisha Sharma, Pinna Music",
+      "artwork": "https://yt3.googleusercontent.com/kErRRaKzVl1S6dsdyd-EZQ4hwpat7U6JvraDOjTWT47_27XOOf3nvJK3YhULQBZdnTDBaSR9XU3z_MjY=w544-h544-l90-rj",
+      "round": false
+     }
+    ]
+   },
+   {
+    "title": "India’s biggest hits",
+    "items": [
+     {
+      "id": "VLRDCLAK5uy_krbBs7P2iEb30IODyVbiOXWyhZtAIX9Uk",
+      "kind": "playlist",
+      "title": "Uncut Bollywood",
+      "subtitle": "Arijit Singh, Pritam, Shreya Ghoshal, Irshad Kamil",
+      "artwork": "https://yt3.googleusercontent.com/N-wiK5w1vRVJyRZ3KczvlNrrg8xzuzqNtLg2b2k1JR97BHMsSXuQQ12pLgIPhuj2o7XIkl7bVU5qRA=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_n9Fbdw7e6ap-98_A-8JYBmPv64v-Uaq1g",
+      "kind": "playlist",
+      "title": "Bollywood Hitlist",
+      "subtitle": "Arijit Singh, Shashwat Sachdev, Irshad Kamil, A. R. Rahman",
+      "artwork": "https://yt3.googleusercontent.com/ANej3tQOs5i-0OMSFEM6iGgbTzVG8FMBipbSJmyucVxMK4AenqNIhJo0by6eow6hS9-AvT5IVCIjHT4=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_kjNBBWqyQ_Cy14B0P4xrcKgd39CRjXXKk",
+      "kind": "playlist",
+      "title": "Bollywood Dance Hitlist",
+      "subtitle": "Shashwat Sachdev, Jasmine Sandlas, Amitabh Bhattacharya, Sachin-Jigar",
+      "artwork": "https://yt3.googleusercontent.com/2Z97TVdUEzOM1PkPchuQJilo-DDY0wNkO1NwPLXWuvz2YqAoUH2Cc-JsahwS1URZBZ-DhZJyrS2NbA=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_nTbyVypdXPQd00z15bTWjZr7pG-26yyQ4",
+      "kind": "playlist",
+      "title": "Kollywood Hitlist",
+      "subtitle": "Anirudh Ravichander, Sai Abhyankkar, G. V. Prakash Kumar, Sreeleela",
+      "artwork": "https://yt3.googleusercontent.com/r933MmBpj5Lev5bYrlURtqKTKtirwN4Iv7qxpyCWf-BN0FipydaJmzl2X_hLt2z_d2xseXEqqGe4nio=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_mErBkQfx-R-FQHnM6CsikE72lJlMuFKNs",
+      "kind": "playlist",
+      "title": "Tollywood Romance Hitlist",
+      "subtitle": "Thaman S, G. V. Prakash Kumar, Anirudh Ravichander, Kalyan Chakravarthy",
+      "artwork": "https://yt3.googleusercontent.com/YDx1i0IfsAa8eqvz41xIzPyaB2VEbxDRGrw0de99lCYYfLEg9Xy1Hruyqo59ocrftqP_mmR7fLoO2K9s=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_n2uPds8gTKyn0rifAk574WWV7QR0Wp1Dg",
+      "kind": "playlist",
+      "title": "South Asian Underground",
+      "subtitle": "Raf Saperra, Diljit, Tesher, Shubh",
+      "artwork": "https://yt3.googleusercontent.com/8bVft7u5tc45FlipOyJsjkY2bsU-y2LyxvPDOJXsMlBmTCLfnZP2CPb0jEiOx8YkVkF_exZYtw8VOA=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_mypHeJ-B5f7-OgrxJcXeiHSotjIJ_UDhQ",
+      "kind": "playlist",
+      "title": "Bollywood Romance Hitlist",
+      "subtitle": "Arijit Singh, Amitabh Bhattacharya, Irshad Kamil, Sachin-Jigar",
+      "artwork": "https://yt3.googleusercontent.com/xxmQn4OpfGTmg005hPwLOexGbKl-04ay6xq5ZK2mD8Edp7jgvDZ2Jhhf7S_tVoTo9NU2rNj0N3tazw=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_lyVnWI5JnuwKJiuE-n1x-Un0mj9WlEyZw",
+      "kind": "playlist",
+      "title": "Tollywood Hitlist",
+      "subtitle": "G. V. Prakash Kumar, Anantha Sriram, Thaman S, Bhaskara Bhatla",
+      "artwork": "https://yt3.googleusercontent.com/YyZEKQcktHAAV1OhSRktNRnOdgEKWSjNxjJ_REJDNiyy05-yGhTL4HYKn3wDrgPMAeU5POe4xtE5eA=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_nhLiD_PquxQnzA35YpoaaAUv2ikZuYFgw",
+      "kind": "playlist",
+      "title": "Haryanvi Hitlist",
+      "subtitle": "Masoom Sharma, Dhanda Nyoliwala, Shiva Choudhary, Bintu Pabra",
+      "artwork": "https://yt3.googleusercontent.com/BycAPBo_ofFwqVbs4uOo_dm-VVaJOWa2caF67a8NE7YtSX9kxy2yB21qERFqNGL0QNQ3lPi788l7Mzo=w544-h544-l90-rj",
+      "round": false
+     },
+     {
+      "id": "VLRDCLAK5uy_nlUHwf0SaQlGN6n_1ZtWhhplysMPwjP2k",
+      "kind": "playlist",
+      "title": "Bhojpuri Hitlist",
+      "subtitle": "Shilpi Raj, Khesari Lal Yadav, Pawan Singh, Srishti Bharti",
+      "artwork": "https://yt3.googleusercontent.com/VfziGthw84I3vq3cNrKUMV_jlyNxHDY_jWLe6GS9SHenk0a6fA4dX-0fvP73YkPbw6Q3iear020nphDX=w544-h544-l90-rj",
+      "round": false
+     }
+    ]
+   }
+  ]
+ },
+ "playlist": {
+  "id": "demo",
+  "title": "Bollywood Hitlist",
+  "artwork": "https://yt3.googleusercontent.com/ANej3tQOs5i-0OMSFEM6iGgbTzVG8FMBipbSJmyucVxMK4AenqNIhJo0by6eow6hS9-AvT5IVCIjHT4=w544-h544-l90-rj",
+  "description": "Best of the best from the latest. 'Nuff said.",
+  "trackCount": 50,
+  "tracks": [
+   {
+    "id": "BPZkZpGMpXA",
+    "title": "Tu Mil Jaaye",
+    "artist": "Arijit Singh, Madhubanti Bagchi, Sachin-Jigar, Kumaar",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/8x13gPtq9KGrTmaHI5tL8ypuYlZWhwOsZDxgc3MWWeqPXpzb8esdXP7Gg73XiG49fYPsxRNSPkjXH-4=w544-h544-l90-rj",
+    "duration": 223,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "a7TQWaDSGbo",
+    "title": "Janiye 2.0",
+    "artist": "Vishal Mishra",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/pwX6osSm0oXNSFPXSHiE93yBp7gUnXrOfJoPLS7pgQXIpGjNM7xCLIp4GtMEefPLZQxvju_4KJfsXUtX=w544-h544-l90-rj",
+    "duration": 152,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "2pIRdpQhvpU",
+    "title": "Daddy Cool - KING Version (Promo)",
+    "artist": "Boney M., Sachin-Jigar",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/hs2lqltrSlR5cmiELa16xOQJKTK8pxQtl-R7If4K36t_Wzbj6ItD9rzUqtu_A93r1YFudWqJJES9gW8=w544-h544-l90-rj",
+    "duration": 105,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "0HPTMnDgH5U",
+    "title": "Ji Ji Re Ji (From \"Eetha\")",
+    "artist": "Shreya Ghoshal, Ajay Gogavale",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/1Ao6ijeePyojWqvvmMC_7pIr1sooCD3TXNnOV6-uqcqUeHMWhBf_ZDTc7lAazRu1G82OVaYgrM2MNvY=w544-h544-l90-rj",
+    "duration": 244,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "z_e1d5_VVfw",
+    "title": "Mangal Rang",
+    "artist": "Unknown Artist",
+    "thumbnail": "https://yt3.googleusercontent.com/cSGxfIFzADDlbu801tWflZpoyA4Zc0bg2uaTucEaUFpKXxRNj6qJGhxfZN672TkhNddm14biOB1gOS8=w544-h544-l90-rj",
+    "duration": 0,
+    "albumId": "demo",
+    "artistId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "YyepU5ztLf4",
+    "title": "Shararat",
+    "artist": "Madhubanti Bagchi, Jasmine Sandlas, Shashwat Sachdev",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/coYUhQ7zOo1WUuq0lt0EO0mJfkw03YERXtl-BMkCET0up1-bzjdY8ICY5gMmKykTSddwwe0YT876Fzc=w544-h544-l90-rj",
+    "duration": 229,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "s2HYl12gmOY",
+    "title": "Parvati",
+    "artist": "Sadhu Tiwari",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/DavGBlIWgxysQZPC0uyXxMTlUjfNaCLcG_Os5XCTYpTx8XqYti__gYTgHasMxUKxkC2aumUvEBaArg=w544-h544-l90-rj",
+    "duration": 286,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "6rvUyBiBtik",
+    "title": "Tera Mera Rishta",
+    "artist": "Saaj Bhatt, Subodhh Sharma, Pritam, Mustafa Zahid",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/9akF2TFsMiN8MdmFjml1vkQHPKzU6NJ3o_3XKUiCNQYIEt810PWNOtjt57UB4rD6r9xxtAe-jHBAR3qu=w544-h544-l90-rj",
+    "duration": 372,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "J_d_Q3pTYcc",
+    "title": "Chunnari Chunnari - Let's go",
+    "artist": "Anu Malik, Akshay & IP, IP Singh, Jonita Gandhi",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/RsE9HY8VfYNjoLKkrFW7mdXp7ESexi8pI93-oEJ1RP7-is-BpNEJoDe3fqkA1gTiH7ZtCZkmdcdVv4k=w544-h544-l90-rj",
+    "duration": 174,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "F2m4HPLvj-4",
+    "title": "Jaiye Sajana",
+    "artist": "Unknown Artist",
+    "thumbnail": "https://yt3.googleusercontent.com/kErRRaKzVl1S6dsdyd-EZQ4hwpat7U6JvraDOjTWT47_27XOOf3nvJK3YhULQBZdnTDBaSR9XU3z_MjY=w544-h544-l90-rj",
+    "duration": 0,
+    "albumId": "demo",
+    "artistId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "wODprPLcgvo",
+    "title": "Jhumka Patola",
+    "artist": "Shreya Ghoshal, Himesh Reshammiya, Sonia Kapoor Reshammiya",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/8x13gPtq9KGrTmaHI5tL8ypuYlZWhwOsZDxgc3MWWeqPXpzb8esdXP7Gg73XiG49fYPsxRNSPkjXH-4=w544-h544-l90-rj",
+    "duration": 218,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "nDjloeIB3Pc",
+    "title": "Sitaare",
+    "artist": "Arijit Singh, Amitabh Bhattacharya, White Noise Collectives",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/pwX6osSm0oXNSFPXSHiE93yBp7gUnXrOfJoPLS7pgQXIpGjNM7xCLIp4GtMEefPLZQxvju_4KJfsXUtX=w544-h544-l90-rj",
+    "duration": 196,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "IGti1RTS1wc",
+    "title": "Deewaana Deewaana",
+    "artist": "Unknown Artist",
+    "thumbnail": "https://yt3.googleusercontent.com/hs2lqltrSlR5cmiELa16xOQJKTK8pxQtl-R7If4K36t_Wzbj6ItD9rzUqtu_A93r1YFudWqJJES9gW8=w544-h544-l90-rj",
+    "duration": 0,
+    "albumId": "demo",
+    "artistId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "LX2zshAgECQ",
+    "title": "Aankhon Se Tune 2.0 (From \"Bhai Tera Star Hai\")",
+    "artist": "Dev Negi, Palak Muchhal, Kumar Sanu, Alka Yagnik",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/1Ao6ijeePyojWqvvmMC_7pIr1sooCD3TXNnOV6-uqcqUeHMWhBf_ZDTc7lAazRu1G82OVaYgrM2MNvY=w544-h544-l90-rj",
+    "duration": 229,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "3CDOd4GdcUQ",
+    "title": "Ucha Lamba Kad Forever (From \"Welcome To The Jungle\")",
+    "artist": "Unknown Artist",
+    "thumbnail": "https://yt3.googleusercontent.com/cSGxfIFzADDlbu801tWflZpoyA4Zc0bg2uaTucEaUFpKXxRNj6qJGhxfZN672TkhNddm14biOB1gOS8=w544-h544-l90-rj",
+    "duration": 0,
+    "albumId": "demo",
+    "artistId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "VWCBZpvjZfc",
+    "title": "Lutt Le Gaya",
+    "artist": "Simran Choudhary, Shashwat Sachdev",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/coYUhQ7zOo1WUuq0lt0EO0mJfkw03YERXtl-BMkCET0up1-bzjdY8ICY5gMmKykTSddwwe0YT876Fzc=w544-h544-l90-rj",
+    "duration": 125,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "I2-d9wjlNu4",
+    "title": "Mirch Masala",
+    "artist": "Shreya Ghoshal, Madhura Datar, Ajay Gogavale, Amitabh Bhattacharya",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/DavGBlIWgxysQZPC0uyXxMTlUjfNaCLcG_Os5XCTYpTx8XqYti__gYTgHasMxUKxkC2aumUvEBaArg=w544-h544-l90-rj",
+    "duration": 158,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "u9MpnqWC6Xg",
+    "title": "Afsaana Banaaya Aapne",
+    "artist": "Himesh Reshammiya, Asees Kaur",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/9akF2TFsMiN8MdmFjml1vkQHPKzU6NJ3o_3XKUiCNQYIEt810PWNOtjt57UB4rD6r9xxtAe-jHBAR3qu=w544-h544-l90-rj",
+    "duration": 213,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "h1kihH0l8iQ",
+    "title": "Tabaahi",
+    "artist": "Unknown Artist",
+    "thumbnail": "https://yt3.googleusercontent.com/RsE9HY8VfYNjoLKkrFW7mdXp7ESexi8pI93-oEJ1RP7-is-BpNEJoDe3fqkA1gTiH7ZtCZkmdcdVv4k=w544-h544-l90-rj",
+    "duration": 0,
+    "albumId": "demo",
+    "artistId": "demo",
+    "album": "Bollywood Hitlist"
+   },
+   {
+    "id": "0RxUcKE13ZI",
+    "title": "Bandhu 2.0",
+    "artist": "Kavita Seth, Neeraj Shridhar, Irshad Kamil, Pritam",
+    "artistId": "demo",
+    "thumbnail": "https://yt3.googleusercontent.com/kErRRaKzVl1S6dsdyd-EZQ4hwpat7U6JvraDOjTWT47_27XOOf3nvJK3YhULQBZdnTDBaSR9XU3z_MjY=w544-h544-l90-rj",
+    "duration": 186,
+    "albumId": "demo",
+    "album": "Bollywood Hitlist"
+   }
+  ]
+ },
+ "lyrics": {
+  "provider": "Saved reply",
+  "syncedLyrics": "[00:00.00]The first line of the song\n[00:03.00]A second line that runs a little longer than the first\n[00:06.00]A short one\n[00:09.00]And the last line"
+ }
+}

@@ -34,7 +34,7 @@ export function NerdStats() {
   };
 
   return (
-    <section className="rounded-xl border border-[var(--labelDivider)] p-5">
+    <section className="surface p-5">
       <div className="row gap-2 mb-3">
         <Activity size={17} className="text-[var(--keyColor)]" />
         <h2 className="t-title-3" style={{ fontWeight: 700 }}>

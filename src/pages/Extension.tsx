@@ -15,7 +15,7 @@ export default function ExtensionPage() {
         </p>
       </header>
 
-      <section className="rounded-xl border border-[var(--labelDivider)] p-5">
+      <section className="surface p-5">
         <div className="row gap-2 mb-3">
           <Puzzle size={17} className="text-[var(--keyColor)]" />
           <h2 className="t-title-3" style={{ fontWeight: 700 }}>Status</h2>
@@ -40,7 +40,7 @@ export default function ExtensionPage() {
         )}
       </section>
 
-      <section className="rounded-xl border border-[var(--labelDivider)] p-5 mt-4">
+      <section className="surface p-5 mt-4">
         <div className="row gap-2 mb-3">
           <Download size={17} />
           <h2 className="t-title-3" style={{ fontWeight: 700 }}>Install</h2>
@@ -73,7 +73,7 @@ export default function ExtensionPage() {
         </p>
       </section>
 
-      <section className="rounded-xl border border-[var(--labelDivider)] p-5 mt-4">
+      <section className="surface p-5 mt-4">
         <div className="row gap-2 mb-2">
           <ShieldCheck size={17} className="text-[var(--systemGreen)]" />
           <h2 className="t-title-3" style={{ fontWeight: 700 }}>What it enables</h2>
