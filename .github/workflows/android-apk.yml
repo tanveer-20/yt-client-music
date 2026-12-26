@@ -31,8 +31,10 @@ jobs:
 
       # Keep the same debug signing key between runs, so a new APK installs
       # over the previous one instead of asking to uninstall it first.
+      # GitHub drops a cache that no build has used for 7 days.
       - name: Restore debug signing key
-        uses: actions/cache@v4
+        id: key
+        uses: actions/cache/restore@v4
         with:
           path: ~/.android/debug.keystore
           key: rem-android-debug-keystore
@@ -51,7 +53,19 @@ jobs:
           # Android Studio pins a JetBrains daemon JDK; the runner's JDK 21 is fine.
           rm -f gradle/gradle-daemon-jvm.properties
           chmod +x gradlew
+          # The runner sets XDG_CONFIG_HOME, which would send the key to ~/.config/.android.
+          export ANDROID_USER_HOME="$HOME/.android"
+          mkdir -p "$ANDROID_USER_HOME"
           ./gradlew testDebugUnitTest assembleDebug --no-daemon --stacktrace
+          test -s "$ANDROID_USER_HOME/debug.keystore"
+
+      # Before anything is published, so no released APK has a lost key.
+      - name: Save debug signing key
+        if: steps.key.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: rem-android-debug-keystore
 
       - name: Name the APK
         run: |
@@ -78,4 +92,4 @@ jobs:
             --target "$GITHUB_SHA" \
             --prerelease \
             --title "Rem ${VERSION} for Android (${short})" \
-            --notes "Debug build of Rem for Android, from the android-apk branch at ${short}. Download the APK below on your phone and allow installing unknown apps."
+            --notes "Debug build of Rem for Android, from the android-apk branch at ${short}. Download the APK below on your phone and allow installing unknown apps. If your phone refuses to update from 1.14 or older, uninstall Rem once and install this one. That erases the favourites and playlists saved in the app."
