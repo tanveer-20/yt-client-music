@@ -135,6 +135,10 @@
   --glassRim: inset 0 1px 0.5px #ffffffe6, inset 0 -0.5px 0.5px #ffffff73, inset 0 0 0 0.5px #17171a14;
   --glassShadow: 0 8px 28px #17171a26, 0 1px 3px #17171a14;
   --glassSelection: #17171a14;
+  --clearGlassTint: #ffffff59;
+  --clearGlassRim: linear-gradient(135deg, #fffffff2, #ffffff66 26%, #17171a1f 60%, #ffffffcc);
+  --clearGlassSelection: #17171a1a;
+  --clearGlassSelectionRim: #17171a14;
 
   --systemStandardThinMaterial: #f4f4f6b3;
   --systemStandardThickMaterial: #f4f4f6e0;
@@ -230,6 +234,10 @@
   --glassRim: inset 0 1px 0 #ffffff66, inset 0 -1px 0 #ffffff24, inset 0 0 0 1px #ffffff1f, inset 0 0 12px #ffffff0d;
   --glassShadow: 0 10px 32px #00000066, 0 1px 3px #00000040;
   --glassSelection: #ffffff24;
+  --clearGlassTint: #00000059;
+  --clearGlassRim: linear-gradient(135deg, #ffffffe6, #ffffff2e 26%, #ffffff14 60%, #ffffffa6);
+  --clearGlassSelection: #ffffff1f;
+  --clearGlassSelectionRim: #ffffff33;
   --modalScrimColor: #0000008c;
 
   --systemStandardThinMaterial: #1d1914b3;

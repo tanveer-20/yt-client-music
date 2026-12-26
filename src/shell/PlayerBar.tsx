@@ -13,6 +13,7 @@ import {
   SkipBack,
   SkipForward,
 } from 'lucide-react';
+import { Lens } from './Lens';
 import { usePlayerStore } from '@/state/player';
 import { useLibraryStore } from '@/state/library';
 import { useUIStore } from '@/state/ui';
@@ -117,6 +118,7 @@ export function PlayerBar() {
   return (
     <div className="player-dock" data-resting={stageInView || undefined}>
       <div ref={pillRef} className="player-pill glass" role="region" aria-label="Player" data-state={state}>
+        <Lens />
         <button ref={trackRef} type="button" className="player-track" onClick={openFullScreen}>
           <span className="player-track-art">
             <Artwork src={track.thumbnail} videoId={track.id} alt="" size={96} />

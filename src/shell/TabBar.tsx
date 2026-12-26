@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { usePresence } from '@/hooks/usePresence';
 import { Ellipsis, Home, Library, Search } from 'lucide-react';
+import { Lens } from './Lens';
 import { LISTEN_LINKS, YOU_LINKS, isConnectionPath } from './navLinks';
 
 const MORE_LINKS = [...LISTEN_LINKS, ...YOU_LINKS];
@@ -72,6 +73,7 @@ export function TabBar() {
         </div>
       )}
       <nav className="tab-bar glass" aria-label="Primary">
+        <Lens />
         <span
           className="tab-indicator"
           aria-hidden="true"

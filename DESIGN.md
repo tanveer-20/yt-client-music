@@ -152,7 +152,7 @@ A stage is always dark, whatever the theme: `#1c1c20` under the blurred cover, w
 - `prefers-contrast: more` makes glass solid, raises secondary text and strengthens dividers.
 - `prefers-reduced-transparency: reduce` turns `.glass` and the More menu into a plain `--elevatedBG` fill.
 
-**Liquid Glass.** Floating controls use Apple's regular Liquid Glass variant: a thin tint (`--glassMaterialBackground`), a blur that also lifts saturation and adjusts brightness (`--glassMaterialBackdropFilter`), a sheen lit from above (`--glassSheen`) and a specular rim (`--glassRim`) over a soft shadow (`--glassShadow`). A selection inside glass is a lighter glass pill (`--glassSelection`), not a solid fill. There is no refraction filter, so it stays smooth on phones.
+**Liquid Glass.** Floating controls use Apple's clear Liquid Glass variant: almost no blur, a 35% layer for contrast (`--clearGlassTint`), a bright rim (`--clearGlassRim`) and edges that bend what is behind them. `Lens.tsx` builds that bend as an SVG displacement filter sized to each control. The same filter holds highlights back in the dark theme and lifts shadows in the light one, so labels keep at least 4.5:1 over any cover. The current page is a second, thinner piece of glass (`--clearGlassSelection`), not a solid fill. Only Chromium can bend a backdrop, so Safari, Firefox and the More menu keep the frosted glass (`--glassMaterialBackground`, `--glassMaterialBackdropFilter`, `--glassSheen`, `--glassRim`). Asking for more contrast or less transparency also turns the clear glass off.
 
 ## Type
 
@@ -335,7 +335,7 @@ From `src/components/common/States.tsx`:
 
 ### Navigation and player
 
-- **Top menu** (`.top-nav`, desktop): a glass capsule centred at the top. The current page sits on a filled pill (`--systemPrimary` with page-coloured text). The round account button opens the account menu.
+- **Top menu** (`.top-nav`, desktop): a glass capsule centred at the top. The current page sits on a thinner glass pill, or a filled one where the glass is frosted. The round account button opens the account menu.
 - **Tab bar** (`.tab-bar`, phones): a glass capsule of four items with short labels. The current tab sits on a lighter glass pill that slides on a bouncy spring. The fourth opens the More menu, a glass panel that grows from the tab over a dimmed page.
 - **Player** (`.player-pill`): a glass capsule at the bottom. On phones it is the 60px mini player above the tab bar, with a 2px progress line. On Home it hides while the stage is in view.
 - **Full-screen player:** cover on the left and controls on the right on desktop; on phones the cover runs to the edges. Always dark.
@@ -381,7 +381,7 @@ From `src/components/common/States.tsx`:
 | --- | --- |
 | Colours, type, radii, layout sizes, motion, z-index | `src/styles/tokens.css` |
 | Base styles, buttons, lockups, rails, song rows, slider, segments, switch, fields, menus, dialogs, toast, empty states, skeletons | `src/styles/global.css` |
-| Page frame, glass, top menu, tab bar, link menus | `src/styles/shell.css`, `src/shell/TopNav.tsx`, `TabBar.tsx`, `navLinks.ts` |
+| Page frame, glass, top menu, tab bar, link menus | `src/styles/shell.css`, `src/shell/TopNav.tsx`, `TabBar.tsx`, `Lens.tsx`, `navLinks.ts` |
 | Stage | `src/styles/stage.css`, `src/components/music/Stage.tsx`, `NowStage.tsx`, `DetailHeader.tsx` |
 | Player, full-screen player, side panels | `src/styles/player.css`, `src/shell/PlayerBar.tsx`, `FullScreenPlayer.tsx`, `UpNext.tsx`, `LyricsPanel.tsx` |
 | Grouped lists (Settings, Account, nerd stats) | `src/styles/pages/settings.css` |

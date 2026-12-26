@@ -18,6 +18,7 @@
 }
 
 .player-pill {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(150px, 240px) minmax(0, 1fr) auto;
   align-items: center;

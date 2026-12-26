@@ -33,6 +33,49 @@
   box-shadow: var(--glassRim), var(--glassShadow);
 }
 
+.glass-rim {
+  display: none;
+}
+
+/* Apple's clear variant: hardly any blur, a 35% layer for contrast, and edges
+   that bend what is behind them (Lens.tsx). Asking for less transparency or
+   more contrast keeps the plain glass above. */
+@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+  .glass[data-lens] {
+    --lens: var(--lens-light);
+    --systemSecondary: #17171ae6;
+    background: var(--clearGlassTint);
+    -webkit-backdrop-filter: blur(1.2px) var(--lens);
+    backdrop-filter: blur(1.2px) var(--lens);
+    box-shadow: var(--glassShadow);
+  }
+
+  :root[data-theme='dark'] .glass[data-lens] {
+    --lens: var(--lens-dark);
+    --systemSecondary: #f4f4f6eb;
+  }
+
+  .glass[data-lens] .glass-rim {
+    display: block;
+    position: absolute;
+    inset: 0;
+    padding: 1.5px;
+    border-radius: inherit;
+    background: var(--clearGlassRim);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+
+  /* The current page is a second piece of glass, not a solid pill. */
+  .glass[data-lens] :is(.nav-link[aria-current='page'], .nav-you[data-active='true'], .tab-indicator) {
+    background: var(--clearGlassSelection);
+    box-shadow: inset 0 0 0 1px var(--clearGlassSelectionRim);
+    color: var(--systemPrimary);
+  }
+}
+
 @media (prefers-reduced-transparency: reduce) {
   .glass,
   .more-sheet {
@@ -56,29 +99,6 @@
   height: var(--top-nav-height);
   padding: 0 6px;
   border-radius: var(--radius-pill);
-}
-
-.brand {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  margin-right: 4px;
-  border-radius: 50%;
-}
-
-/* The mark is a record: black vinyl, a label in the cover's colour, a hole. */
-.brand-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    #fff 0 1.8px,
-    var(--keyColor) 2.3px 7px,
-    #0b0b0d 7.5px
-  );
-  box-shadow: 0 0 0 1px #ffffff2e;
 }
 
 .nav-link {

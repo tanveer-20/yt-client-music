@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { UserRound } from 'lucide-react';
+import { Lens } from './Lens';
 import { usePresence } from '@/hooks/usePresence';
 import { LISTEN_LINKS, YOU_LINKS, isConnectionPath } from './navLinks';
 
@@ -49,9 +50,7 @@ export function TopNav() {
   return (
     <>
       <nav className="top-nav glass" aria-label="Primary">
-        <Link to="/" className="brand" aria-label="Rem home">
-          <span className="brand-mark" aria-hidden="true" />
-        </Link>
+        <Lens />
         <NavLink to="/" end className="nav-link">
           Home
         </NavLink>
