@@ -24,15 +24,13 @@ interface TrackRowProps {
 }
 
 function TrackRow({ track, index, tracks, label, showArtwork, showAlbum }: TrackRowProps) {
-  const currentTrack = usePlayerStore((s) => s.currentTrack);
-  const playbackState = usePlayerStore((s) => s.state);
+  // Narrow on purpose: a song change redraws the two rows it touches, not the list.
+  const active = usePlayerStore((s) => s.currentTrack?.id === track.id);
+  const playing = usePlayerStore((s) => s.currentTrack?.id === track.id && s.state === 'playing');
   const playQueue = usePlayerStore((s) => s.playQueue);
   const togglePlay = usePlayerStore((s) => s.togglePlay);
   const liked = useLibraryStore((s) => s.liked.some((t) => t.id === track.id));
   const toggleLike = useLibraryStore((s) => s.toggleLike);
-
-  const active = currentTrack?.id === track.id;
-  const playing = active && playbackState === 'playing';
 
   const play = () => {
     if (active) togglePlay();

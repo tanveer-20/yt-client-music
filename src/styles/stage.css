@@ -40,6 +40,11 @@
   height: calc(100% + 180px);
   object-fit: cover;
   filter: blur(60px) saturate(1.6) brightness(0.72);
+}
+
+.stage-light-cover {
+  position: absolute;
+  inset: 0;
   animation: fade-in var(--spring-smooth-duration) var(--spring-smooth);
 }
 

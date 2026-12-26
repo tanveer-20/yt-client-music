@@ -318,6 +318,11 @@
   transition: --keyColor var(--duration-accent) var(--ease-out-soft);
 }
 
+/* The full player has its own white accent, so a fade there is only cost. */
+:root[data-full-player] {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     transition: none;

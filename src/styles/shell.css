@@ -45,8 +45,8 @@
     --lens: var(--lens-light);
     --systemSecondary: #17171ae6;
     background: var(--clearGlassTint);
-    -webkit-backdrop-filter: blur(1.2px) var(--lens);
-    backdrop-filter: blur(1.2px) var(--lens);
+    -webkit-backdrop-filter: blur(var(--lens-blur, 1.2px)) var(--lens);
+    backdrop-filter: blur(var(--lens-blur, 1.2px)) var(--lens);
     box-shadow: var(--glassShadow);
   }
 
@@ -305,6 +305,8 @@
       var(--player-bottom-offset) + env(safe-area-inset-bottom) + var(--tab-bar-height) + 10px
     );
     z-index: calc(var(--z-web-chrome) + 2);
+    /* Rows of text over rows of text need a little more blur to read. */
+    --lens-blur: 4px;
     /* A menu grows out of the More tab it came from. */
     transform-origin: 88% 100%;
     background: var(--glassSheen), var(--glassMaterialBackground);

@@ -58,12 +58,13 @@ export function TabBar() {
       {sheet.mounted && (
         <div
           ref={sheetRef}
-          className="more-sheet link-sheet"
+          className="more-sheet link-sheet glass"
           data-closing={sheet.closing ? 'true' : undefined}
           inert={sheet.closing}
           role="dialog"
           aria-label="More"
         >
+          <Lens />
           {MORE_LINKS.map(({ to, label, icon: Icon }) => (
             <Link key={to} to={to} aria-current={isCurrent(to) ? 'page' : undefined}>
               <Icon size={19} className="nav-icon" />

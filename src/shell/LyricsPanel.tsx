@@ -3,6 +3,7 @@ import { Mic2, X } from 'lucide-react';
 import { usePlayerStore } from '@/state/player';
 import { useUIStore } from '@/state/ui';
 import { useLyrics } from '@/lyrics/useLyrics';
+import { activeLine } from '@/lyrics/activeLine';
 import { EmptyState, LoadingState } from '@/components/common/States';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { usePresence } from '@/hooks/usePresence';
@@ -23,14 +24,7 @@ export function LyricsPanel() {
   const lineRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const activeIndex = useMemo(() => {
-    if (!lyrics?.synced || !lyrics.lines.length) return -1;
-    const ms = progress * 1000;
-    let active = -1;
-    for (let i = 0; i < lyrics.lines.length; i++) {
-      if (lyrics.lines[i].time <= ms) active = i;
-      else break;
-    }
-    return active;
+    return lyrics?.synced ? activeLine(lyrics.lines, progress) : -1;
   }, [lyrics, progress]);
 
   useEffect(() => {

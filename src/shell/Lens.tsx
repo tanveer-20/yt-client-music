@@ -1,8 +1,10 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 
-/** How far in from the edge the glass curves, and how far it bends, as a share of its height. */
+/** How far in from the edge the glass curves, and how far it bends, as a share of its thickness. */
 const BEZEL = 0.42;
 const DEPTH = 0.62;
+/** A tall panel is as thick as the tab bar, not as thick as it is tall. */
+const THICKEST = 64;
 
 /**
  * What the glass does to the tones behind it, so its labels always read:
@@ -19,23 +21,30 @@ const TONES = {
  */
 const canBend = /Chrom(e|ium)\//.test(navigator.userAgent);
 
+const maps = new Map<string, string>();
+
 /**
- * A displacement map for a capsule: near the edge, each point shows what lies
- * further in, more so the closer it is. Red moves sideways, green up and down.
+ * A displacement map for a capsule or a rounded panel: near the edge, each
+ * point shows what lies further in, more so the closer it is. Red moves
+ * sideways, green up and down.
  */
 function lensMap(width: number, height: number): string {
+  const size = `${width}x${height}`;
+  const known = maps.get(size);
+  if (known) return known;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext('2d');
   if (!context) return '';
   const image = context.createImageData(width, height);
-  const radius = height / 2;
-  const bezel = height * BEZEL;
+  const thickness = Math.min(height, THICKEST);
+  const radius = thickness / 2;
+  const bezel = thickness * BEZEL;
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const dx = x + 0.5 - Math.min(Math.max(x + 0.5, radius), width - radius);
-      const dy = y + 0.5 - radius;
+      const dy = y + 0.5 - Math.min(Math.max(y + 0.5, radius), height - radius);
       const fromCentre = Math.hypot(dx, dy) || 1;
       const inBezel = Math.min(1, Math.max(0, 1 - (radius - fromCentre) / bezel));
       const bend = 1 - Math.sqrt(1 - inBezel * inBezel);
@@ -47,11 +56,13 @@ function lensMap(width: number, height: number): string {
     }
   }
   context.putImageData(image, 0, 0);
-  return canvas.toDataURL();
+  const map = canvas.toDataURL();
+  maps.set(size, map);
+  return map;
 }
 
 /**
- * Put inside a `.glass` capsule to make it clear glass that bends what is
+ * Put inside a `.glass` control to make it clear glass that bends what is
  * behind its edges. Without it, or where the browser can't, `.glass` stays
  * frosted.
  */
@@ -104,7 +115,7 @@ export function Lens() {
               <feDisplacementMap
                 in="SourceGraphic"
                 in2="map"
-                scale={lens.height * DEPTH * 2}
+                scale={Math.min(lens.height, THICKEST) * DEPTH * 2}
                 xChannelSelector="R"
                 yChannelSelector="G"
               />

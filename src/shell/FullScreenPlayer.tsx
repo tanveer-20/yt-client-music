@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { usePresence } from '@/hooks/usePresence';
 import { ChevronDown, Heart, ListMusic, Loader2, Mic2, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -8,12 +9,16 @@ import { useUIStore } from '@/state/ui';
 import { useScrubber } from '@/hooks/useScrubber';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useSwipe } from '@/hooks/useSwipe';
-import { artwork as artworkUrl, videoThumbnail } from '@/lib/artwork';
+import { videoThumbnail } from '@/lib/artwork';
 import { formatTime } from '@/lib/format';
 import { SPRINGS, springTo, stopSpring, VelocityTracker } from '@/lib/spring';
 import { StageLight, titleLength } from '@/components/music/Stage';
-import { Artwork } from '@/components/common/Artwork';
+import { FullPlayerCovers } from './FullPlayerCovers';
+import { LiveLyrics } from './LiveLyrics';
 import { VolumeControl } from './VolumeControl';
+
+/** Quick and without a bounce: the song changes when it settles. */
+const SWIPE_SPRING = { duration: 0.24, bounce: 0 };
 
 export function FullScreenPlayer() {
   const open = useUIStore((s) => s.fullScreenOpen);
@@ -40,23 +45,12 @@ export function FullScreenPlayer() {
   const liked = useLibraryStore((s) => (track ? s.liked.some((t) => t.id === track.id) : false));
   const toggleLike = useLibraryStore((s) => s.toggleLike);
 
-  // Load and decode the covers either side of this song while the player is
-  // open, so a swipe lands on a ready picture instead of a blank one.
+  // The songs a swipe leads to. Going back restarts a song that is under way.
   const queue = usePlayerStore((s) => s.queue);
   const queueIndex = usePlayerStore((s) => s.queueIndex);
-  useEffect(() => {
-    if (!open) return;
-    for (const neighbour of [queue[queueIndex + 1], queue[queueIndex - 1]]) {
-      if (!neighbour) continue;
-      const source = neighbour.thumbnail || videoThumbnail(neighbour.id);
-      if (!source) continue;
-      const img = new Image();
-      img.referrerPolicy = 'no-referrer';
-      img.decoding = 'async';
-      img.src = artworkUrl(source, 1024);
-      void img.decode().catch(() => {});
-    }
-  }, [open, queue, queueIndex]);
+  const after = queue[queueIndex + 1] ?? (repeat === 'all' ? queue[0] : undefined);
+  const before = queue[queueIndex - 1];
+  const canGoBack = progress <= 4;
 
   const max = Math.max(duration || 0, 1);
   const scrubber = useScrubber(progress, seek);
@@ -144,45 +138,61 @@ export function FullScreenPlayer() {
     }
   );
 
-  // Swipe the cover sideways for the next or previous song. It follows the
-  // finger, flies out in the swipe's direction and the next cover springs in.
+  // Swipe the cover sideways for the next or previous song. The neighbour
+  // follows the finger in, and the song changes only once it has landed: the
+  // change redraws much of the app, and would freeze the swipe half way.
   const artSpeed = useRef(new VelocityTracker());
+  const artBase = useRef(0);
+  const landing = useRef<(() => void) | null>(null);
   const nudgeArt = (dx: number) => {
     if (!art) return;
     if (artX.current === 0) {
+      // A finger that comes back before the last cover landed takes over from
+      // wherever that cover is.
+      const at = parseFloat(getComputedStyle(art).translate) || 0;
+      const width = art.offsetWidth;
+      const landed = landing.current !== null;
+      landing.current?.();
       stopSpring(art);
+      artBase.current = landed ? at + (at < 0 ? width : -width) : at;
       artSpeed.current.reset();
     }
+    const { progress: now } = usePlayerStore.getState();
+    const open = dx < 0 ? after : before && now <= 4;
     artX.current = dx;
-    artSpeed.current.add(dx, 0);
+    const x = artBase.current + (open ? dx : dx * 0.25);
+    artSpeed.current.add(x, 0);
     art.style.transition = 'none';
-    art.style.translate = dx === 0 ? '' : `${dx}px 0`;
+    art.style.translate = `${x}px 0`;
   };
+  const artPosition = () => (art ? parseFloat(art.style.translate) || 0 : 0);
   const settleArt = () => {
-    const from = artX.current;
-    const speed = artSpeed.current.velocity().x;
+    const dragged = artX.current !== 0;
     artX.current = 0;
-    if (!art || from === 0) return;
-    void springTo(art, 'translate', (x) => `${x}px 0`, from, 0, speed, SPRINGS.snappy);
+    if (!art || !dragged) return;
+    void springTo(art, 'translate', (x) => `${x}px 0`, artPosition(), 0, artSpeed.current.velocity().x, SPRINGS.snappy);
   };
   const flingArt = (direction: -1 | 1, change: () => void) => {
-    const from = artX.current;
-    const speed = artSpeed.current.velocity().x;
-    artX.current = 0;
-    if (!art) {
+    if (!art || !(direction < 0 ? after : before)) {
+      settleArt();
       change();
       return;
     }
-    const width = art.offsetWidth + 48;
-    // Out along the swipe with the finger's speed, then the next cover
-    // comes in from the other side on a snappy spring.
-    const outSpeed = direction * Math.max(Math.abs(speed), 1200);
-    void springTo(art, 'translate', (x) => `${x}px 0`, from, direction * width, outSpeed, SPRINGS.quick);
-    // The cover is off screen well before the spring settles, so switch then.
-    window.setTimeout(() => {
-      change();
-      void springTo(art, 'translate', (x) => `${x}px 0`, -direction * width * 0.6, 0, outSpeed * 0.5, SPRINGS.snappy);
-    }, 130);
+    artX.current = 0;
+    const { queueIndex: from, currentTrack: song } = usePlayerStore.getState();
+    const land = () => {
+      if (landing.current !== land) return;
+      landing.current = null;
+      // The new song's cover takes the middle in the same frame as the strip
+      // goes back to it, so nothing moves on screen.
+      const now = usePlayerStore.getState();
+      if (now.queueIndex === from && now.currentTrack === song) flushSync(change);
+      stopSpring(art);
+      art.style.translate = '';
+    };
+    landing.current = land;
+    const speed = direction * Math.max(Math.abs(artSpeed.current.velocity().x), 1200);
+    void springTo(art, 'translate', (x) => `${x}px 0`, artPosition(), direction * art.offsetWidth, speed, SWIPE_SPRING).then(land);
   };
   const setRoot = useCallback(
     (node: HTMLDivElement | null) => {
@@ -237,9 +247,8 @@ export function FullScreenPlayer() {
       </div>
 
       <div className="fullscreen-body">
-        <div className="fs-art" ref={artRef}>
-          <Artwork src={track.thumbnail} videoId={track.id} alt={track.album || track.title} size={1024} eager />
-        </div>
+        <FullPlayerCovers current={track} before={before} after={after} canGoBack={canGoBack} stripRef={artRef} />
+        <LiveLyrics key={track.id} track={track} onOpen={() => togglePanel('lyrics')} />
 
         <div className="fs-side">
           <div className="fs-head">

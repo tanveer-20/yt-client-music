@@ -268,6 +268,9 @@
   overflow: hidden;
   background: #1c1c20;
   color: #fff;
+  /* Dark in both themes, so its buttons take the light text colours. */
+  --systemPrimary: var(--systemPrimary-onDark);
+  --systemSecondary: var(--systemSecondary-onDark);
   --keyColor: #ffffff;
   --keyColor-rollover: #ffffffe0;
   --onKeyColor: #17171a;
@@ -649,12 +652,6 @@
   touch-action: pan-y pinch-zoom;
 }
 
-.fs-art {
-  transition:
-    transform var(--spring-smooth-duration) var(--spring-smooth),
-    translate var(--spring-smooth-duration) var(--spring-smooth);
-}
-
 /* On phones the player is a sheet: it rises from the mini player at the
    bottom on a smooth spring and drops back down when dismissed. */
 @media (max-width: 767px) {
@@ -687,9 +684,82 @@
   }
 }
 
-/* The cover is dragged and sprung on its own layer. */
+/* The covers are dragged and sprung on their own layer, inside a still frame. */
+.fs-strip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  will-change: translate;
+}
+
+.fs-slide {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── Lyrics between the cover and the title, on phones ─── */
+
+.live-lyrics {
+  display: none;
+}
+
 @media (max-width: 767px) {
-  .fs-art {
-    will-change: translate;
+  .live-lyrics {
+    container-type: size;
+    display: block;
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    margin-bottom: 14px;
+    padding: 0;
+    border: none;
+    overflow: hidden;
+    background: transparent;
+    color: #fff;
+    text-align: left;
+    -webkit-mask-image: linear-gradient(transparent, #000 26%, #000 74%, transparent);
+    mask-image: linear-gradient(transparent, #000 26%, #000 74%, transparent);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .live-lines {
+    position: absolute;
+    inset: 0 24px auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    transition: transform var(--spring-smooth-duration) var(--spring-smooth);
+    animation: fade-in 0.3s var(--spring-quick);
+  }
+
+  .live-line {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-wrap: balance;
+    opacity: 0.42;
+    transition: opacity 0.3s var(--spring-quick);
+  }
+
+  .live-line[data-active] {
+    opacity: 1;
+  }
+
+  /* A short screen has no room for a line and its neighbours. */
+  @container (max-height: 84px) {
+    .live-lines {
+      display: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-lines,
+  .live-line {
+    transition: none;
+    animation: none;
   }
 }

@@ -13,7 +13,12 @@ export function titleLength(title: string): 'long' | 'longest' | undefined {
 export function StageLight({ src }: { src?: string }) {
   return (
     <div className="stage-light" aria-hidden="true">
-      {src && <img key={src} src={sizedArtwork(src, 64)} alt="" referrerPolicy="no-referrer" />}
+      {/* The fade sits outside the blur, so the blur is worked out once, not every frame. */}
+      {src && (
+        <span key={src} className="stage-light-cover">
+          <img src={sizedArtwork(src, 64)} alt="" referrerPolicy="no-referrer" />
+        </span>
+      )}
     </div>
   );
 }
