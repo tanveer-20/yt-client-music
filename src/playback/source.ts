@@ -19,7 +19,7 @@ import { Capacitor } from '@capacitor/core';
 import type { Track } from '@/types';
 import { directUrl } from '@/config';
 import { isExtensionMarked } from '@/bridge';
-import { probeStream, resolveDirectStream } from './youtube/resolver';
+import { describeFailures, newProgress, probeStream, resolveDirectStream } from './youtube/resolver';
 import { withTimeout } from '@/lib/withTimeout';
 
 export type DirectMode = 'extension' | 'server';
@@ -163,7 +163,7 @@ async function resolveServerStream(videoId: string): Promise<CachedStream> {
   serverFailures = 0;
   serverRetryAt = 0;
   // A URL made for the server's address may be refused to this phone.
-  if (Capacitor.isNativePlatform()) await probeStream(data.url, 'server');
+  if (Capacitor.isNativePlatform()) await probeStream(data.url);
   return {
     url: data.url,
     expiresAt:
@@ -171,7 +171,7 @@ async function resolveServerStream(videoId: string): Promise<CachedStream> {
   };
 }
 
-/** In-page resolution loads YouTube's player script first; never hang on it. */
+/** In-page resolution takes several requests; never hang on them. */
 const IN_PAGE_TIMEOUT_MS = 20_000;
 
 function messageOf(error: unknown): string {
@@ -194,7 +194,10 @@ async function directStream(
   if (existing) return existing;
 
   // A stream found after the timeout is still cached, for the next play.
-  const found = (source === 'server' ? resolveServerStream(videoId) : resolveDirectStream(videoId)).then(
+  const progress = newProgress();
+  const found = (
+    source === 'server' ? resolveServerStream(videoId) : resolveDirectStream(videoId, progress)
+  ).then(
     (stream) => {
       const entry: CachedStream = { url: stream.url, expiresAt: stream.expiresAt };
       cache.set(videoId, entry);
@@ -203,7 +206,9 @@ async function directStream(
   );
   const request = (source === 'server'
     ? found
-    : withTimeout(found, IN_PAGE_TIMEOUT_MS, 'In-app resolution timed out')
+    : withTimeout(found, IN_PAGE_TIMEOUT_MS, () =>
+        [`timed out while ${progress.step}`, describeFailures(progress.failures)].filter(Boolean).join('; ')
+      )
   ).finally(() => {
     pending.delete(key);
   });

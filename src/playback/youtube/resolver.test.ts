@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }));
 
-const session = vi.hoisted(() => ({ refused: new Set<string>(), capped: new Set<string>(), unavailable: false, replace: vi.fn() }));
+const session = vi.hoisted(() => ({ refused: new Set<string>(), capped: new Set<string>(), unavailable: false, botCheck: false, scrambled: false, script: vi.fn(), replace: vi.fn() }));
 const player = (generation: string) => ({
-  session: { player: {} },
+  session: {} as { player?: object },
   getBasicInfo: async (_id: string, { client }: { client: string }) => {
     if (session.unavailable) return { playability_status: { status: 'UNPLAYABLE', reason: 'This video is not available' } };
+    if (session.botCheck) return { playability_status: { status: 'LOGIN_REQUIRED', reason: 'Sign in to confirm you’re not a bot' } };
     if (session.refused.has(`${generation}:${client}`)) throw new Error('LOGIN_REQUIRED');
     return {
       streaming_data: {
@@ -16,7 +17,9 @@ const player = (generation: string) => ({
             has_audio: true,
             has_video: false,
             mime_type: 'audio/webm',
-            decipher: async () => `https://rr1---sn-x.googlevideo.com/videoplayback?c=${client}&s=${generation}`,
+            url: `https://rr1---sn-x.googlevideo.com/videoplayback?c=${client}${session.scrambled ? '&n=abc' : ''}`,
+            decipher: async (script?: object) =>
+              `https://rr1---sn-x.googlevideo.com/videoplayback?c=${client}&s=${generation}${script === session.script ? '&n=solved' : ''}`,
           },
         ],
       },
@@ -26,6 +29,7 @@ const player = (generation: string) => ({
 vi.mock('./session', () => ({
   getInnertube: async () => player('old'),
   replaceInnertube: session.replace,
+  loadPlayerScript: async (yt: { session: { player?: object } }) => { yt.session.player = session.script; },
 }));
 
 import { resolveDirectStream } from './resolver';
@@ -41,7 +45,7 @@ const googlevideo = vi.fn(async (url: string, init: RequestInit) => {
 beforeEach(() => {
   session.refused.clear();
   session.capped.clear();
-  session.unavailable = false;
+  session.unavailable = session.botCheck = session.scrambled = false;
   session.replace.mockReset().mockImplementation(async () => player('fresh'));
   googlevideo.mockClear();
   vi.stubGlobal('fetch', googlevideo);
@@ -84,5 +88,29 @@ describe('resolveDirectStream in the Android app', () => {
     session.refused.add('old:VISIONOS');
     session.replace.mockReturnValue(null);
     await expect(resolveDirectStream('song')).rejects.toThrow(/IOS.*ANDROID_VR.*TV_SIMPLY/);
+  });
+
+  it('keeps a good session when the network, not YouTube, failed the check', async () => {
+    googlevideo.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    expect((await resolveDirectStream('song')).url).toContain('c=VISIONOS&s=old');
+    expect(session.replace).not.toHaveBeenCalled();
+  });
+
+  it('says whether googlevideo refuses the whole song or this device', async () => {
+    session.capped.add('old').add('fresh');
+    await expect(resolveDirectStream('song')).rejects.toThrow('VISIONOS: refused the whole song (HTTP 403) x4');
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 403 }));
+    await expect(resolveDirectStream('song')).rejects.toThrow('VISIONOS: refused this device (HTTP 403) x4');
+  });
+
+  it("reports YouTube's own words for a bot check", async () => {
+    session.botCheck = true;
+    await expect(resolveDirectStream('song')).rejects.toThrow('LOGIN_REQUIRED: Sign in to confirm');
+  });
+
+  it('loads the player script only for a URL that needs it', async () => {
+    expect((await resolveDirectStream('song')).url).not.toContain('n=solved');
+    session.scrambled = true;
+    expect((await resolveDirectStream('song')).url).toContain('c=VISIONOS&s=old&n=solved');
   });
 });

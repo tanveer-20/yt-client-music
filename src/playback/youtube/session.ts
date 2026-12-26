@@ -13,6 +13,7 @@
  */
 
 import type { Innertube, Types } from 'youtubei.js/web';
+import { Capacitor, CapacitorCookies } from '@capacitor/core';
 import { withTimeout } from '@/lib/withTimeout';
 
 const YOUTUBE_HOSTS = new Set(['music.youtube.com', 'www.youtube.com', 'youtube.com']);
@@ -91,7 +92,7 @@ export async function replaceInnertube(refused: Innertube): Promise<Innertube | 
   replacedAt = replacedAt.filter((at) => now - at < REPLACEMENT_WINDOW_MS);
   if (replacedAt.length >= MAX_REPLACEMENTS) return null;
   replacedAt.push(now);
-  const pending = withTimeout(create(true), REPLACE_TIMEOUT_MS, 'A new YouTube session timed out')
+  const pending = withTimeout(createUnlike(refused), REPLACE_TIMEOUT_MS, 'A new YouTube session timed out')
     .then((fresh) => {
       instance = Promise.resolve(fresh);
       return fresh;
@@ -101,6 +102,46 @@ export async function replaceInnertube(refused: Innertube): Promise<Innertube | 
     });
   replacement = pending;
   return pending;
+}
+
+/** The part of a session's data that names its visitor; a timestamp follows it. */
+function visitorOf(yt: Innertube): string | undefined {
+  return yt.session.context?.client.visitorData?.slice(0, 17);
+}
+
+/**
+ * In the app every native request shares the WebView's cookie jar, whatever
+ * `credentials` says, and YouTube gives a known cookie its old visitor back.
+ * Rem itself uses no cookies, so the jar can be emptied.
+ */
+async function forgetVisitor(): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  try {
+    await CapacitorCookies.clearAllCookies();
+  } catch (error) {
+    console.warn('[playback] Could not clear YouTube cookies:', error);
+  }
+}
+
+/** A session for another visitor than [refused]. */
+async function createUnlike(refused: Innertube): Promise<Innertube> {
+  // An answer still on its way can put the old cookie back, so check once more.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await forgetVisitor();
+    const fresh = await create(true);
+    const visitor = visitorOf(fresh);
+    if (!visitor || visitor !== visitorOf(refused)) return fresh;
+  }
+  throw new Error('YouTube gave the refused session back');
+}
+
+/**
+ * Add YouTube's player script to a session made without it, for a URL that
+ * has to be deciphered.
+ */
+export async function loadPlayerScript(yt: Innertube): Promise<void> {
+  const { Player, UniversalCache } = await import('youtubei.js/web');
+  yt.session.player = await Player.create(new UniversalCache(true), simpleRequestFetch);
 }
 
 async function create(forgetSaved = false): Promise<Innertube> {
@@ -122,10 +163,14 @@ async function create(forgetSaved = false): Promise<Innertube> {
   // Otherwise the refused visitor id comes straight back, now or after a restart.
   if (forgetSaved) await cache.remove(SESSION_CACHE_KEY);
 
+  // The client the app plays through returns plain URLs. Its player script is
+  // megabytes to download and parse, which took a slow phone past the timeout.
+  const full = !Capacitor.isNativePlatform();
   return Innertube.create({
     cache,
     fetch: simpleRequestFetch,
-    retrieve_player: true,
+    retrieve_player: full,
+    retrieve_innertube_config: full,
     lang: 'en',
     location: 'US',
   });

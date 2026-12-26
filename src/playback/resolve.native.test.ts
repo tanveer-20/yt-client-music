@@ -71,5 +71,22 @@ it('server URL in the app that refuses the whole song', async () => {
   server = () => new Response(JSON.stringify({ url: 'https://rr1.googlevideo.com/videoplayback?c=IOS&s=server' }), { status: 200 });
   const s = await src();
   const r = await settle(s.resolvePlaybackUrl(t('current')));
-  expect(r).toMatch(/^REJECTED.*server stream refused.*HTTP 403/);
+  expect(r).toMatch(/^REJECTED.*server: refused this device.*HTTP 403/);
+});
+it('a timeout says what the app was waiting for', async () => {
+  yt.hangFrom = 0;
+  vi.useFakeTimers();
+  const s = await src();
+  const p = settle(s.resolvePlaybackUrl(t('song')));
+  await vi.advanceTimersByTimeAsync(25_000);
+  expect(await p).toMatch(/timed out.*starting a YouTube session.*; server: /);
+});
+it('a timeout names the attempts that already failed', async () => {
+  yt.refused.add('0:VISIONOS');
+  yt.hangFrom = 1;
+  vi.useFakeTimers();
+  const s = await src();
+  const p = settle(s.resolvePlaybackUrl(t('song')));
+  await vi.advanceTimersByTimeAsync(25_000);
+  expect(await p).toMatch(/VISIONOS: LOGIN_REQUIRED/);
 });

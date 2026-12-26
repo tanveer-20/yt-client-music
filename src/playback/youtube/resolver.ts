@@ -12,7 +12,7 @@
 
 import type { Innertube, Types } from 'youtubei.js/web';
 import { Capacitor } from '@capacitor/core';
-import { getInnertube, replaceInnertube } from './session';
+import { getInnertube, loadPlayerScript, replaceInnertube } from './session';
 
 export interface DirectStream {
   url: string;
@@ -42,22 +42,39 @@ function expiryOf(url: string): number {
   return Date.now() + FALLBACK_TTL_MS;
 }
 
-/**
- * Ask for [url] exactly as the player will: open-ended from the start. A few
- * bytes are not enough of a test, because googlevideo serves the first 1 MiB
- * of a URL it refuses to serve whole. Only the headers are waited for.
- */
-export async function probeStream(url: string, client: string): Promise<void> {
-  let response: Response;
+/** How far a resolution has got, so that a timeout can say so. */
+export interface ResolveProgress {
+  step: string;
+  failures: string[];
+}
+
+export function newProgress(): ResolveProgress {
+  return { step: 'starting a YouTube session', failures: [] };
+}
+
+/** The failures in order, with repeats counted instead of repeated. */
+export function describeFailures(failures: string[]): string {
+  const counts = new Map<string, number>();
+  for (const failure of failures) counts.set(failure, (counts.get(failure) ?? 0) + 1);
+  return [...counts].map(([failure, count]) => (count > 1 ? `${failure} x${count}` : failure)).join('; ');
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** The check got no answer: a network problem, which says nothing about the session. */
+class StreamUnreachable extends Error {}
+
+/** The status for [range] of [url]. Only the headers are waited for. */
+async function rangeStatus(url: string, range: string): Promise<number> {
   const request = new AbortController();
   const timer = setTimeout(() => request.abort(), 8_000);
+  let response: Response;
   try {
-    response = await fetch(url, {
-      headers: { Range: 'bytes=0-' },
-      signal: request.signal,
-    });
+    response = await fetch(url, { headers: { Range: range }, signal: request.signal });
   } catch (error) {
-    throw new Error(`${client} stream unreachable: ${error instanceof Error ? error.message : String(error)}`);
+    throw new StreamUnreachable(`stream unreachable (${request.signal.aborted ? 'no answer in 8 s' : messageOf(error)})`);
   } finally {
     clearTimeout(timer);
   }
@@ -67,35 +84,52 @@ export async function probeStream(url: string, client: string): Promise<void> {
   } catch {
     /* already consumed */
   }
-  if (response.status !== 200 && response.status !== 206) {
-    let host = 'googlevideo';
-    try {
-      host = new URL(url).hostname;
-    } catch {
-      /* keep the generic name */
-    }
-    throw new Error(`${client} stream refused by ${host} (HTTP ${response.status})`);
-  }
+  return response.status;
 }
 
-export async function resolveDirectStream(videoId: string): Promise<DirectStream> {
+/**
+ * Ask for [url] exactly as the player will: open-ended from the start. A few
+ * bytes are not enough of a test, because googlevideo serves the first 1 MiB
+ * of a URL it refuses to serve whole. They do tell the two refusals apart: a
+ * URL made for another address is refused from its first byte.
+ */
+export async function probeStream(url: string): Promise<void> {
+  const status = await rangeStatus(url, 'bytes=0-');
+  if (status === 200 || status === 206) return;
+  const firstBytes = await rangeStatus(url, 'bytes=0-1').catch(() => null);
+  const what = firstBytes === 200 || firstBytes === 206 ? 'refused the whole song' : firstBytes ? 'refused this device' : 'refused';
+  throw new Error(`${what} (HTTP ${status})`);
+}
+
+export async function resolveDirectStream(
+  videoId: string,
+  progress: ResolveProgress = newProgress()
+): Promise<DirectStream> {
   let yt: Innertube = await getInnertube();
-  let lastError: unknown = null;
-  const failures: string[] = [];
 
   // Only the first client serves whole songs, and only on a session YouTube
   // accepts, so give it fresh sessions before settling for the others.
   const attempts = [CLIENTS[0], CLIENTS[0], CLIENTS[0], ...CLIENTS];
   let sessionRefused = false;
+  let unreachable = false;
   for (const [index, client] of attempts.entries()) {
     try {
       if (index > 0 && client === CLIENTS[0]) {
-        if (!sessionRefused) continue;
-        const fresh = await replaceInnertube(yt);
-        if (!fresh) continue;
-        yt = fresh;
+        if (!sessionRefused && !unreachable) continue;
+        if (sessionRefused) {
+          progress.step = 'replacing a refused YouTube session';
+          const fresh = await replaceInnertube(yt);
+          if (!fresh) {
+            progress.failures.push('no new session (too many in a minute)');
+            sessionRefused = false;
+            continue;
+          }
+          yt = fresh;
+        }
       }
       sessionRefused = true;
+      unreachable = false;
+      progress.step = `asking YouTube for the song (${client})`;
       // getBasicInfo is player-only. getInfo would also fetch /next, which is
       // unnecessary for playback and slower.
       const info = await yt.getBasicInfo(videoId, { client });
@@ -120,9 +154,19 @@ export async function resolveDirectStream(videoId: string): Promise<DirectStream
       }
 
       if (!format) {
-        throw new Error('no audio-only format in the player response');
+        const said = info.playability_status?.reason;
+        throw new Error(
+          status && status !== 'OK' ? `${status}${said ? `: ${said}` : ''}` : 'no audio-only format in the player response'
+        );
       }
 
+      const scrambled = !format.url || new URL(format.url).searchParams.has('n');
+      if (scrambled && !yt.session.player && Capacitor.isNativePlatform()) {
+        // Not worth megabytes for a client that cannot serve a whole song.
+        if (client !== CLIENTS[0]) throw new Error('needs the player script');
+        progress.step = "loading YouTube's player script";
+        await loadPlayerScript(yt);
+      }
       const url = await format.decipher(yt.session.player);
       if (!url) {
         throw new Error(`no deciphered URL (itag ${format.itag})`);
@@ -130,7 +174,10 @@ export async function resolveDirectStream(videoId: string): Promise<DirectStream
 
       // In the app, check that googlevideo actually serves the URL to this
       // device before handing it to the player, and try the next client if not.
-      if (Capacitor.isNativePlatform()) await probeStream(url, client);
+      if (Capacitor.isNativePlatform()) {
+        progress.step = `checking the stream (${client})`;
+        await probeStream(url);
+      }
 
       const mime = format.mime_type || 'audio/webm; codecs="opus"';
       const name = mime.includes('mp4') ? 'm4a' : mime.includes('webm') ? 'webm' : 'audio';
@@ -143,14 +190,14 @@ export async function resolveDirectStream(videoId: string): Promise<DirectStream
         expiresAt: expiryOf(url),
       };
     } catch (error) {
-      lastError = error;
-      failures.push(`${client}: ${error instanceof Error ? error.message : String(error)}`);
+      if (error instanceof StreamUnreachable) {
+        sessionRefused = false;
+        unreachable = true;
+      }
+      progress.failures.push(`${client}: ${messageOf(error)}`);
       console.warn(`[playback] ${client} could not resolve ${videoId}:`, error);
     }
   }
 
-  if (failures.length > 1) throw new Error(failures.join('; '));
-  throw lastError instanceof Error
-    ? lastError
-    : new Error('No YouTube client could resolve this track');
+  throw new Error(describeFailures(progress.failures));
 }

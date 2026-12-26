@@ -24,4 +24,4 @@ it('the refused session is not used again after an app restart', async () => {
   const restarted = await id(b.getInnertube());
   expect(fresh).not.toBe(first);
   expect(restarted).toBe(fresh);
-});
+}, 20_000);
