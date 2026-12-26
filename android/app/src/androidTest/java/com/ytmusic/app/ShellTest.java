@@ -135,6 +135,19 @@ public class ShellTest {
         }
     }
 
+    /** YouTube's cookie brings a refused visitor back, so Rem has to be able to drop it. */
+    @Test
+    public void clearingCookiesForgetsTheVisitor() throws Exception {
+        js("window.__seen=[];(async()=>{const get=async()=>__seen.push(String((await Capacitor.nativePromise('CapacitorHttp','get',"
+                + "{url:'http://127.0.0.1:" + server.getLocalPort() + "/cookie',responseType:'text'})).data));try{"
+                + "await Capacitor.nativePromise('CapacitorCookies','clearAllCookies',{});await get();await get();"
+                + "await Capacitor.nativePromise('CapacitorCookies','clearAllCookies',{});await get()}catch(e){__seen.push('ERR '+e.message)}__seen.done=1})();1");
+        waitFor("!!window.__seen.done", 30);
+        String seen = js("__seen.join('|')");
+        Log.i(TAG, "RESULT cookies " + seen);
+        assertEquals("\"sent:|sent:visitor=old|sent:\"", seen);
+    }
+
     // ── Helpers ──────────────────────────────────────────────
 
     private String js(String script) throws Exception {
@@ -186,8 +199,18 @@ public class ShellTest {
     private static void answer(Socket socket) {
         try (Socket s = socket) {
             BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream()));
-            for (String line; (line = in.readLine()) != null && !line.isEmpty(); ) { /* headers */ }
+            String request = in.readLine();
+            String cookie = "";
+            for (String line; (line = in.readLine()) != null && !line.isEmpty(); ) {
+                if (line.toLowerCase().startsWith("cookie:")) cookie = line.substring(7).trim();
+            }
             OutputStream out = s.getOutputStream();
+            if (request != null && request.contains("/cookie")) {
+                String body = "sent:" + cookie;
+                out.write(("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nSet-Cookie: visitor=old; Path=/; Max-Age=9999\r\nContent-Length: "
+                        + body.length() + "\r\nConnection: close\r\n\r\n" + body).getBytes());
+                return;
+            }
             int size = 4 << 20;
             out.write(("HTTP/1.1 206 Partial Content\r\nContent-Type: audio/webm\r\nContent-Length: " + size
                     + "\r\nContent-Range: bytes 0-" + (size - 1) + "/" + size + "\r\nConnection: close\r\n\r\n").getBytes());
