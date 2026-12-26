@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.Instrumentation;
 import android.app.NotificationManager;
 import android.os.ParcelFileDescriptor;
+import android.util.Base64;
 import android.util.Log;
 import android.webkit.WebView;
 
@@ -19,6 +20,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -69,6 +71,41 @@ public class ShellTest {
         js("Capacitor.nativePromise('RemMedia','update',{title:'T',artist:'A',playing:false,duration:100});1");
         Thread.sleep(2000);
         assertEquals("\"hidden\"", js("document.visibilityState"));
+    }
+
+    /** Android pauses a video on a hidden page, and YouTube's player is one. */
+    @Test
+    public void videoPlaysOnMinimisedWithTheScreenOff() throws Exception {
+        ByteArrayOutputStream clip = new ByteArrayOutputStream();
+        try (InputStream in = device.getContext().getAssets().open("clip.webm")) {
+            byte[] chunk = new byte[16 << 10];
+            for (int n; (n = in.read(chunk)) > 0; ) clip.write(chunk, 0, n);
+        }
+        js("window.__v=document.createElement('video');__v.loop=true;__v.src='data:video/webm;base64,"
+                + Base64.encodeToString(clip.toByteArray(), Base64.NO_WRAP) + "';document.body.append(__v);"
+                + "window.__played=0;let last=0;__v.ontimeupdate=()=>{const d=__v.currentTime-last;if(d>0)__played+=d;last=__v.currentTime};"
+                + "__v.play().catch(e=>window.__error=e.message);"
+                + "Capacitor.nativePromise('RemMedia','update',{title:'T',artist:'A',playing:true,duration:100});1");
+        waitFor("__played>1", 20);
+
+        shell("input keyevent KEYCODE_HOME");
+        Thread.sleep(2000);
+        assertPlaysOn("minimised");
+        shell("input keyevent KEYCODE_SLEEP");
+        Thread.sleep(2000);
+        assertPlaysOn("screen off");
+
+        // Without the fix this is what happened to every song: the pause below comes from Android.
+        js("Capacitor.nativePromise('RemMedia','update',{title:'T',artist:'A',playing:false,duration:100});1");
+        waitFor("__v.paused", 10);
+    }
+
+    private void assertPlaysOn(String when) throws Exception {
+        double before = Double.parseDouble(js("__played"));
+        Thread.sleep(8000);
+        double played = Double.parseDouble(js("__played")) - before;
+        Log.i(TAG, "RESULT " + when + ": " + played + " s played in 8 s");
+        assertTrue(when + ": only " + played + " s played in 8 s", played > 6);
     }
 
     @Test
