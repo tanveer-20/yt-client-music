@@ -14,6 +14,22 @@ interface LyricsResponse {
   plainLyrics?: string;
 }
 
+/**
+ * The hosted Rem server is asleep. Render's free plan stops it after a while
+ * with no requests, and while it starts again Render answers with its own
+ * "Application loading" page instead of data.
+ */
+export class ServerAsleepError extends Error {
+  constructor(message = "Rem's server is asleep.") {
+    super(message);
+    this.name = 'ServerAsleepError';
+  }
+}
+
+export function isServerAsleep(error: unknown): boolean {
+  return error instanceof ServerAsleepError || (error instanceof Error && error.name === 'ServerAsleepError');
+}
+
 async function request<T>(path: string, signal?: AbortSignal, base = getApiBase()): Promise<T> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
@@ -26,7 +42,8 @@ async function request<T>(path: string, signal?: AbortSignal, base = getApiBase(
     });
     const contentType = res.headers.get('content-type') || '';
     if (!contentType.includes('application/json')) {
-      throw new Error('The Rem server did not return JSON. Is it running?');
+      // Render's wake-up page, or any other page that is not the API.
+      throw new ServerAsleepError();
     }
     if (!res.ok) {
       const body = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -37,7 +54,7 @@ async function request<T>(path: string, signal?: AbortSignal, base = getApiBase(
     // Our own timeout fired (not the caller cancelling): the hosted server is
     // most likely waking from sleep. Say so instead of a bare abort message.
     if (controller.signal.aborted && !signal?.aborted) {
-      throw new Error('The Rem server is taking a while to wake up. Try again in a few seconds.');
+      throw new ServerAsleepError('Rem\'s server is taking a while to wake up.');
     }
     if (error instanceof TypeError) {
       throw new Error('Could not reach the Rem server. Check your connection and try again.');
@@ -175,9 +192,32 @@ export async function fetchLyrics(track: Track): Promise<LyricsResponse | null> 
   }
 }
 
-export async function checkHealth(): Promise<boolean> {
+const WAKE_LIMIT_MS = 90_000;
+const WAKE_POLL_MS = 3_000;
+
+/**
+ * Wake the hosted server and wait until it answers. Render starts a sleeping
+ * free instance on the first request and keeps showing its loading page
+ * until the server is up, so ask its health check until it returns JSON.
+ * Resolves true once it is awake, false after a minute and a half.
+ */
+export async function wakeServer(signal?: AbortSignal): Promise<boolean> {
+  const deadline = Date.now() + WAKE_LIMIT_MS;
+  while (Date.now() < deadline) {
+    if (signal?.aborted) return false;
+    if (await checkHealth(10_000)) return true;
+    await new Promise((resolve) => setTimeout(resolve, WAKE_POLL_MS));
+  }
+  return false;
+}
+
+export async function checkHealth(timeoutMs = 4000): Promise<boolean> {
   try {
-    const res = await fetch(`${getApiBase()}/health`, { signal: AbortSignal.timeout(4000) });
+    const res = await fetch(`${getApiBase()}/health`, {
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+    });
     return res.ok && (res.headers.get('content-type') || '').includes('application/json');
   } catch {
     return false;

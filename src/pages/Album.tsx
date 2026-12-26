@@ -28,6 +28,7 @@ export default function AlbumPage() {
     return (
       <div className="page">
         <ErrorState
+          error={error}
           message={error instanceof Error ? error.message : 'This album could not be loaded.'}
           onRetry={() => void refetch()}
         />

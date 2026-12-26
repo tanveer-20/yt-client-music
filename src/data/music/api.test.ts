@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchSuggestions, searchMusic } from './api';
+import { fetchHome, fetchSuggestions, isServerAsleep, searchMusic, wakeServer } from './api';
 
 let backup: string | null = 'https://web.test/api';
 vi.mock('@/config', () => ({
@@ -91,4 +91,34 @@ describe('searchMusic', () => {
 it('gets similar songs from the backup when the cloud server fails', async () => {
   serve({ cloud: () => json({ error: 'Down' }, 503), web: () => json({ results: [song] }) });
   expect((await fetchSuggestions('z'))[0].id).toBe('a');
+});
+
+describe('a sleeping server', () => {
+  const loadingPage = () =>
+    new Response('<html>Application loading</html>', { status: 200, headers: { 'content-type': 'text/html' } });
+
+  it("reports Render's loading page as a sleeping server, not a broken one", async () => {
+    serve({ cloud: loadingPage });
+    const error = await fetchHome().catch((e: unknown) => e);
+    expect(isServerAsleep(error)).toBe(true);
+  });
+
+  it('wakes the server by asking its health check until it answers', async () => {
+    let calls = 0;
+    const fetchMock = serve({
+      cloud: () => (++calls < 3 ? loadingPage() : json({ status: 'ok' })),
+    });
+    const woke = wakeServer();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await woke).toBe(true);
+    expect(calls).toBe(3);
+    expect(fetchMock.mock.calls.every(([url]) => String(url) === 'https://cloud.test/api/health')).toBe(true);
+  });
+
+  it('gives up after a minute and a half', async () => {
+    serve({ cloud: loadingPage });
+    const woke = wakeServer();
+    await vi.advanceTimersByTimeAsync(95_000);
+    expect(await woke).toBe(false);
+  });
 });

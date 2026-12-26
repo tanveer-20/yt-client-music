@@ -28,6 +28,7 @@ export default function PlaylistPage() {
     return (
       <div className="page">
         <ErrorState
+          error={error}
           message={error instanceof Error ? error.message : 'This playlist could not be loaded.'}
           onRetry={() => void refetch()}
         />

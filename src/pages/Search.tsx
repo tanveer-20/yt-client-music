@@ -171,6 +171,7 @@ export default function SearchPage() {
         </div>
       ) : isError ? (
         <ErrorState
+          error={error}
           message={error instanceof Error ? error.message : 'Search failed.'}
           onRetry={() => void refetch()}
         />

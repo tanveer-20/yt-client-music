@@ -7,7 +7,6 @@ import { NowStage } from '@/components/music/NowStage';
 import { ShelfView } from '@/components/music/ShelfView';
 import { ShelfSkeleton } from '@/components/common/Skeletons';
 import { EmptyState, ErrorState } from '@/components/common/States';
-import { checkHealth } from '@/data/music/api';
 import { usePlayerStore } from '@/state/player';
 import { useLibraryStore } from '@/state/library';
 import { useMemo, useState } from 'react';
@@ -55,19 +54,10 @@ export default function HomePage() {
         </>
       ) : isError ? (
         <ErrorState
-          message={
-            error instanceof Error && error.message.includes('JSON')
-              ? 'The Rem server is not reachable. Start it with npm run server.'
-              : error instanceof Error
-                ? error.message
-                : 'Could not load your home feed.'
-          }
+          error={error}
+          message={error instanceof Error ? error.message : 'Could not load your home feed.'}
           onRetry={() => void refetch()}
-        >
-          <button type="button" className="secondary-btn" onClick={() => void checkHealth()}>
-            Check server
-          </button>
-        </ErrorState>
+        />
       ) : data?.shelves.length ? (
         data.shelves.map((shelf) => <ShelfView key={shelf.title} shelf={shelf} />)
       ) : (

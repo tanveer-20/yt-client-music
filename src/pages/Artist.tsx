@@ -28,6 +28,7 @@ export default function ArtistPage() {
     return (
       <div className="page">
         <ErrorState
+          error={error}
           message={error instanceof Error ? error.message : 'This artist could not be loaded.'}
           onRetry={() => void refetch()}
         />
