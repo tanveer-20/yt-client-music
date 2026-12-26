@@ -121,6 +121,37 @@ public class ShellTest {
         assertEquals(0, notifications.getActiveNotifications().length);
     }
 
+    /** Headset and Bluetooth buttons, with the app minimised and the screen off. */
+    @Test
+    public void mediaKeysReachThePage() throws Exception {
+        js("window.__actions=[];Capacitor.Plugins.RemMedia.addListener('action',e=>__actions.push(e.action));"
+                + "Capacitor.nativePromise('RemMedia','update',{title:'T',artist:'A',playing:true,duration:100});1");
+        Thread.sleep(2000);
+        shell("input keyevent KEYCODE_HOME");
+        shell("input keyevent KEYCODE_SLEEP");
+        Thread.sleep(1500);
+        for (String key : new String[]{"next", "previous", "pause"}) {
+            shell("cmd media_session dispatch " + key);
+            Thread.sleep(700);
+        }
+        assertEquals("\"next previous pause\"", js("__actions.join(' ')"));
+    }
+
+    @Test
+    public void rotatingAndReopeningKeepsThePage() throws Exception {
+        js("window.__same=1;Capacitor.nativePromise('RemMedia','update',{title:'T',artist:'A',playing:true,duration:100});1");
+        shell("cmd window user-rotation lock 1");
+        Thread.sleep(2500);
+        assertEquals("1", js("window.__same||0"));
+        shell("cmd window user-rotation lock 0");
+        shell("input keyevent KEYCODE_HOME");
+        Thread.sleep(1500);
+        shell("am start -n " + device.getTargetContext().getPackageName() + "/com.ytmusic.app.MainActivity");
+        Thread.sleep(2500);
+        assertEquals("1", js("window.__same||0"));
+        assertEquals("\"visible\"", js("document.visibilityState"));
+    }
+
     /** The stream check asks for a whole song and stops at the headers. */
     @Test
     public void openEndedCheckEndsAtTheHeaders() throws Exception {
